@@ -1,0 +1,296 @@
+import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=18";
+import {
+  activitiesOn, chestCount, chestTypes, digCapacity, digCost, digLayers, digLimit, digRepairOffers,
+  digSize, digTaskGoal, digTaskProgress, levelRewards, levelRewardState, missionBoard, stepsOn, walkChestOn
+} from "./adventure.js?v=18";
+
+const numberFormat = new Intl.NumberFormat("ru");
+export const prettyCount = (value) => numberFormat.format(value);
+export const crownArt = `<span class="crown-symbol" aria-hidden="true"></span>`;
+export const crownBadge = (amount) => `<span class="task-crowns" aria-label="Короны за выполнение · ${amount}">${crownArt}+ ${amount}</span>`;
+const meter = (value, total, label) => `<div class="adventure-meter" role="progressbar" aria-label="${label}"
+  aria-valuenow="${value}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${value / total * 100}%"></i></div>`;
+
+export function chestArt(key, open = false) {
+  return `<span class="loot-chest loot-${key}${open ? " loot-open" : ""}" aria-hidden="true"></span>`;
+}
+
+const lootLine = (count, label, glyph) => `<li><span aria-hidden="true">${glyph}</span><b>${count}</b><small>${label}</small></li>`;
+export function lootSummary(reward) {
+  const fragment = reward.fragment;
+  return `<ul class="loot-lines">
+    ${reward.stars ? lootLine(`+${reward.stars}`, "Звёзды", "★") : ""}
+    ${reward.crystals ? lootLine(`+${reward.crystals}`, "Кристаллы", "◆") : ""}
+    ${reward.vitality || reward.vitalityCap ? lootLine(reward.vitality ? `+${reward.vitality}%` : "100%",
+      reward.vitalityCap ? "Жизненные силы заполнены" : "Жизненные силы", "ϟ") : ""}
+    ${(reward.chests ?? []).map((key) => lootLine(chestTypes[key].title, "Добавлен в твои сундуки", "◇")).join("")}
+    ${reward.item ? lootLine(reward.item.label, "Добавлено в инвентарь", "✦") : ""}
+    ${reward.bonusItem ? lootLine(reward.bonusItem.label, "Бонус уровня", "✦") : ""}
+    ${fragment ? lootLine(`Обрывок «${fragment.course.title}»`, fragment.ready ? "Все обрывки собраны" : `${fragment.amount} из 5 обрывков`, "▤") : ""}
+  </ul>`;
+}
+
+export const rewardSparks = (total = 10) => Array.from({ length: total }, (_, index) =>
+  `<i style="--turn:${index * 360 / total}deg;--order:${index}" aria-hidden="true">${index % 3 ? "✦" : "✧"}</i>`).join("");
+
+function levelExtras({ stars, item, crystals, vitality }) {
+  if (stars) return `<div class="level-extra"><img src="${toAsset("ui_stars.png")}" alt=""><strong>+${stars} ★</strong></div>`;
+  if (item) {
+    const reward = itemById(item);
+    return `<div class="level-extra level-decor"><img src="${toAsset(reward.image)}" alt=""><strong>${reward.label}</strong></div>`;
+  }
+  return `<div class="level-extra level-milestone-bonus">
+    <strong><img src="${toAsset("ui_crystals.png")}" alt="">+${crystals} ◆</strong>
+    <strong><span aria-hidden="true">ϟ</span>+${vitality}% сил</strong></div>`;
+}
+
+export function levelsView(profile) {
+  const ready = levelRewards.filter(({ level }) => levelRewardState(profile, level) === "ready").length;
+  const current = Math.min(profile.level, levelRewards.length);
+  return `<section class="page level-page">
+    <header class="level-page-header">
+      <div class="level-cover"><h1>Награды за уровни</h1></div>
+      <div class="level-progress">
+        <button class="level-jump" type="button" data-level-jump aria-label="К моему уровню ${profile.level}">
+          <span aria-hidden="true">↕</span> Ур. ${profile.level}</button>
+        <p>${ready ? `Доступно наград · ${ready}` : "Хотелка даёт +1 уровень, когда хватает сил."}</p>
+      </div>
+    </header>
+    <ol class="level-rail" aria-label="Награды до 20-го уровня" reversed>
+      ${[...levelRewards].reverse().map(({ level, chest, extra }) => {
+        const state = levelRewardState(profile, level);
+        const label = { ready: "Открыть", claimed: "Получено", locked: "Закрыто" }[state];
+        return `<li class="level-row level-${state} ${extra.vitality ? "level-highlight" : ""}"
+            data-level-row="${level}" tabindex="-1" ${current === level ? 'aria-current="step"' : ""}>
+          <div class="level-extra-slot">${levelExtras(extra)}</div>
+          <span class="level-marker" aria-label="Уровень ${level}">${level}</span>
+          <button class="level-chest" type="button" data-claim-level="${level}" ${state === "ready" ? "" : "disabled"}
+            aria-label="${label} · ${chestTypes[chest].title} · уровень ${level}">
+            ${chestArt(chest)}<span>${state === "claimed" ? "✓ " : ""}${label}</span>
+          </button>
+        </li>`;
+      }).join("")}
+    </ol>
+  </section>`;
+}
+
+export function hasMissionPrize(profile, day) {
+  return Object.keys(chestTypes).some((key) => chestCount(profile, key)) || [false, true].some((weekly) => {
+    const board = missionBoard(profile, day, weekly);
+    return board.milestones.some((milestone) => !milestone.claimed && milestone.threshold <= board.points);
+  });
+}
+
+export function walkRing() {
+  return `<button type="button" class="walk-ring" data-go="trail">
+    <span class="walk-ring-inner" aria-hidden="true"><img src="${toAsset("cave_paws.webp")}" alt=""><strong>0%</strong></span></button>`;
+}
+
+export function updateWalkRing(button, steps) {
+  const fraction = steps / walkGoal * 100;
+  button.style.setProperty("--walk-progress", `${fraction}%`);
+  button.setAttribute("aria-label", `Прогулка, ${prettyCount(steps)} из ${prettyCount(walkGoal)} шагов`);
+  button.querySelector("strong").textContent = `${Math.floor(fraction)}%`;
+}
+
+const looseTreasure = (find) => {
+  if (find?.item) {
+    const item = itemById(find.item);
+    const art = item.slot === "outfit" ? sprite(item.id) : item.image ? toAsset(item.image) : "";
+    return `<span class="treasure-find">${art ? `<img src="${art}" alt="">` : "<i>✦</i>"}<b>${item.label}</b></span>`;
+  }
+  return `<span class="treasure-find"><i>${find?.fragment ? "▤" : "★"}</i><b>${find?.fragment ? "Обрывок курса" : `+${find?.stars} звёзд`}</b></span>`;
+};
+
+function digRepairOptions(profile) {
+  if (profile.expedition.repaired) return "<p>Ремонт уже использован в этой вылазке.</p>";
+  const { stars, crystals } = digRepairOffers;
+  const capacity = digLimit(profile.expedition);
+  return `<p>Починить лопату можно один раз за вылазку.</p>
+    <div class="dig-repair-options">
+      <button class="adventure-gold" type="button" data-dig-repair="stars" aria-label="Починить за ${stars.price} звёзд, плюс ${stars.swings} удара"
+        ${profile.stars < stars.price ? "disabled" : ""}><b>${stars.price} ★</b><small>+${stars.swings} удара</small></button>
+      <button class="adventure-quiet crystal-repair" type="button" data-dig-repair="crystals" aria-label="Починить за ${crystals.price} кристаллов, полная лопата"
+        ${profile.crystals < crystals.price ? "disabled" : ""}><b>${crystals.price} ◆</b><small>Полная лопата · +${capacity}</small></button>
+    </div>
+    <p class="dig-repair-balance">На счету ${prettyCount(profile.stars)} ★ · ${prettyCount(profile.crystals)} ◆</p>`;
+}
+
+export function digView(profile, day, hit) {
+  const run = profile.expedition;
+  const layer = run?.depth ?? 0;
+  const capacity = run ? digLimit(run) : digCapacity(profile);
+  const completed = digTaskProgress(profile, day);
+  let content;
+  if (!run) {
+    content = `<div class="dig-cover">
+      <div class="dig-cover-pet"><img src="${sprite(profile.outfit, "calm")}" alt="Сурикат"></div>
+      <span class="cover-lit" aria-hidden="true">✦</span>
+      <div class="dig-cover-copy"><strong>Что скрывается в глубине?</strong><span>Ищи тайники по искрам в породе.</span></div>
+    </div>
+    <div class="dig-entry"><span>ϟ <b>${profile.vitality}%</b> сил</span><button type="button" data-equipment-inventory>${capacity} ударов · Снаряжение ›</button></div>
+    ${completed < digTaskGoal
+      ? `<button class="adventure-gold wide" type="button" data-go="missions">Выполнить 5 заданий · ${completed}/${digTaskGoal}</button>`
+      : `<button class="adventure-gold wide" type="button" data-dig-start ${profile.vitality < digCost ? "disabled" : ""}>${profile.vitality < digCost ? "Нужно 10 жизненных сил" : "Открыть люк · ϟ −10"}</button>`}`;
+  } else {
+    const cellMarks = { hot: "Тайник в соседней клетке", warm: "След тайника", cold: "Тайник далеко", found: "Тайник найден" };
+    const board = Array.from({ length: digSize ** 2 }, (_, index) => {
+      const mark = run.marks[index];
+      return `<button type="button" class="dig-cell ${mark ?? ""} ${index === hit ? "just-dug" : ""}" data-dig-cell="${index}"
+        aria-label="Клетка ${index + 1}${mark ? `, ${cellMarks[mark]}` : ""}" ${mark || run.find || !run.swings ? "disabled" : ""}>
+        <span aria-hidden="true">${mark === "found" ? "◆" : mark === "hot" ? "✦" : mark === "warm" ? "·" : ""}</span>
+        ${index === hit ? `<span class="dig-dust">${rewardSparks(6)}</span>` : ""}</button>`;
+    }).join("");
+    const verdict = run.find ? `<div class="dig-verdict"><h2>Тайник найден!</h2>${looseTreasure(run.find)}
+      ${layer < digLayers.length - 1 && run.swings ? '<p>Ниже выше шанс на редкую находку. Если спустишься, этот тайник останется здесь.</p>' : ""}
+      ${layer < digLayers.length - 1 && !run.swings ? `<p>Лопата сломалась.${run.repaired ? "" : " Почини её, чтобы спуститься ниже."}</p>${digRepairOptions(profile)}` : ""}
+      <button class="adventure-gold wide" type="button" data-dig-finish>Забрать и выйти</button>
+      ${layer < digLayers.length - 1 && run.swings ? '<button class="adventure-quiet wide" type="button" data-dig-down>↓ Оставить и спуститься ниже</button>' : ""}</div>`
+      : run.swings ? "" : `<div class="dig-verdict"><h2>Лопата сломалась</h2>${digRepairOptions(profile)}
+        <button class="adventure-quiet wide" type="button" data-dig-finish>Забрать звёзды и выйти</button></div>`;
+    content = `<div class="dig-status"><span>Глубина ${layer + 1} из ${digLayers.length}<strong>${digLayers[layer]}</strong></span>
+      <span class="dig-swings"><b>${run.swings} / ${capacity} ударов</b><span aria-hidden="true">${Array.from({ length: capacity }, (_, n) =>
+        `<i class="${n < run.swings ? "has-swing" : ""}"></i>`).join("")}</span></span></div>
+      <div class="dig-chamber ${hit == null ? "dig-enter" : ""}">
+        <div class="dig-board" role="group" aria-label="Поле раскопок">${board}</div>
+      </div>
+      <p class="dig-legend"><strong>✦ Рядом</strong><span>· След</span><span>Тёмная клетка · далеко</span></p>${verdict}`;
+  }
+  return `<section class="page dig-page depth-${layer}"><h1>Под пещерой</h1>${content}</section>`;
+}
+
+const trailPath = "M56 343 C91 369 142 344 137 311 S110 279 123 263 S198 277 221 244 S183 201 189 177 S238 181 253 151 S212 130 224 104 S260 100 278 78";
+const trailStops = 5;
+
+function trailActions(profile, day) {
+  const chest = walkChestOn(profile, day);
+  if (stepsOn(profile, day) >= walkGoal) {
+    return `<div class="trail-finished">${chest ? chestArt(chest) : ""}<span><strong>Маршрут пройден!</strong>
+      <small>${chest ? `Найден ${chestTypes[chest].title.toLowerCase()}` : "Сурикат дошёл до грота"}</small></span></div>
+      ${chest && chestCount(profile, chest) ? `<button class="adventure-gold wide" type="button" data-chest-open="${chest}">Открыть сундук</button>` : ""}`;
+  }
+  return `<div class="trail-controls">
+    <button class="adventure-gold wide" type="button" data-motion ${globalThis.isSecureContext && typeof globalThis.DeviceMotionEvent !== "undefined" ? "" : "disabled"}>Включить подсчёт шагов</button>
+    <p class="trail-note" data-motion-note>Пока страница открыта, телефон считает шаги по движениям.</p>
+    <button class="trail-test" type="button" data-test-walk>Завершить прогулку быстро · тест</button>
+  </div>`;
+}
+
+export function trailView(profile, day) {
+  const steps = stepsOn(profile, day);
+  return `<section class="page trail-page">
+    <header class="trail-heading"><h1 tabindex="-1">Прогулка</h1><p>5 000 шагов от пещеры до кристального грота</p></header>
+    <div class="trail-map" role="group" aria-label="Карта маршрута">
+      <svg viewBox="0 0 360 420" preserveAspectRatio="none" aria-hidden="true">
+        <path class="trail-outline" d="${trailPath}"/>
+        <path class="trail-track" d="${trailPath}"/>
+        <path class="trail-done" d="${trailPath}" pathLength="100"/>
+        ${'<circle class="trail-node" r="5"/>'.repeat(trailStops)}
+      </svg>
+      <span class="trail-start">Пещера</span><span class="trail-end">Кристальный грот</span>
+      <span class="trail-actor"><img src="${sprite(profile.outfit, steps === walkGoal ? "happy" : "calm")}" alt="Сурикат"></span>
+    </div>
+    <div class="trail-stats"><strong data-trail-count>${prettyCount(steps)} / 5 000</strong><span data-trail-percent>${Math.floor(steps / walkGoal * 100)}%</span></div>
+    ${meter(steps, walkGoal, "Пройдено шагов")}
+    <div data-trail-actions>${trailActions(profile, day)}</div>
+  </section>`;
+}
+
+export function updateTrailMap(container, profile, day, { init = false, completed = false } = {}) {
+  const map = container.querySelector(".trail-map");
+  if (!map) return;
+  const steps = stepsOn(profile, day);
+  const part = steps / walkGoal;
+  const path = map.querySelector(".trail-done");
+  const length = path.getTotalLength();
+  if (init) map.querySelectorAll(".trail-node").forEach((point, index) => {
+    const at = path.getPointAtLength(length * index / (trailStops - 1));
+    point.setAttribute("cx", at.x);
+    point.setAttribute("cy", at.y);
+  });
+  path.style.strokeDasharray = `${part * 100} 100`;
+  const location = path.getPointAtLength(length * part);
+  const actor = map.querySelector(".trail-actor");
+  actor.style.left = `${location.x / 360 * 100}%`;
+  actor.style.top = `${location.y / 420 * 100}%`;
+  container.querySelector("[data-trail-count]").textContent = `${prettyCount(steps)} / 5 000`;
+  container.querySelector("[data-trail-percent]").textContent = `${Math.floor(part * 100)}%`;
+  const progress = container.querySelector(".adventure-meter");
+  progress.setAttribute("aria-valuenow", steps);
+  progress.firstElementChild.style.width = `${part * 100}%`;
+  if (completed) {
+    actor.firstElementChild.src = sprite(profile.outfit, "happy");
+    actor.classList.add("trail-arrived");
+    container.querySelector("[data-trail-actions]").innerHTML = trailActions(profile, day);
+  }
+}
+
+function missionPanel(board, weekly) {
+  const hasReward = board.milestones.some((milestone) => !milestone.claimed && board.points >= milestone.threshold);
+  return `<section class="mission-panel ${weekly ? "weekly" : "daily"}"><div class="mission-panel-head">
+    <h2>${weekly ? "Награды недели" : "Награды дня"}</h2><small>Сброс через <span data-mission-deadline="${board.end}"></span></small></div>
+    <div class="mission-panel-body"><div class="mission-scale"><strong data-crown-target>${crownArt}<span>${board.points}/${board.max}</span></strong>
+    <div class="mission-milestones">${meter(board.points, board.max, weekly ? "Короны за неделю" : "Короны за день")}
+    ${board.milestones.map((milestone) => {
+      const remaining = Math.max(0, milestone.threshold - board.points);
+      const available = remaining === 0 && !milestone.claimed;
+      const status = milestone.claimed ? "Получено" : available ? "Доступно" : `Ещё ${remaining} корон`;
+      const chest = milestone.kind === "chest";
+      const amount = chest ? "" : `<b>${milestone.amount}</b>`;
+      const label = chest ? chestTypes[milestone.amount].title : `${milestone.amount} ${milestone.kind === "stars" ? "★" : "◆"}`;
+      return `<span class="mission-milestone ${available ? "is-ready" : ""} ${milestone.claimed ? "is-claimed" : ""}" role="img"
+        style="--threshold:${milestone.threshold / board.max * 100}%" aria-label="${label}, ${status}">
+        <span class="milestone-art">${chest ? chestArt(milestone.amount) : `<img src="${toAsset(`ui_${milestone.kind}.png`)}" alt="">`}${amount}</span>
+        <span class="milestone-text">${milestone.claimed ? "✓" : available ? "Готово" : `Ещё ${remaining}`}</span></span>`;
+    }).join("")}</div></div>
+    <button class="mission-collect" type="button" data-period="${board.key}" data-claim-rewards ${hasReward ? "" : "disabled"}>Получить</button>
+    </div></section>`;
+}
+
+export function missionActivities(profile, day) {
+  const completed = digTaskProgress(profile, day);
+  return activitiesOn(profile, day).map((task) => `<article class="mission-task mission-wish ${task.value === task.goal ? "is-done" : ""}" data-crown-task="${task.id}" ${task.id === "steps" ? "data-step-activity" : ""}>
+    <span class="mission-wish-art ${task.image.startsWith("ui_") ? "task-icon-art" : ""}"><img src="${toAsset(task.image)}" alt=""></span>
+    <div><h3>${task.title}</h3>${meter(task.value, task.goal, task.title)}
+      <small>${prettyCount(task.value)} / ${prettyCount(task.goal)}</small> ${crownBadge(task.crowns)}
+      ${task.id === "digs" && completed < digTaskGoal && !profile.expedition && !task.value ? `<small class="task-hint">Доступно после 5 заданий · ${completed}/${digTaskGoal}</small>` : ""}
+      ${task.hint && task.value < task.goal ? `<small class="task-hint">${task.hint}</small>` : ""}</div>
+    ${task.value === task.goal ? '<span class="mission-claimed" aria-label="Выполнено">✓</span>'
+      : `<button type="button" class="mission-go" data-go="${task.go}" aria-label="${task.title}, перейти">›</button>`}
+  </article>`).join("");
+}
+
+export function missionsView(profile, day, wishes) {
+  const stash = Object.keys(chestTypes).filter((key) => chestCount(profile, key));
+  return `<section class="page missions-page">
+    <header class="mission-heading"><h1 tabindex="-1">Задания</h1></header>
+    ${missionPanel(missionBoard(profile, day), false)}${missionPanel(missionBoard(profile, day, true), true)}
+    ${wishes}
+    ${stash.length ? `<section class="mission-stash"><h2>Твои сундуки</h2>${stash.map((key) =>
+      `<button type="button" data-chest-open="${key}">${chestArt(key)}<span><strong>${chestTypes[key].title} ×${chestCount(profile, key)}</strong>
+      <small>${chestTypes[key].rarity}</small></span><span>Открыть ›</span></button>`).join("")}</section>` : ""}
+    <button class="reset-wishes" type="button" data-reset-wishes>Сбросить прогресс хотелок · тест</button>
+  </section>`;
+}
+
+export function updateMissionSteps(container, steps) {
+  const activity = container.querySelector("[data-step-activity]");
+  const progress = activity?.querySelector(".adventure-meter");
+  const stepsText = `${prettyCount(steps)} / ${prettyCount(walkGoal)}`;
+  if (progress) {
+    progress.setAttribute("aria-valuenow", steps);
+    progress.firstElementChild.style.width = `${steps / walkGoal * 100}%`;
+    activity.querySelector("small").textContent = stepsText;
+  }
+}
+
+export function updateMissionTimers(container, now = Date.now()) {
+  for (const node of container.querySelectorAll("[data-mission-deadline]")) {
+    const date = new Date(Number(node.dataset.missionDeadline) * 86400000);
+    const midnight = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    const minutes = Math.max(0, Math.ceil((midnight - now) / 60000));
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor(minutes / 60) % 24;
+    node.textContent = `${days ? `${days} д ` : ""}${hours ? `${hours} ч ` : ""}${minutes % 60} мин`;
+  }
+}

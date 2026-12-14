@@ -1,0 +1,2032 @@
+import {
+  affirmationOn, allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
+  canAddMaterial, claimDailyGift, collectibleItems, craftItem, craftOf, craftPreview, craftStars, currencies, courses as courseCatalog,
+  dailyGift, dailyRecovery, equipBundle, equipItem, faithOf, finishWish,
+  gradeLesson, happinessDecay, hasDoubleStars, itemBonus, itemById, lessonOn, lessonState, lessons,
+  courseAvailable, coursePrice, fragmentsNeeded, fragmentsOf, lessonAvailable, marketItemBought, marketOffers, marketSeconds, marketWindow, nextEquipment, planDailyLesson,
+  loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile, sprite, syncProfile, toAsset,
+  unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
+} from "./game.js?v=18";
+import { mountBurrow, paintItemPreview } from "./scene.js?v=18";
+import {
+  buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
+  levelRewards, levelRewardState, openChest,
+  recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
+} from "./adventure.js?v=18";
+import {
+  chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
+  trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
+} from "./adventure_ui.js?v=20";
+
+const screen = document.querySelector("#screen");
+const tabs = document.querySelector("#tabs");
+const caveReturn = document.querySelector("#cave-return");
+const dialog = document.querySelector("#dialog");
+const profile = loadProfile();
+const areas = [
+  ["home", "Пещера"], ["courses", "Курсы"], ["wardrobe", "Инвентарь"], ["story", "Сюжет"], ["profile", "Профиль"]
+];
+const routes = new Set([...areas.map(([id]) => id), "welcome", ...wishes.map(({ id }) => id), "course", "read", "chat", "shop", "dailyshop", "album",
+  "dig", "trail", "missions", "levels", "tutorial"]);
+const routeAliases = { wishes: "missions", glade: "dig", walk: "trail" };
+const restoredRoute = (id) => Object.hasOwn(routeAliases, id) ? routeAliases[id] : routes.has(id) ? id : "home";
+const shopOrigins = ["home", "profile", "wardrobe"];
+const shopFilters = [["all", "Все"], ["stars", "За звёзды"], ["crystals", "За кристаллы"]];
+let entered = false;
+try { entered = sessionStorage.getItem("meerkat-entered") === "yes"; } catch { /* Use in-memory routing. */ }
+let route = entered ? restoredRoute(history.state?.route) : "welcome";
+let introStep = history.state?.introStep ?? 0;
+let shopFrom = shopOrigins.includes(history.state?.shopFrom) ? history.state.shopFrom : "home";
+let shopFilter = shopFilters.some(([id]) => id === history.state?.shopFilter) ? history.state.shopFilter : "all";
+let chatFrom = history.state?.chatFrom === "home" ? "home" : "profile";
+let readingId = history.state?.readingId;
+let courseId = history.state?.courseId;
+let contractSlots = [null, null, null];
+let pickingSlot = 0;
+let shownMarketWindow;
+let pendingPurchase = null;
+let clean = () => {};
+let day = localDay();
+let crownAnimationDay = day;
+const seenCrowns = new Set(earnedCrowns(profile, day).map((entry) => entry.id));
+let waiting = false;
+let chatError = "";
+let draft = "";
+let celebrateAtHome = false;
+let focusRoomSlot = "";
+let roomComment = null;
+let lastWish = "";
+let miraclePending = false;
+let motionTracking = false;
+let motionStatus = "";
+let motionBaseline;
+let lastFootfall = -Infinity;
+let motionPeak = false;
+let motionWatch;
+let invite = new URLSearchParams(location.hash.slice(1)).get("key");
+try {
+  if (invite) localStorage.setItem("meerkat-preview-pass", invite);
+  else invite = localStorage.getItem("meerkat-preview-pass");
+} catch { /* A private browsing session can still use the current invite. */ }
+const routeState = (page = route) => ({
+  route: page, shopFrom, shopFilter, chatFrom, readingId, courseId,
+  introStep: ["welcome", "tutorial"].includes(page) ? introStep : undefined
+});
+history.replaceState(routeState(), "", location.pathname + location.search);
+
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+const back = (where, label, emphasized = false) => `<button class="back ${where === "missions" ? "back-wish" : ""} ${emphasized ? "back-finished" : ""}"
+  data-go="${where}" type="button"><span aria-hidden="true">‹</span> ${label}</button>`;
+const progressBar = (current, total) => `<div class="stage-progress" aria-hidden="true"><span style="width:${current / total * 100}%"></span></div>`;
+const uiIcon = (id) => `<img class="ui-icon" src="${toAsset(id === "album" ? "ui_album.png" : `cave_${id}.webp`)}" alt="" aria-hidden="true">`;
+dialog.addEventListener("close", () => { pendingPurchase = null; });
+
+function navigate(next, filter = "all") {
+  if (!routes.has(next) || next === route) return;
+  if (next === "tutorial") introStep = 0;
+  if (next === "shop") {
+    shopFrom = shopOrigins.includes(route) ? route : "home";
+    shopFilter = filter;
+  }
+  if (next === "chat") chatFrom = route === "home" ? "home" : "profile";
+  if (route === "welcome") history.replaceState(routeState(next), "");
+  else history.pushState(routeState(next), "");
+  route = next;
+  render();
+  if (route === "missions" && miraclePending) showMiracle();
+}
+window.addEventListener("popstate", () => {
+  if (dialog.open) dialog.close();
+  const wasTutorial = route === "tutorial";
+  route = restoredRoute(history.state?.route);
+  introStep = history.state?.introStep ?? 0;
+  shopFrom = shopOrigins.includes(history.state?.shopFrom) ? history.state.shopFrom : "home";
+  shopFilter = shopFilters.some(([id]) => id === history.state?.shopFilter) ? history.state.shopFilter : "all";
+  chatFrom = history.state?.chatFrom === "home" ? "home" : "profile";
+  readingId = history.state?.readingId;
+  courseId = history.state?.courseId;
+  render();
+  if (wasTutorial && route === "profile") screen.querySelector('[data-go="tutorial"]')?.focus({ preventScroll: true });
+  if (route === "missions" && miraclePending && !dialog.open) showMiracle();
+});
+
+const details = {
+  stars: ["★", "Звёзды", "#8e5d20", () => profile.stars,
+    () => hasDoubleStars(profile, day) ? "Сегодня действует бонус ×2. Каждая выполненная хотелка приносит 200 звёзд."
+      : "Каждая выполненная хотелка сегодня приносит 100 звёзд. За обустроенную пещеру сурикат приносит дополнительные звёзды при следующем визите в новый день."],
+  vitality: ["ϟ", "Жизненные силы", "#56629e", () => `${profile.vitality}%`,
+    () => `Хотелка тратит до 10% сил. Если сил меньше 10%, звёзды начислятся, а уровень останется прежним. За ночь восстанавливается ${dailyRecovery(profile)}% сил.${dailyRecovery(profile) > 45 ? ` Уголок отдыха добавляет ${dailyRecovery(profile) - 45} п. п.` : ""}`],
+  happiness: ["♥︎", "Счастье", "#a04473", () => `${profile.happiness}%`,
+    () => `Хотелка добавляет до ${wishHappiness(profile)}% счастья, максимум 100%.${wishHappiness(profile) > 20 ? ` Подвес добавляет ${wishHappiness(profile) - 20} п. п. за хотелку.` : ""} За ночь счастье уменьшается на ${happinessDecay(profile)} п. п., до 20%. ${happinessDecay(profile) < 12 ? "Растение замедляет потерю счастья. " : ""}Настроение влияет на звёзды за ремесло.`],
+  craft: ["◇", "Ремесло", "#4c7565", () => `${craftOf(profile)}/10`,
+    () => `Ремесло растёт от установленного декора и фигур на полке, максимум 10. Часы добавляют звёзды к ремеслу в пределах дневного лимита. С текущей обстановкой и настроением это ${craftStars(profile)} ★ до бонуса ×2.`],
+  faith: ["✧", "Вера в чудо", "#7652a1", () => `${faithOf(profile, day)}/10`,
+    () => "Вера растёт с каждой хотелкой дня. Когда она достигает 10/10, на следующий день все звёзды удваиваются."]
+};
+
+function showDialog(title, content, confirmation = "Понятно", afterward) {
+  dialog.innerHTML = `<h2 id="dialog-title">${escapeHtml(title)}</h2>${content}
+    <form class="dialog-actions" method="dialog"><button class="primary">${confirmation}</button></form>`;
+  if (afterward) dialog.addEventListener("close", afterward, { once: true });
+  if (!dialog.open) dialog.showModal();
+}
+
+function showStat(id) {
+  const [icon, title, tint, value, description] = details[id];
+  showDialog(title, `<p style="color:${tint};font-size:27px;font-weight:700">${icon} ${value()}</p><p>${description()}</p>`);
+}
+
+function showReward(reward, memory) {
+  showDialog("Хотелка выполнена!", `
+    <strong class="reward-total">★ +${reward.stars}<small>${reward.doubled ? "Звёзды с бонусом ×2" : "Звёзды"}</small></strong>
+    <p>${reward.level ? "+1 уровень" : "На новый уровень сегодня не хватило сил."}</p>
+    ${reward.happiness ? `<p>+${reward.happiness} к счастью</p>` : ""}
+    ${reward.vitality ? `<p>−${reward.vitality} к жизненным силам</p>` : ""}
+    ${reward.vitalityBonus ? `<p class="note">+${reward.vitalityBonus} сил за все хотелки</p>` : ""}
+    ${reward.unlock ? `<p class="note">В магазине доступен ${reward.unlock.label.toLowerCase()}!</p>` : ""}
+    ${memory ? `<p class="reward-memory">${uiIcon("album")} В альбоме появилась карточка «${memory.title}».</p>` : ""}
+  `, "Отлично", () => {
+    if (route === reward.id) {
+      const actor = screen.querySelector(".stage-finished .stage-pet.happy");
+      if (actor) {
+        actor.classList.remove("happy");
+        void actor.offsetWidth;
+        actor.classList.add("happy");
+      }
+      screen.querySelector(".stage-finished .room-pet")?.dispatchEvent(new Event("celebrate"));
+    }
+    if (!reward.miracle || maskOn(profile, day) !== allWishes) return;
+    miraclePending = true;
+    if (route === "missions") showMiracle();
+  });
+}
+
+function showMiracle() {
+  miraclePending = false;
+  showDialog("Сработала вера в чудо",
+    '<strong class="reward-total">✦ ×2 ✦</strong><p>Завтра ты получишь бонус ×2 ко всем звёздочкам.</p>', "Ура!");
+}
+
+function resetWishes() {
+  const selectedDay = day;
+  dialog.innerHTML = '<h2 id="dialog-title">Сбросить прогресс?</h2>'
+    + '<p>Сегодняшние хотелки можно будет пройти заново. Прогресс сундуков, звёзды и уровень сохранятся.</p>'
+    + '<form class="dialog-actions" method="dialog"><button class="secondary" value="cancel">Отмена</button>'
+    + '<button class="primary" value="reset">Сбросить</button></form>';
+  dialog.returnValue = "";
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue !== "reset") return;
+    const activity = profile.activityDays[selectedDay] ??= {};
+    activity.wishMask = (activity.wishMask ?? 0) | maskOn(profile, selectedDay);
+    delete profile.days[selectedDay];
+    delete profile.exerciseDays[selectedDay];
+    saveProfile(profile);
+    miraclePending = false;
+    celebrateAtHome = false;
+    render();
+  }, { once: true });
+  dialog.showModal();
+}
+
+function mark(id, hang = false) {
+  if (localDay() !== day) {
+    updateDay();
+    return;
+  }
+  const reward = finishWish(profile, day, id);
+  if (!reward) return;
+  if (hang && equipItem(profile, "picture", "postcard")) {
+    roomComment = { line: furnishingReactions.picture };
+    focusRoomSlot = "picture";
+  }
+  lastWish = id;
+  const previous = profile.memoryKeys;
+  saveProfile(profile);
+  const memory = memories.find((item) => profile.memoryKeys.includes(item.id) && !previous.includes(item.id));
+  render();
+  showReward(reward, memory);
+}
+
+function enterCave() {
+  entered = true;
+  try { sessionStorage.setItem("meerkat-entered", "yes"); } catch { /* The current session can still play. */ }
+  visitDay(profile, day);
+  planDailyLesson(profile, day);
+  saveProfile(profile);
+  navigate("home");
+}
+
+const introSlides = [
+  {
+    art: "intro_meet.webp", title: "Беспокойный Сурикат",
+    copy: "Это ваша пещера. Заглядывай к сурикату, заботься о нём и понемногу обустраивай ваш дом."
+  },
+  {
+    art: "intro_tasks.webp", title: "Исполняй хотелки",
+    copy: "Открой «Задания» в пещере. Там каждый день есть маленькие дела для тебя и суриката. За выполненные хотелки получишь звёзды."
+  },
+  {
+    art: "intro_walk.webp", title: "Гуляйте вместе",
+    copy: `Нажми на значок следов в пещере и включи подсчёт шагов. За ${prettyCount(walkGoal)} шагов за день сурикат найдёт сундук.`
+  },
+  {
+    art: "intro_room.webp", title: "Обустраивай пещеру",
+    copy: "Трать звёзды в лавке. Открой инвентарь, чтобы примерить новый облик или поставить мебель в пещере."
+  }
+];
+
+function intro(replay = false) {
+  if (!introSlides[introStep]) introStep = 0;
+  screen.innerHTML = `<section class="intro" aria-label="Знакомство с игрой">
+    <div class="intro-hero" aria-hidden="true">
+      ${introSlides.map(({ art }, index) => `<img src="${toAsset(art)}" ${index === introStep ? 'fetchpriority="high"' : 'fetchpriority="low" hidden'} alt="" decoding="async">`).join("")}
+    </div>
+    <header class="intro-header">
+      <nav class="intro-progress" aria-label="Слайды обучения">
+        ${introSlides.map(({ title }, index) => `<button type="button" data-intro-step="${index}" aria-label="Слайд ${index + 1} «${title}»"><span></span></button>`).join("")}
+      </nav>
+      <button class="intro-skip" type="button" data-intro-finish>${replay ? "Закрыть" : "Пропустить"}</button>
+    </header>
+    <div class="intro-copy" aria-live="polite" aria-atomic="true">
+      <p class="intro-count"></p>
+      <h1></h1>
+      <p class="intro-description"></p>
+    </div>
+    <footer class="intro-footer">
+      <button type="button" class="intro-back" data-intro-prev><span aria-hidden="true">‹</span> Назад</button>
+      <button type="button" class="welcome-button intro-next" data-intro-next><b></b><span aria-hidden="true">›</span></button>
+    </footer>
+  </section>`;
+  const view = screen.querySelector(".intro");
+  const pictures = [...view.querySelectorAll(".intro-hero img")];
+  const steps = [...view.querySelectorAll("[data-intro-step]")];
+  const backButton = view.querySelector("[data-intro-prev]");
+  const nextButton = view.querySelector("[data-intro-next]");
+  const count = view.querySelector(".intro-count");
+  const title = view.querySelector("h1");
+  const description = view.querySelector(".intro-description");
+  const nextLabel = nextButton.querySelector("b");
+
+  function show(index) {
+    const slide = introSlides[index];
+    if (!slide) return;
+    const backward = index < introStep;
+    introStep = index;
+    history.replaceState(routeState(), "");
+    pictures.forEach((picture, i) => { picture.hidden = i !== index; });
+    steps.forEach((step, i) => {
+      step.classList.toggle("is-seen", i <= index);
+      if (i === index) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+    });
+    view.dataset.slide = index;
+    count.textContent = `${index + 1} из ${introSlides.length}`;
+    title.textContent = slide.title;
+    description.textContent = slide.copy;
+    if (!index && document.activeElement === backButton) nextButton.focus({ preventScroll: true });
+    backButton.hidden = index === 0;
+    nextLabel.textContent = index === introSlides.length - 1 ? (replay ? "Готово" : "В пещеру") : "Дальше";
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      pictures[index].animate([{ opacity: .55 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+      title.animate([{ transform: `translateX(${backward ? -8 : 8}px)`, opacity: .7 }, { transform: "none", opacity: 1 }],
+        { duration: 220, easing: "ease-out" });
+    }
+  }
+
+  function finish() {
+    if (replay) history.back();
+    else enterCave();
+  }
+
+  view.addEventListener("click", ({ target }) => {
+    const button = target.closest("button");
+    if (!button) return;
+    if (button.hasAttribute("data-intro-finish") ||
+        (button === nextButton && introStep === introSlides.length - 1)) finish();
+    else if (button === nextButton) show(introStep + 1);
+    else if (button === backButton) show(introStep - 1);
+    else if (button.hasAttribute("data-intro-step")) show(Number(button.dataset.introStep));
+  });
+  function arrowKeys(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    show(introStep + (event.key === "ArrowRight" ? 1 : -1));
+    if (steps.includes(document.activeElement)) steps[introStep].focus({ preventScroll: true });
+  }
+  let start;
+  view.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || !event.isPrimary || event.target.closest("button")) return;
+    start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  view.addEventListener("pointercancel", () => { start = undefined; });
+  view.addEventListener("pointerup", (event) => {
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    start = undefined;
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.4) show(introStep + (dx < 0 ? 1 : -1));
+  });
+  window.addEventListener("keydown", arrowKeys);
+  clean = () => window.removeEventListener("keydown", arrowKeys);
+  show(introStep);
+}
+
+function welcome() {
+  if (profile.lastVisitDay == null) {
+    intro();
+    return;
+  }
+  screen.innerHTML = `<section class="welcome" aria-labelledby="welcome-title">
+    <div class="welcome-title"><h1 id="welcome-title">Беспокойный<br>Сурикат</h1></div>
+    <div class="welcome-entry"><p>${escapeHtml(profile.petName)} ждёт в пещере.</p>
+      <button class="welcome-button" type="button" data-enter>Зайти в пещеру <span aria-hidden="true">›</span></button></div>
+  </section>`;
+}
+
+function roomMarkup(pose, contents = "") {
+  return `<div class="room-world"><canvas width="1500" height="1000" aria-hidden="true"></canvas></div>
+    <div class="pet-shadow" aria-hidden="true"></div>
+    <button class="room-pet" aria-label="Подойти к сурикату" type="button">
+      <img class="room-pose" src="${sprite(profile.outfit, pose)}" alt="">
+      <span class="room-walk" aria-hidden="true"><img src="${toAsset(`cave_${profile.outfit}_walk.webp`)}" alt=""></span>
+    </button>
+    ${contents}`;
+}
+
+function speech(words, kind = "") {
+  return `<div class="speech ${kind}"><strong>${escapeHtml(profile.petName)}</strong><p>${escapeHtml(words)}</p></div>`;
+}
+
+function companionLine(mask) {
+  const stage = chapterOn(profile, day);
+  if (mask === allWishes) return { line: "Сегодня мы всё сделали. Посидим немного?" };
+  if (stage === 1 && !(mask & 2)) return profile.petName === "Сурикат"
+    ? { line: "Привет! Как меня назовём?", label: "Дать имя", action: "rename" }
+    : { line: "Приятно познакомиться! Покормим меня?", label: "К миске", action: "treat" };
+  if (stage === 2 && !(mask & 2)) return { line: "Я набрал ванну. Поможешь разобраться с пеной?", label: "К ванне", action: "wash" };
+  if (stage === 3 && !(mask & 4)) return { line: "У меня для тебя письмо. Я оставил его у окна.", label: "Открыть письмо", action: "postcard" };
+  return { line: "Я рад, что ты заглянул. Как у тебя день?", label: "Поговорить", action: "chat" };
+}
+
+function companionMarkup({ line, label, action }) {
+  return `<div class="speech companion-speech"><button class="companion-close" type="button" data-hide-speech aria-label="Скрыть реплику">×</button>
+    <strong>${escapeHtml(profile.petName)}</strong><p>${escapeHtml(line)}</p>
+    ${label ? `<button class="companion-action" type="button" data-companion="${action}">${label}</button>` : ""}</div>`;
+}
+
+const furnishingReactions = {
+  outfit: "Вот это да! Посмотри, как мне идёт.",
+  bed: "Я уже присмотрел себе место на новой кровати.",
+  rug: "Какой мягкий коврик. Можно я тут посижу?",
+  window: "Буду ждать тебя у окна. Тут теперь так красиво.",
+  picture: "Повесим повыше? Так видно даже с коврика.",
+  desk: "Теперь за столом самое уютное место в пещере.",
+  shelf: "У меня появилось кое-что красивое на полке!",
+  charm: "Буду смотреть, как он качается у окна.",
+  cushion: "Пожалуй, я знаю, где сегодня отдохну.",
+  plant: "У нас теперь своё маленькое деревце!",
+  clock: "С этими часами я точно не пропущу обед.",
+  equipment: "Лопата готова к новой вылазке!"
+};
+
+function statControl(id, percent) {
+  const [icon, title, tint, value] = details[id];
+  return `<button type="button" class="stat" data-stat="${id}" style="--tint:${tint};--track:${tint}30">
+    <span class="stat-label"><span class="glyph" aria-hidden="true">${icon}</span>${title}<strong>${value()}</strong></span>
+    ${percent == null ? "" : `<span class="meter" aria-hidden="true"><span style="width:${percent}%"></span></span>`}
+  </button>`;
+}
+
+function home() {
+  const mask = maskOn(profile, day);
+  const mood = moodOf(profile.happiness);
+  const celebrate = celebrateAtHome;
+  const focusSlot = focusRoomSlot;
+  const reaction = roomComment;
+  celebrateAtHome = false;
+  focusRoomSlot = "";
+  roomComment = null;
+  const firstVisit = profile.greetedDay !== day;
+  const greeting = companionLine(mask);
+  if (firstVisit && profile.craftedStars) greeting.line = `Я принёс ${profile.craftedStars} ★ за нашу пещеру. ${greeting.line}`;
+  const comment = reaction ?? (firstVisit ? greeting : null);
+  if (firstVisit) {
+    profile.greetedDay = day;
+    saveProfile(profile);
+  }
+  const levelPrize = levelRewards.some(({ level }) => levelRewardState(profile, level) === "ready");
+  const milestoneProgress = Math.min(1, profile.level / levelRewards.length) * 100;
+  const prize = hasMissionPrize(profile, day);
+  const missionsLabel = mask !== allWishes ? "Задания, есть невыполненные хотелки" : prize ? "Задания, есть награды" : "Задания";
+  screen.innerHTML = `<div class="home">
+    <div class="room">${roomMarkup(mood, `<div class="room-balances">
+      <div class="level-stack">
+      <button class="bubble level-meter ${levelPrize ? "level-prize-ready" : ""}" type="button" data-go="levels" aria-label="Уровень ${profile.level}, открыть награды">
+        <span class="level-line"><b>Ур. ${profile.level}</b><small>${levelPrize ? "Есть награды" : "Награды ›"}</small></span>
+        <span class="level-track" aria-hidden="true"><span style="--level-fill:${milestoneProgress}%"></span></span>
+      </button>
+      ${walkRing()}</div>
+      <div class="room-wallet">
+        <button class="bubble" type="button" data-go="shop" aria-label="Звёзды ${profile.stars}, открыть магазин">${uiIcon("stars")} ${profile.stars}</button>
+        <button class="bubble crystal-bubble" type="button" data-go="shop" data-filter="crystals" aria-label="Кристаллы ${profile.crystals}, открыть магазин">${uiIcon("crystals")} ${profile.crystals}</button>
+      </div>
+    </div><div class="room-dialogue" aria-live="polite">${celebrate
+    ? companionMarkup({ line: "Как здорово, что мы всё выполнили! Ты большой молодец!" })
+    : comment ? companionMarkup(comment) : ""}</div>
+    <button class="daily-shop-door" type="button" data-go="dailyshop" aria-label="${profile.giftDays[day] ? "Лавка" : "Лавка, бесплатный подарок"}">
+      ${uiIcon("shop")}${profile.giftDays[day] ? "" : '<span class="free-badge">Бесплатно</span>'}</button>
+    <button class="dig-door" type="button" data-go="dig"><span class="dig-door-glyph" aria-hidden="true">${uiIcon("dig")}</span>
+      ${profile.expedition ? "Продолжить" : "Раскопки"} <span aria-hidden="true">›</span></button>`)}</div>
+    <div class="stats" aria-label="Характеристики суриката">
+      <div class="stat-row">${statControl("vitality", profile.vitality)}${statControl("happiness", profile.happiness)}</div>
+      <div class="stat-row">${statControl("craft")}${statControl("faith")}</div>
+    </div>
+    <button type="button" class="wishes-button" data-go="missions" aria-label="${missionsLabel}">${uiIcon("wishes")}Задания
+      ${mask !== allWishes || prize ? '<span class="red-bell" aria-hidden="true"></span>' : ""}
+    </button>
+  </div>`;
+  const room = screen.querySelector(".room");
+  updateWalkRing(room.querySelector(".walk-ring"), stepsOn(profile, day));
+  const dialogue = room.querySelector(".room-dialogue");
+  const stop = mountBurrow(room, profile, mood, { celebrate, focusSlot, settle: focusSlot === "rug", greet: Boolean(comment),
+    onInteract: (visit) => {
+      const lines = [
+        { line: "Я здесь. Расскажешь, как у тебя дела?", label: "Поговорить", action: "chat" },
+        companionLine(mask),
+        { line: "Хорошо, когда можно просто немного посидеть вместе.", label: "Поговорить", action: "chat" }
+      ];
+      dialogue.innerHTML = companionMarkup(lines[visit % lines.length]);
+    }
+  });
+  const hideSpeech = celebrate ? setTimeout(() => dialogue.querySelector(".companion-speech")?.remove(), 4400) : null;
+  clean = () => { clearTimeout(hideSpeech); stop(); };
+}
+
+const wishReplies = {
+  affirmation: "Спасибо, что повторил за мной. Я тоже попробую вспомнить эти слова завтра.",
+  wash: "Чистый и пушистый! Теперь сделай что-нибудь приятное для себя.",
+  treat: "Мне стало так хорошо. Теперь порадуй и себя чем-нибудь приятным!",
+  music: "Мне было приятно слушать вместе. Теперь выбери что-нибудь приятное для себя.",
+  gratitude: "Мне тоже хочется запомнить сегодняшний день. Спасибо, что поделился этим моментом.",
+  postcard: "Теперь у нас есть картинка на память об этом дне.",
+  lesson: "Давай завтра вспомним одну мысль из урока. Мне одной хватит."
+};
+const finishFooter = () => '<footer class="finish-footer"><button class="primary wide" type="button" data-go="missions">К заданиям <span aria-hidden="true">›</span></button></footer>';
+
+function missionPage() {
+  const mask = maskOn(profile, day);
+  const count = wishCount(mask);
+  const allDone = mask === allWishes;
+  const daily = wishesOn(profile, day);
+  const words = allDone ? "Ура, всё выполнено!" : count ? (wishReplies[lastWish] ?? "Ура, ещё одна хотелка выполнена!") : "Выбирай, с какой хотелки начнём.";
+  const dailyWishes = `<section class="mission-wishes ${allDone ? "wishes-complete" : ""}"><h2>Хотелки дня</h2>
+    ${hasDoubleStars(profile, day) ? '<p class="note">✦ Сегодня звёзды ×2</p>' : ""}
+    <div class="mission-tasks">${daily.map((wish) => {
+      const done = (mask & wish.bit) !== 0;
+      const hint = wish.id === "lesson" ? lessonOn(profile, day).title : wish.hint;
+      return `<article class="mission-task mission-wish ${done ? "is-done" : ""}" data-wish="${wish.id}" data-crown-task="wish-${wish.bit}">
+        <span class="mission-wish-art ${wish.id === "music" ? "task-icon-art" : ""}"><img src="${toAsset(wish.image)}" alt=""></span>
+        <div><h3>${wish.title}</h3><small>${hint}</small> ${crownBadge(wishCrowns[wish.bit])}</div>
+        ${done ? '<span class="mission-claimed" aria-label="Выполнено">✓</span>' : `<button type="button" data-go="${wish.id}" aria-label="Выполнить · ${wish.title}">Выполнить</button>`}
+      </article>`;
+    }).join("")}${missionActivities(profile, day)}</div>
+    <div class="wish-mascot" aria-live="polite">
+      ${speech(words, "list-speech")}
+      <img src="${sprite(profile.outfit, count ? "happy" : "calm")}" alt="Сурикат">
+    </div>
+    ${allDone ? '<div class="wish-farewell"><button class="primary wide return-home" type="button" data-go="home" data-celebrate>Назад в пещеру</button><p class="bonus-caption">Завтра награды в звёздах ×2</p><button class="secondary wide" type="button" data-go="dig">На раскопки</button></div>' : ""}
+  </section>`;
+  screen.innerHTML = missionsView(profile, day, dailyWishes);
+  updateMissionTimers(screen);
+  updateMissionSteps(screen, stepsOn(profile, day));
+}
+
+function animateTaskCrowns() {
+  if (crownAnimationDay !== day) {
+    crownAnimationDay = day;
+    seenCrowns.clear();
+  }
+  const earned = earnedCrowns(profile, day);
+  const fresh = earned.filter(({ id }) => !seenCrowns.has(id));
+  for (const { id } of fresh) seenCrowns.add(id);
+  if (!fresh.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const gained = fresh.reduce((sum, task) => sum + task.crowns, 0);
+  const today = earned.reduce((sum, task) => sum + task.crowns, 0);
+  const delta = Math.min(dailyCrownGoal, today) - Math.min(dailyCrownGoal, today - gained);
+  const frame = screen.getBoundingClientRect();
+  const targets = [...screen.querySelectorAll("[data-crown-target]")];
+  for (const target of targets) {
+    const meter = target.parentElement.querySelector("[role=progressbar]");
+    const value = Number(meter.getAttribute("aria-valuenow"));
+    const max = Number(meter.getAttribute("aria-valuemax"));
+    const number = target.querySelector(":scope > span:last-child");
+    meter.firstElementChild.style.width = `${(value - delta) / max * 100}%`;
+    number.textContent = `${value - delta}/${max}`;
+    const bounds = target.firstElementChild.getBoundingClientRect();
+    const destX = bounds.x + bounds.width / 2;
+    const destY = Math.max(frame.top + 26, bounds.y + bounds.height / 2);
+    fresh.forEach((task, index) => {
+      const badge = screen.querySelector(`[data-crown-task="${task.id}"] .task-crowns`).getBoundingClientRect();
+      const fromX = badge.x + badge.width / 2;
+      const fromY = Math.min(frame.bottom - 24, Math.max(frame.top + 38, badge.y + badge.height / 2));
+      const flight = document.createElement("span");
+      flight.className = "flying-crown";
+      flight.setAttribute("aria-hidden", "true");
+      flight.innerHTML = crownArt;
+      flight.style.left = `${fromX}px`;
+      flight.style.top = `${fromY}px`;
+      document.querySelector("#app").append(flight);
+      const motion = flight.animate([
+        { transform: "translate(-50%, -50%) scale(.6)", opacity: 0 },
+        { transform: "translate(-50%, -80%) scale(1.25)", opacity: 1, offset: .19 },
+        { transform: `translate(calc(-50% + ${destX - fromX}px), calc(-50% + ${destY - fromY}px)) scale(.45)`, opacity: .2 }
+      ], { duration: 640, delay: index * 85, easing: "cubic-bezier(.22,.58,.3,1)", fill: "both" });
+      motion.finished.then(() => flight.remove(), () => flight.remove());
+    });
+    setTimeout(() => {
+      if (!target.isConnected) return;
+      meter.firstElementChild.style.width = `${value / max * 100}%`;
+      number.textContent = `${value}/${max}`;
+      target.classList.add("crown-arrival");
+    }, 600 + (fresh.length - 1) * 85);
+  }
+}
+
+function affirmation() {
+  const done = Boolean(maskOn(profile, day) & 1);
+  screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К заданиям")}<h1>Аффирмация дня</h1>
+    <div class="room stage ${done ? "stage-finished" : ""}">${roomMarkup(done ? "happy" : "calm", done ? speech(wishReplies.affirmation, "stage-reply")
+    : `<div class="speech stage-reply"><strong>${escapeHtml(profile.petName)}</strong>
+      <p>«${affirmationOn(day)}»</p><small>Повтори за мной вслух или про себя.</small></div>`)}</div>
+    ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="affirmation">Я повторил(а)</button>'}
+  </section>`;
+  clean = mountBurrow(screen.querySelector(".room"), profile, done ? "happy" : "calm", { greet: true, celebrate: done });
+}
+
+function gratitudePage() {
+  const done = Boolean(maskOn(profile, day) & 4);
+  screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К заданиям")}<h1>Момент дня</h1>
+    <div class="room stage ${done ? "stage-finished" : ""}">${roomMarkup(done ? "happy" : "calm",
+      speech(done ? wishReplies.gratitude : "Вспомни одну приятную мелочь за сегодня. Может, вкусный завтрак или тёплый свет в окне?", "stage-reply"))}</div>
+    ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="gratitude">Я вспомнил(а)</button>'}</section>`;
+  clean = mountBurrow(screen.querySelector(".room"), profile, done ? "happy" : "calm", { greet: true, celebrate: done });
+}
+
+function musicWish() {
+  const done = Boolean(maskOn(profile, day) & 2);
+  screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К заданиям")}<h1>Музыка с сурикатом</h1>
+    <div class="music-wish stage ${done ? "stage-finished" : ""}">
+      <span class="music-notes" aria-hidden="true">♪ <i>♫</i> ♪</span>
+      <div class="stage-pet ${done ? "happy" : ""}"><img src="${sprite(profile.outfit, done ? "happy" : "sitting")}" alt="Сурикат"></div>
+      <img class="music-box" src="${toAsset("den_musicbox.png")}" alt="">
+      ${done ? speech(wishReplies.music, "stage-reply") : ""}
+    </div>
+    ${done ? finishFooter() : `<p class="muted music-caption">Послушай короткую мелодию вместе с сурикатом.</p>
+      <audio preload="metadata" src="${toAsset("wish_music.wav")}"></audio>
+      <div class="stage-progress" role="progressbar" aria-label="Мелодия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0%"></span></div>
+      <button class="primary wide" type="button" data-listen>▶ Включить мелодию</button>
+      <p class="music-note" role="status"></p>`}</section>`;
+  if (done) return;
+  const audio = screen.querySelector("audio");
+  const play = screen.querySelector("[data-listen]");
+  const stage = screen.querySelector(".music-wish");
+  const progress = screen.querySelector(".stage-progress");
+  const note = screen.querySelector(".music-note");
+  play.addEventListener("click", async () => {
+    if (!audio.paused) { audio.pause(); return; }
+    note.textContent = "";
+    try { await audio.play(); }
+    catch { if (audio.isConnected) note.textContent = "Мелодия пока недоступна. Попробуй включить её ещё раз."; }
+  });
+  audio.addEventListener("play", () => { stage.classList.add("is-playing"); play.textContent = "Пауза"; });
+  audio.addEventListener("pause", () => { stage.classList.remove("is-playing"); play.textContent = "▶ Продолжить мелодию"; });
+  audio.addEventListener("timeupdate", () => {
+    if (!audio.duration) return;
+    const value = Math.round(audio.currentTime / audio.duration * 100);
+    progress.setAttribute("aria-valuenow", value);
+    progress.firstElementChild.style.width = `${value}%`;
+  });
+  audio.addEventListener("ended", () => mark("music"), { once: true });
+  clean = () => audio.pause();
+}
+
+function storyPage() {
+  screen.innerHTML = `<section class="page story-page"><h1>Сюжет</h1>
+    <div class="story-scene" role="img" aria-label="Сурикат выглядывает из пещеры"></div>
+    <h2>Скоро появится</h2></section>`;
+}
+
+function courseCover(course, pieces, cover = false) {
+  const image = toAsset(course.image);
+  const colored = !course.locked || pieces >= fragmentsNeeded;
+  return `<span class="course-art ${cover ? "course-lock-cover" : ""} ${colored ? "" : "course-art-incomplete"}"
+    style="--course-pieces:${pieces / fragmentsNeeded * 100}%"><img src="${image}" alt="">
+    ${!colored && pieces ? `<img class="course-art-fill" src="${image}" alt="">` : ""}</span>`;
+}
+
+function coursePieces(pieces) {
+  return `<span class="course-piece-row" aria-hidden="true">${Array.from({ length: fragmentsNeeded }, (_, index) =>
+    `<i class="${index < pieces ? "piece-found" : ""}"></i>`).join("")}</span>`;
+}
+
+function courses() {
+  screen.innerHTML = `<section class="page courses"><h1>Курсы</h1>
+    <div class="course-list">${courseCatalog.map((course) => {
+      const completed = course.lessons.filter((item) => lessonState(profile, item).result).length;
+      const available = courseAvailable(profile, course);
+      const pieces = fragmentsOf(profile, course);
+      return `<button class="course-tile ${available ? "" : "course-locked"}" type="button" data-course="${course.id}">
+        ${courseCover(course, pieces)}
+        <span><strong>${course.title}</strong><small>${course.intro}</small>
+          <small class="course-count">${available ? `Пройдено ${completed} из ${course.lessons.length}`
+            : pieces === fragmentsNeeded ? `Открыть за ${coursePrice} ★` : `${pieces} из ${fragmentsNeeded} обрывков`}</small>
+          ${!available ? coursePieces(pieces) : ""}</span>
+        <span class="course-arrow" aria-hidden="true">${available ? "›" : "◇"}</span>
+      </button>`;
+    }).join("")}</div>
+  </section>`;
+}
+
+const lessonSteps = [["video", "Видео"], ["text", "Текст"], ["test", "Тест"]];
+
+function coursePage() {
+  const course = courseCatalog.find((entry) => entry.id === courseId) ?? courseCatalog[0];
+  if (!courseAvailable(profile, course)) {
+    const pieces = fragmentsOf(profile, course);
+    screen.innerHTML = `<section class="page courses">${back("courses", "К курсам")}
+      ${courseCover(course, pieces, true)}
+      <h1>${course.title}</h1><p class="muted">${course.intro}</p>
+      <div class="course-meter"><strong>${pieces} из ${fragmentsNeeded} обрывков</strong>${coursePieces(pieces)}</div>
+      ${pieces === fragmentsNeeded ? `<button class="primary wide" type="button" data-purchase="course" data-purchase-id="${course.id}">Открыть курс за ${coursePrice} ★</button>`
+        : '<p>Обрывки попадаются в сундуках и на раскопках.</p><button class="primary wide" type="button" data-go="missions">Посмотреть сундуки</button>'}</section>`;
+    return;
+  }
+  const completed = course.lessons.filter((item) => lessonState(profile, item).result).length;
+  const current = lessonOn(profile, day).id;
+  screen.innerHTML = `<section class="page courses">${back("courses", "К курсам")}
+    <h1>${course.title}</h1><p class="muted">${course.intro}</p>
+    <div class="course-meter"><p>Пройдено ${completed} из ${course.lessons.length}</p>${progressBar(completed, course.lessons.length)}</div>
+    <h2 class="course-lessons-title">Уроки</h2>
+    <div class="course-list">${course.lessons.map((item, index) => {
+      const { stage, result } = lessonState(profile, item);
+      const step = lessonSteps.find(([id]) => id === stage)?.[1];
+      const available = lessonAvailable(profile, item);
+      const status = result ? "Пройден" : !available ? "После предыдущего урока" : stage === "video" ? "Начать" : `Продолжить · ${step}`;
+      return `<button class="course-card ${result ? "lesson-completed" : ""} ${available ? "" : "lesson-locked"}" type="button" data-read="${item.id}" ${available ? "" : "disabled"}>
+        <span class="course-index" aria-hidden="true">${result ? "✓" : available ? index + 1 : "◇"}</span>
+        <span class="course-card-copy"><strong>${item.title}</strong>
+          <small>${status}${result ? ` · ${result.score} из ${item.questions.length}` : ""}</small>
+          ${item.id === current ? '<small class="course-today">Сегодня в хотелках</small>' : ""}</span>
+        <span aria-hidden="true">›</span>
+      </button>`;
+    }).join("")}</div>
+  </section>`;
+}
+
+const lessonAction = (stage, label, secondary = false) =>
+  `<button class="${secondary ? "secondary" : "primary"} wide" type="button" data-lesson-stage="${stage}">${label}</button>`;
+
+function lessonQuiz(item, progress) {
+  const answered = progress.draft.filter((answer) => answer != null).length;
+  return `<form id="lesson-quiz" autocomplete="off"><div class="lesson-section-header"><h2>Проверь себя</h2>
+      <p id="quiz-count" aria-live="polite">${answered} из ${item.questions.length}</p></div>
+    <p class="muted">У каждого вопроса один правильный ответ.</p>
+    ${item.questions.map((question, index) => `<fieldset class="quiz-question">
+      <legend>${index + 1}. ${question.prompt}</legend>
+      ${question.choices.map((choice, option) => `<label class="quiz-choice">
+        <input type="radio" name="question-${index}" data-question="${index}" value="${option}" ${progress.draft[index] === option ? "checked" : ""}>
+        <span>${choice}</span></label>`).join("")}
+    </fieldset>`).join("")}
+    <button class="primary wide" type="submit" ${answered < item.questions.length ? "disabled" : ""}>Проверить ответы</button>
+    ${progress.result ? lessonAction("result", "Последний результат", true) : ""}
+  </form>`;
+}
+
+function lessonResults(item, result, daily) {
+  const done = Boolean(maskOn(profile, day) & 8);
+  return `<section class="lesson-score"><div><h2>Результат теста</h2><p>${daily && !done ? "Ответь на вопросы ещё раз, чтобы засчитать сегодняшнюю хотелку." : "Результат сохранён"}</p></div>
+    <strong>${result.score}<small> / ${item.questions.length}</small></strong></section>
+    ${daily && done ? `<div class="wish-mascot lesson-result-mascot">${speech(wishReplies.lesson, "list-speech")}<img src="${sprite(profile.outfit, "happy")}" alt="Сурикат"></div>` : ""}
+    <ol class="quiz-review">${item.questions.map(({ prompt, choices, correct, explanation }, index) => {
+      const answer = result.answers[index];
+      const right = answer === correct;
+      return `<li><h3>${prompt}</h3>
+        <p class="answer-status ${right ? "answer-right" : "answer-wrong"}">${right ? "Верно" : "Твой ответ"} · ${choices[answer]}</p>
+        ${right ? "" : `<p class="answer-status answer-right">Правильный ответ · ${choices[correct]}</p>`}
+        <p class="muted">${explanation}</p></li>`;
+    }).join("")}</ol>
+    ${lessonAction("test", "Повторить тест", daily && done)}
+    ${daily ? finishFooter() : ""}`;
+}
+
+function lessonPage(daily = true) {
+  const item = daily ? lessonOn(profile, day) : lessons.find((entry) => entry.id === readingId) ?? lessons[0];
+  const course = courseCatalog.find((entry) => entry.lessons.includes(item));
+  if (!lessonAvailable(profile, item)) {
+    screen.innerHTML = `<section class="page courses"><h1>${item.title}</h1><p>Сначала открой курс и пройди предыдущий урок.</p>
+      <button class="primary wide" type="button" data-course="${course.id}">К урокам</button></section>`;
+    return;
+  }
+  const progress = lessonState(profile, item);
+  const activeStep = progress.stage === "result" ? "test" : progress.stage;
+  const currentIndex = lessonSteps.findIndex(([step]) => step === activeStep);
+  let content;
+  switch (progress.stage) {
+    case "video":
+      content = `<div class="lesson-video" role="img" aria-label="Место для видеоролика">
+        <img src="${toAsset(course.image)}" alt=""><span class="lesson-play" aria-hidden="true">▶</span><p>Видео появится здесь</p></div>
+        <p class="lesson-intro muted">${item.intro}</p>${progress.result ? "" : lessonAction("text", "Перейти к тексту")}`;
+      break;
+    case "text":
+      content = `<article class="lesson-body" aria-label="Текст урока">
+        <p class="lesson-intro muted">${item.intro}</p>
+        ${item.sections.map(([heading, body]) => `<section><h2>${heading}</h2><p>${body}</p></section>`).join("")}
+        </article>${progress.result ? "" : lessonAction("test", "Перейти к тесту")}`;
+      break;
+    case "test": content = lessonQuiz(item, progress); break;
+    case "result": content = lessonResults(item, progress.result, daily); break;
+  }
+  const dailyResult = daily && progress.stage === "result";
+  screen.innerHTML = `<section class="page lesson-screen ${dailyResult ? "task-page" : ""}">
+    ${dailyResult ? "" : daily ? back("missions", "К заданиям") : `<button class="back" type="button" data-course="${course.id}"><span aria-hidden="true">‹</span> К урокам</button>`}
+    <p class="lesson-course-name">${course.title}</p><h1 tabindex="-1">${item.title}</h1>
+    <ol class="lesson-steps" aria-label="Этапы урока">${lessonSteps.map(([id, label], index) =>
+      `<li ${id === activeStep ? 'aria-current="step"' : ""}>${progress.result || index < currentIndex
+        ? `<button type="button" data-lesson-stage="${id === "test" && progress.result ? "result" : id}"><span>${index + 1}</span>${label}</button>`
+        : `<span>${index + 1}</span>${label}`}</li>`).join("")}</ol>
+    ${content}
+  </section>`;
+  for (const button of screen.querySelectorAll("[data-lesson-stage]")) button.addEventListener("click", () => {
+    progress.stage = button.dataset.lessonStage;
+    profile.lessonProgress[item.id] = progress;
+    saveProfile(profile);
+    render();
+    screen.querySelector(".lesson-screen h1").focus({ preventScroll: true });
+  });
+
+  const form = screen.querySelector("#lesson-quiz");
+  if (!form) return;
+  form.addEventListener("change", ({ target }) => {
+    progress.draft[Number(target.dataset.question)] = Number(target.value);
+    profile.lessonProgress[item.id] = progress;
+    saveProfile(profile);
+    const answered = progress.draft.filter((answer) => answer != null).length;
+    form.querySelector("#quiz-count").textContent = `${answered} из ${item.questions.length}`;
+    form.querySelector("[type=submit]").disabled = answered < item.questions.length;
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (localDay() !== day) {
+      updateDay();
+      if (daily) return;
+    }
+    if (!gradeLesson(profile, item, day)) return;
+    if (item.id === lessonOn(profile, day).id && !(maskOn(profile, day) & 8)) {
+      mark("lesson");
+    } else {
+      saveProfile(profile);
+      render();
+    }
+    if (!dialog.open) screen.querySelector(".lesson-screen h1").focus({ preventScroll: true });
+  });
+}
+
+function care() {
+  const done = Boolean(maskOn(profile, day) & 2);
+  const hungryZombie = profile.outfit === "meerkat" && !done;
+  const petSource = hungryZombie ? toAsset("meerkat_hungry.png") : sprite(profile.outfit, done ? "happy" : "tired");
+  screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К заданиям")}<h1>Покормить</h1>
+    <div class="stage treat ${done ? "stage-finished" : ""}" style="--speaker:36">
+      <div class="stage-pet ${done ? "happy" : ""}" style="--direction:${hungryZombie ? 1 : -1}"><img src="${petSource}" alt="Сурикат"></div>
+      <button class="bowl" type="button" aria-label="Наполнить миску" ${done ? "disabled" : ""}>
+        <img src="${toAsset("cave_bowl.webp")}" alt=""><span class="food-pile" aria-hidden="true"></span></button>
+      ${done ? speech(wishReplies.treat, "stage-reply") : ""}
+    </div>
+    ${done ? finishFooter() : '<div class="measure"><span>Нажми на миску три раза</span><strong id="care-count">0/3</strong></div>' + progressBar(0, 3)}
+  </section>`;
+  if (done) { fillBowl(3); return; }
+  let count = 0;
+  const pet = screen.querySelector(".stage-pet");
+  screen.querySelector(".bowl").addEventListener("click", () => {
+    if (count >= 3) return;
+    pet.classList.remove("nibble");
+    void pet.offsetWidth;
+    pet.classList.add("nibble");
+    count++;
+    screen.querySelector("#care-count").textContent = `${count}/3`;
+    screen.querySelector(".stage-progress > span").style.width = `${count / 3 * 100}%`;
+    fillBowl(count);
+    if (count === 3) mark("treat");
+  });
+}
+
+const foamPositions = [[15, 42], [33, 24], [52, 29], [74, 34], [86, 59], [58, 67], [29, 65]];
+
+function wash() {
+  const done = Boolean(maskOn(profile, day) & 2);
+  screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К заданиям")}<h1>Время для ванны</h1>
+    <div class="stage bath ${done ? "stage-finished" : ""}">
+      <div class="bath-room" aria-hidden="true"></div>
+      <div class="stage-pet ${done ? "happy" : ""}"><img src="${sprite(profile.outfit, done ? "happy" : "sitting")}" alt="Сурикат"></div>
+      <img class="bath-tub" src="${toAsset("cave_tub.webp")}" alt="">
+      ${done ? speech(wishReplies.wash, "stage-reply")
+        : `<div class="foam-field" aria-label="Пена">${foamPositions.map(([x, y], i) =>
+          `<button class="foam-bubble" type="button" style="--x:${x}%;--y:${y}%;--i:${i}" aria-label="Убрать пену ${i + 1}"></button>`).join("")}</div>`}
+    </div>
+    ${done ? finishFooter() : `<div class="measure"><span>Проведи пальцем по пене</span><strong id="foam-count">0/${foamPositions.length}</strong></div>
+      ${progressBar(0, foamPositions.length)}<p class="walk-note">На пузырьки можно нажимать.</p>`}
+  </section>`;
+  if (done) return;
+  const field = screen.querySelector(".foam-field");
+  const counter = screen.querySelector("#foam-count");
+  const indicator = screen.querySelector(".stage-progress span");
+  let remaining = foamPositions.length;
+  let pointer;
+  function clearBubble(bubble) {
+    if (!bubble || bubble.disabled) return;
+    bubble.disabled = true;
+    bubble.classList.add("foam-cleared");
+    remaining--;
+    counter.textContent = `${foamPositions.length - remaining}/${foamPositions.length}`;
+    indicator.style.width = `${100 * (1 - remaining / foamPositions.length)}%`;
+    if (remaining === 0) mark("wash");
+  }
+  function wipe(event) {
+    if (event.pointerId !== pointer) return;
+    const bubble = document.elementFromPoint(event.clientX, event.clientY)?.closest(".foam-bubble");
+    if (field.contains(bubble)) clearBubble(bubble);
+  }
+  field.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || pointer != null) return;
+    pointer = event.pointerId;
+    field.setPointerCapture(pointer);
+    wipe(event);
+  });
+  field.addEventListener("pointermove", wipe);
+  field.addEventListener("lostpointercapture", () => { pointer = null; });
+  field.addEventListener("click", (event) => clearBubble(event.target.closest(".foam-bubble")));
+}
+
+function postcardPage() {
+  const done = Boolean(maskOn(profile, day) & 4);
+  screen.innerHTML = `<section class="page task-page postcard-page">${done ? "" : back("missions", "К заданиям")}<h1>Письмо из пещеры</h1>
+    <figure class="postcard"><img src="${toAsset("story_postcard.jpg")}" alt="Следы на снегу у светящегося окна"></figure>
+    <div class="wish-mascot postcard-mascot">${speech(done ? wishReplies.postcard
+    : "Если однажды забудешь, как здорово гулять вместе, посмотри на эти следы. Я нарисовал их для нас.", "list-speech")}
+    <img src="${sprite(profile.outfit, done ? "happy" : "calm")}" alt="Сурикат"></div>
+    ${done ? finishFooter() : '<footer class="postcard-actions"><button class="primary wide" type="button" data-hang-postcard>Повесить в пещере</button><button class="secondary wide" type="button" data-finish="postcard">Сохранить в гардеробе</button></footer>'}
+  </section>`;
+}
+
+function fillBowl(count) {
+  const pile = screen.querySelector(".food-pile");
+  pile.innerHTML = Array.from({ length: count * 7 }, (_, index) => {
+    const row = Math.floor(index / 7), col = index % 7;
+    const x = 23 + col * 9 + row % 2 * 2.5;
+    const y = 31 - row * 7 - (col === 0 || col === 6 ? 3 : 0);
+    return `<span class="pellet" style="left:${x}%;top:${y}%"></span>`;
+  }).join("");
+}
+
+function albumPage() {
+  const count = profile.memoryKeys.length;
+  screen.innerHTML = `<section class="page album">
+    ${back("profile", "В профиль")}
+    <header class="album-head"><div><h1>Альбом пещеры</h1><p>${count} из ${memories.length} воспоминаний</p></div>${uiIcon("album")}</header>
+    ${progressBar(count, memories.length)}
+    <div class="album-grid">${memories.map((memory) => {
+      const earned = profile.memoryKeys.includes(memory.id);
+      return `<button class="memory-card ${earned ? "" : "memory-locked"}" type="button" data-memory="${memory.id}">
+        <img src="${toAsset(memory.image)}" alt="">
+        <span><strong>${memory.title}</strong><small>${earned ? "Открыть карточку" : memory.hint}</small></span>
+      </button>`;
+    }).join("")}</div>
+  </section>`;
+}
+
+function showMemory(id) {
+  const item = memories.find((memory) => memory.id === id);
+  if (!item) return;
+  const earned = profile.memoryKeys.includes(id);
+  const picture = { lantern: "lantern", letter: "postcard" }[id];
+  showDialog(item.title, `<img class="memory-detail" src="${toAsset(item.image)}" alt="">
+    <p>${earned ? item.story : item.hint}</p>
+    ${earned && picture && profile.picture !== picture
+      ? `<button class="primary wide" type="button" data-memory-picture="${picture}">Повесить в пещере</button>` : ""}
+    ${earned && picture && profile.picture === picture ? '<p class="purchase-status">Уже висит в пещере</p>' : ""}`, "Закрыть");
+}
+
+function itemArt(slot, item) {
+  const image = slot === "outfit" ? sprite(item.id) : item.image ? toAsset(item.image) : null;
+  return image ? `<img src="${image}" alt="">`
+    : `<canvas width="288" height="176" data-art="${item.id}" aria-hidden="true"></canvas>`;
+}
+
+function drawItemArt(container) {
+  for (const canvas of container.querySelectorAll("[data-art]")) paintItemPreview(canvas, canvas.dataset.art);
+}
+
+const tiers = ["", "I", "II", "III"];
+const tierLabel = (tier) => `Уровень ${tiers[tier]}`;
+const itemGrade = (item) => item.tier ? tierLabel(item.tier) : ["postcard", "lantern"].includes(item.id) ? "Памятный" : "Базовый";
+
+function wardrobe() {
+  const upgrade = nextEquipment(profile);
+  const categories = Object.entries(wardrobeSlots).map(([slot, category]) => {
+    const items = availableOptions(profile, slot).filter((item) => item.id !== "empty")
+      .sort((a, b) => (b.tier ?? 0) - (a.tier ?? 0));
+    if (!items.length) return "";
+    return `<section class="inventory-group" data-inventory-group="${slot}">
+      <header><h2>${category.title}</h2><small>${items.length}</small></header>
+      ${slot === "equipment" && upgrade ? `<button type="button" class="equipment-upgrade" data-purchase="equipment" data-purchase-id="${upgrade.item.id}">
+        <span><b>Улучшить снаряжение</b><small>${upgrade.item.label} · ${itemBonus(upgrade.item)}</small></span><strong>${upgrade.price} ★</strong></button>` : ""}
+      <div class="inventory-grid">${items.map((item) => `<button class="inventory-cell grade-${item.tier ?? 0}" type="button"
+        data-inventory-item="${item.id}" data-item-slot="${slot}">
+        <span class="inventory-art">${itemArt(slot, item)}${item.tier ? `<small class="inventory-qty">×${quantityOf(profile, item.id)}</small>` : ""}</span>
+        <strong>${item.label}</strong><small>${profile[slot] === item.id ? "Установлено" : itemGrade(item)}</small>
+      </button>`).join("")}</div></section>`;
+  });
+  screen.innerHTML = `<section class="page inventory"><header class="section-header"><h1>Инвентарь</h1>
+    <button class="text-button" type="button" data-go="dailyshop">В лавку ›</button></header>
+    <button class="contract-launch" type="button" data-open-contract><span aria-hidden="true">✦</span>
+      <span><strong>Крафт</strong><small>Три предмета одного типа и уровня</small></span><span aria-hidden="true">›</span></button>
+    <div class="inventory-groups">${categories.join("")}</div>
+  </section>`;
+  drawItemArt(screen);
+}
+
+function refreshInventory() {
+  const scroll = screen.scrollTop;
+  wardrobe();
+  screen.scrollTop = scroll;
+}
+
+function showInventoryItem(slot, id) {
+  const item = availableOptions(profile, slot).find((entry) => entry.id === id);
+  if (!item) return;
+  const active = profile[slot] === id;
+  const attributes = `data-item-slot="${slot}" data-use-item="${id}"`;
+  showDialog(item.label, `<div class="item-art product-art grade-${item.tier ?? 0}">${itemArt(slot, item)}</div>
+    <p class="product-kind">${wardrobeSlots[slot].title} · ${itemGrade(item)}${item.tier ? ` · ×${quantityOf(profile, id)}` : ""}</p>
+    ${item.description ? `<p>${item.description}</p>` : ""}
+    ${item.tier && itemBonus(item) ? `<p class="item-bonus">${itemBonus(item)}</p>` : ""}
+    <div class="product-actions">${active
+      ? `<span class="purchase-status">Установлено</span><button class="secondary" type="button" data-sheet-go="home" data-focus-slot="${slot}">Посмотреть в пещере</button>
+        ${id !== wardrobeSlots[slot].options[0].id ? `<button class="secondary" type="button" data-item-slot="${slot}" data-clear-item="${id}">Снять</button>` : ""}`
+      : `<button class="primary" type="button" ${attributes}>Использовать</button>`}</div>`, "Закрыть");
+  dialog.scrollTop = 0;
+  drawItemArt(dialog);
+}
+
+function showContract(focus) {
+  const used = contractSlots.filter(Boolean);
+  const otherSlots = contractSlots.filter((id, index) => id && index !== pickingSlot);
+  const first = itemById(otherSlots[0]);
+  const candidates = pickingSlot < 0 ? [] : collectibleItems.filter((item) => canAddMaterial(profile, otherSlots, item.id));
+  const results = craftPreview(profile, contractSlots);
+  const result = results[0];
+  const activeMaterial = result && used.find((id) => profile[result.slot] === id
+    && quantityOf(profile, id) === used.filter((entry) => entry === id).length);
+  const scroll = dialog.scrollTop;
+  dialog.innerHTML = `<div class="contract-panel">
+    <form method="dialog"><button class="sheet-close" aria-label="Закрыть" autofocus>×</button></form>
+    <h2 id="dialog-title">Контракт</h2><p>Три предмета одного типа и уровня дадут случайную вещь этого типа на уровень выше.</p>
+    <div class="contract-slots" role="group" aria-label="Материалы">${contractSlots.map((id, index) => {
+      const item = itemById(id);
+      return `<button type="button" class="contract-slot ${item ? "grade-" + item.tier : ""}" data-contract-slot="${index}"
+        aria-pressed="${index === pickingSlot}" aria-label="Ячейка ${index + 1}${item ? ` · ${item.label}` : " · добавить предмет"}">
+        ${item ? `${itemArt(item.slot, item)}<strong>${item.label}</strong>` : '<span aria-hidden="true">+</span>'}</button>`;
+    }).join("")}</div>
+    <span class="contract-arrow" aria-hidden="true">↓</span>
+    <div class="contract-output ${result ? `grade-${result.tier} contract-ready` : ""}" aria-live="polite">
+      ${result ? `<div class="contract-results"><strong>${tierLabel(result.tier)} · ${results.length === 1 ? "Результат" : `Один из ${results.length} вариантов`}</strong>
+        <div class="contract-result-grid">${results.map((item) => `<div>${itemArt(item.slot, item)}<small>${item.label}</small></div>`).join("")}</div></div>`
+        : "<span aria-hidden='true'>✧</span><small>Результат появится после выбора трёх предметов</small>"}
+    </div>
+    ${activeMaterial ? `<p class="contract-warning">«${itemById(activeMaterial).label}» снимется: в контракт уйдёт последняя копия.</p>` : ""}
+    ${pickingSlot >= 0 ? `<section class="contract-picker">
+      <div class="section-header"><h3>${first ? `${wardrobeSlots[first.slot].type} · ${tierLabel(first.tier)}` : "Предметы для контракта"}</h3>
+        ${contractSlots[pickingSlot] ? '<button class="text-button" type="button" data-remove-material>Убрать</button>' : ""}</div>
+      ${candidates.length ? `<div class="contract-candidates">${candidates.map((item) =>
+        `<button class="contract-material" type="button" data-material="${item.id}">${itemArt(item.slot, item)}
+          <span><strong>${item.label}</strong><small>${tierLabel(item.tier)} · доступно ${quantityOf(profile, item.id) - otherSlots.filter((id) => id === item.id).length}</small></span><span aria-hidden="true">+</span></button>`).join("")}</div>`
+        : '<p class="muted">Подходящих копий пока нет.</p>'}
+    </section>` : ""}
+    <div class="contract-actions">
+      <button class="primary wide" type="button" data-craft-submit ${result ? "" : "disabled"}>Создать предмет</button>
+      ${used.length ? '<button class="secondary wide" type="button" data-reset-contract>Очистить ячейки</button>' : ""}
+    </div></div>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = scroll;
+  drawItemArt(dialog);
+  if (focus) dialog.querySelector(focus)?.focus({ preventScroll: true });
+}
+
+function resetContract() {
+  contractSlots = [null, null, null];
+  pickingSlot = 0;
+}
+
+function addContractMaterial(id) {
+  if (pickingSlot < 0 || !canAddMaterial(profile, contractSlots.filter((value, index) => value && index !== pickingSlot), id)) return;
+  contractSlots[pickingSlot] = id;
+  pickingSlot = contractSlots.indexOf(null);
+  showContract(pickingSlot < 0 ? "[data-craft-submit]" : `[data-contract-slot="${pickingSlot}"]`);
+}
+
+function finishCraft() {
+  syncProfile(profile);
+  const item = craftItem(profile, contractSlots);
+  resetContract();
+  if (!item) { showContract(); return; }
+  recordCraft(profile, day);
+  saveProfile(profile);
+  refreshInventory();
+  showDialog("Поздравляю! Предмет создан", `<div class="craft-celebration grade-${item.tier}">
+      <span class="reward-rays" aria-hidden="true">${rewardSparks()}</span>
+      ${Array.from({ length: 8 }, (_, index) => `<span class="craft-spark" style="--turn:${index * 45}deg;--order:${index}" aria-hidden="true">✦</span>`).join("")}
+      <div class="craft-prize">${itemArt(item.slot, item)}</div></div>
+    <p class="crafted-label"><strong>${item.label} ×1</strong><small>${tierLabel(item.tier)}${itemBonus(item) ? ` · ${itemBonus(item)}` : ""}</small></p>
+    <button class="primary wide" type="button" data-use-item="${item.id}" data-item-slot="${item.slot}">Использовать</button>`, "Готово");
+  drawItemArt(dialog);
+  dialog.scrollTop = 0;
+  dialog.querySelector(".dialog-actions button").className = "secondary";
+  dialog.querySelector("[data-use-item]").focus({ preventScroll: true });
+}
+
+function refreshAdventure(hit, focus = false) {
+  const scroll = screen.scrollTop;
+  if (route === "dig") {
+    screen.innerHTML = digView(profile, day, hit);
+    if (focus && hit != null) {
+      const cells = [...screen.querySelectorAll("[data-dig-cell]:not(:disabled)")];
+      const next = cells.find((cell) => Number(cell.dataset.digCell) > hit) ?? cells[0]
+        ?? screen.querySelector("[data-dig-repair]:not(:disabled)") ?? screen.querySelector("[data-dig-finish]");
+      next?.focus({ preventScroll: true });
+    }
+  } else if (route === "missions") {
+    missionPage();
+  } else if (route === "trail") {
+    screen.innerHTML = trailView(profile, day);
+    updateTrailMap(screen, profile, day, { init: true });
+    updateMotionNote();
+  }
+  screen.scrollTop = scroll;
+  if (route === "missions") animateTaskCrowns();
+}
+
+function showLoot(title, reward) {
+  const image = reward.item ? `<span class="item-art">${itemArt(reward.item.slot, reward.item)}</span>`
+    : '<span class="reward-gem" aria-hidden="true">✦</span>';
+  showDialog(title, `<div class="reward-burst">
+    <span class="reward-halo"></span><span class="reward-rays">${rewardSparks()}</span>${image}</div>
+    ${lootSummary(reward)}
+    ${(reward.chests ?? []).map((key) => `<button class="primary wide" type="button" data-chest-open="${key}">
+      ${reward.chests.length === 1 ? "Открыть сундук" : `Открыть ${chestTypes[key].title.toLowerCase()}`}</button>`).join("")}
+    ${reward.fragment?.ready ? '<button class="primary wide" type="button" data-sheet-go="courses">К курсам</button>' : ""}`, "Забрать");
+  drawItemArt(dialog);
+}
+
+function jumpToLevel(smooth = false) {
+  const current = screen.querySelector(".level-row[aria-current]");
+  if (!current) return;
+  const view = screen.getBoundingClientRect();
+  const row = current.getBoundingClientRect();
+  const top = screen.scrollTop + row.top - view.top + row.height / 2 - view.height * .62;
+  const animate = smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  screen.scrollTo({ top, behavior: animate ? "smooth" : "auto" });
+}
+
+function renderLevels(retainScroll = false) {
+  const scroll = screen.scrollTop;
+  screen.innerHTML = levelsView(profile);
+  if (retainScroll) screen.scrollTop = scroll;
+  else jumpToLevel();
+}
+
+function previewLevel(level) {
+  updateDay();
+  syncProfile(profile);
+  if (levelRewardState(profile, level) !== "ready") { renderLevels(true); return; }
+  showChestPreview(levelRewards[level - 1].chest, `Награда ${level}-го уровня`, level);
+}
+
+function showChestPreview(key, title, level) {
+  if (!Object.hasOwn(chestTypes, key) || (!level && !chestCount(profile, key))) return;
+  const { title: name, rarity, stars, fragment } = chestTypes[key];
+  const extra = level ? levelRewards[level - 1].extra : {};
+  const starAmount = (stars + (extra.stars ?? 0)) * (hasDoubleStars(profile, day) ? 2 : 1);
+  const pieceOdds = courseCatalog.some((course) => course.locked && fragmentsOf(profile, course) < fragmentsNeeded) ? fragment : 0;
+  const bonusItem = extra.item ? itemById(extra.item).label : "";
+  showDialog(title ?? name, `<section class="chest-preview chest-theme-${key}">
+    <div class="chest-preview-art">${chestArt(key)}</div>
+    ${title ? `<strong class="chest-preview-name">${name}</strong>` : ""}<p class="chest-rarity">${rarity}</p>
+    <ul class="chest-preview-loot" aria-label="Содержимое сундука">
+      <li>${uiIcon("stars")}<strong>+${prettyCount(starAmount)}</strong><small>Звёзды</small></li>
+      <li><span class="chest-item-icon" aria-hidden="true">✧</span><strong>${bonusItem ? "×2" : "×1"}</strong><small>${bonusItem ? "Предмета" : "Предмет"}</small></li>
+      ${pieceOdds ? `<li>${uiIcon("fragment")}<strong>${pieceOdds * 100}%</strong><small>Шанс на обрывок</small></li>` : ""}
+    </ul>
+    ${bonusItem ? `<p class="chest-bonus">Бонус уровня · ${escapeHtml(bonusItem)}</p>` : ""}
+    ${extra.crystals ? `<p class="chest-bonus">${uiIcon("crystals")} +${extra.crystals} кристаллов · до +${extra.vitality}% сил</p>` : ""}
+    <button type="button" class="chest-action" data-reveal-chest="${key}"
+      ${level ? `data-reveal-level="${level}"` : ""}>Открыть сундук</button></section>`, "Позже");
+  dialog.querySelector(".dialog-actions button").className = "secondary";
+  dialog.querySelector("[data-reveal-chest]").focus({ preventScroll: true });
+}
+
+function chestCards(reward) {
+  const fragment = reward.fragment;
+  return [
+    reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, balance: profile.stars, tone: "gold" },
+    reward.item && { title: reward.item.label, art: itemArt(reward.item.slot, reward.item), count: "×1", note: itemGrade(reward.item), tone: `tier-${reward.item.tier}` },
+    fragment && { title: `Обрывок «${fragment.course.title}»`, art: uiIcon("fragment"), count: "×1", tone: "violet",
+      note: fragment.ready ? "Все обрывки собраны" : `${fragment.amount} из ${fragmentsNeeded} обрывков` },
+    reward.bonusItem && { title: reward.bonusItem.label, art: itemArt(reward.bonusItem.slot, reward.bonusItem), count: "×1", note: "Бонус уровня", tone: `tier-${reward.bonusItem.tier}` },
+    reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, balance: profile.crystals, tone: "violet" },
+    (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: '<span aria-hidden="true">ϟ</span>', tone: "mint",
+      count: reward.vitality ? `+${reward.vitality}%` : "100%", note: reward.vitalityCap ? "Силы восстановлены полностью" : "" }
+  ].filter(Boolean);
+}
+
+function playChest(key, reward, focusAfter) {
+  const cards = chestCards(reward);
+  const cardArt = ({ art, count, tone }) => `<span class="chest-card-art card-${tone}" aria-hidden="true">${art}<b>${count}</b></span>`;
+  let step = -1;
+  dialog.innerHTML = `<section class="chest-reveal chest-theme-${key}">
+    <div class="chest-stage" data-chest-stage="sealed">
+      <div class="chest-card-spot" aria-live="polite"></div>
+      <button class="chest-prop" type="button" aria-label="Открыть крышку">
+        <span class="chest-sparkles" aria-hidden="true">${rewardSparks(13)}</span>
+        <span class="chest-shut">${chestArt(key)}</span>
+        <span class="chest-base">${chestArt(key, true)}</span><span class="chest-lid">${chestArt(key, true)}</span>
+        <span class="chest-counter" hidden></span>
+      </button>
+    </div>
+    <audio preload="auto" src="${toAsset("chest_open.wav")}"></audio>
+    <footer class="chest-controls"><button class="chest-action" type="button">Пропустить</button></footer>
+  </section>`;
+  const stage = dialog.querySelector(".chest-stage");
+  const spot = stage.querySelector(".chest-card-spot");
+  const prop = stage.querySelector(".chest-prop");
+  const counter = prop.querySelector(".chest-counter");
+  const sparks = prop.querySelector(".chest-sparkles");
+  const sound = dialog.querySelector("audio");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const action = dialog.querySelector(".chest-action");
+  const title = chestTypes[key].title;
+  spot.innerHTML = `<h2 id="dialog-title">${title}</h2><p>Коснись сундука, чтобы открыть</p>`;
+
+  function summary() {
+    stage.dataset.chestStage = "summary";
+    counter.hidden = true;
+    prop.disabled = true;
+    spot.innerHTML = `<h2 id="dialog-title">Твои награды</h2>
+      <ul class="chest-card-grid">${cards.map((card, index) => `<li style="--card-order:${index}">
+        ${cardArt(card)}<b>${escapeHtml(card.title)}</b><span class="chest-sr-only"> ${card.count}</span></li>`).join("")}</ul>`;
+    if (reward.fragment?.ready) action.insertAdjacentHTML("beforebegin", '<button class="chest-link" type="button" data-sheet-go="courses">К курсам</button>');
+    drawItemArt(spot);
+    action.textContent = "Готово";
+    action.focus({ preventScroll: true });
+  }
+
+  prop.addEventListener("click", () => {
+    if (!reducedMotion.matches && spot.querySelector(".chest-in-flight")) return;
+    const card = cards[++step];
+    if (!card) { summary(); return; }
+    stage.classList.toggle("first-chest-draw", step === 0);
+    if (step === 0) void sound.play().catch(() => {});
+    stage.dataset.chestStage = "open";
+    prop.setAttribute("aria-label", step + 1 < cards.length ? "Следующая награда" : "Показать все награды");
+    counter.textContent = cards.length - step - 1;
+    counter.hidden = false;
+    spot.innerHTML = `<h2 id="dialog-title">${escapeHtml(card.title)}</h2>
+      <div class="chest-feature">${cardArt(card)}
+        <div><span class="chest-sr-only">${card.count}</span>
+          ${card.balance != null ? `<small>На счету</small><strong>${prettyCount(card.balance)}</strong>` : ""}
+          ${card.note ? `<small>${escapeHtml(card.note)}</small>` : ""}</div></div>
+      <p>${step + 1 < cards.length ? "Коснись сундука для следующей награды" : "Коснись сундука, чтобы увидеть все награды"}</p>`;
+    drawItemArt(spot);
+    if (reducedMotion.matches) return;
+    sparks.classList.remove("is-burst");
+    const mouth = sparks.getBoundingClientRect();
+    const art = spot.querySelector(".chest-card-art");
+    const target = art.getBoundingClientRect();
+    art.style.setProperty("--flight-x", `${mouth.x - target.x - target.width / 2}px`);
+    art.style.setProperty("--flight-y", `${mouth.y - target.y - target.height / 2}px`);
+    const finishFlight = () => art.classList.remove("chest-in-flight");
+    art.addEventListener("animationend", finishFlight, { once: true });
+    art.addEventListener("animationcancel", finishFlight, { once: true });
+    art.classList.add("chest-in-flight");
+    sparks.classList.add("is-burst");
+  });
+  action.addEventListener("click", () => {
+    if (stage.dataset.chestStage === "summary") dialog.close();
+    else {
+      if (step < 0) void sound.play().catch(() => {});
+      sparks.classList.remove("is-burst");
+      summary();
+    }
+  });
+  if (focusAfter) dialog.addEventListener("close", () => {
+    screen.querySelector(focusAfter)?.focus({ preventScroll: true });
+  }, { once: true });
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+  prop.focus({ preventScroll: true });
+}
+
+function revealChest(key, level) {
+  updateDay();
+  syncProfile(profile);
+  const reward = level ? claimLevelReward(profile, day, level) : openChest(profile, day, key);
+  if (reward) saveProfile(profile);
+  if (level) renderLevels(true);
+  else if (route === "dailyshop") refreshShop();
+  else refreshAdventure();
+  if (reward) {
+    const focusAfter = level ? `[data-level-row="${level}"]`
+      : route === "trail" ? ".trail-heading h1" : route === "dailyshop" ? `[data-purchase-id="${key}"]` : ".mission-heading h1";
+    playChest(key, reward, focusAfter);
+  } else dialog.close();
+}
+
+function updateMotionNote() {
+  const note = screen.querySelector("[data-motion-note]");
+  if (!note) return;
+  const button = screen.querySelector("[data-motion]");
+  if (motionTracking) {
+    button.disabled = true;
+    button.textContent = "Подсчёт включён ✓";
+  }
+  if (motionStatus) note.textContent = motionStatus;
+  else if (!window.isSecureContext) note.textContent = "Для датчика нужна страница по HTTPS. Здесь доступен тест маршрута.";
+  else if (button.disabled && !motionTracking) note.textContent = "Этот браузер не передаёт движения телефона. Доступен тест маршрута.";
+}
+
+function addWalkSteps(quantity) {
+  updateDay();
+  syncProfile(profile);
+  const result = recordSteps(profile, day, quantity);
+  if (!result) return;
+  saveProfile(profile);
+  if (route === "trail") updateTrailMap(screen, profile, day, { completed: Boolean(result.chest) });
+  if (route === "home") updateWalkRing(screen.querySelector(".walk-ring"), result.steps);
+  if (route === "missions") updateMissionSteps(screen, result.steps);
+  if (!result.chest) return;
+  if (route === "trail" && !dialog.open) showChestPreview(result.chest, "Сурикат нашёл сундук!");
+  if (route === "home") render();
+  if (route === "missions") refreshAdventure();
+}
+
+function measureStep(event) {
+  const data = event.accelerationIncludingGravity;
+  if (document.hidden || !data || ![data.x, data.y, data.z].every(Number.isFinite)) return;
+  clearTimeout(motionWatch);
+  const magnitude = Math.hypot(data.x, data.y, data.z);
+  if (magnitude === 0) return;
+  motionBaseline ??= magnitude;
+  motionBaseline = motionBaseline * .9 + magnitude * .1;
+  const excess = magnitude - motionBaseline;
+  if (excess < .38) motionPeak = false;
+  if (motionPeak || excess <= 1.28) return;
+  motionPeak = true;
+  if (event.timeStamp - lastFootfall < 285) return;
+  lastFootfall = event.timeStamp;
+  if (localDay() !== day || stepsOn(profile, day) < walkGoal) addWalkSteps(1);
+}
+
+async function enableMotion(button) {
+  button.disabled = true;
+  try {
+    if (typeof DeviceMotionEvent.requestPermission === "function"
+      && await DeviceMotionEvent.requestPermission() !== "granted") throw new Error("denied");
+    motionTracking = true;
+    motionStatus = "Шаги засчитываются, пока приложение открыто.";
+    window.addEventListener("devicemotion", measureStep);
+    motionWatch = setTimeout(() => {
+      window.removeEventListener("devicemotion", measureStep);
+      motionTracking = false;
+      motionStatus = "Датчик пока не передаёт движения. Можно повторить попытку или пройти тест.";
+      const control = screen.querySelector("[data-motion]");
+      if (control) { control.disabled = false; control.textContent = "Включить подсчёт шагов"; }
+      updateMotionNote();
+    }, 4500);
+  } catch {
+    motionStatus = "Разреши доступ к датчику движения или пройди тест.";
+    const control = screen.querySelector("[data-motion]");
+    if (control) control.disabled = false;
+  }
+  updateMotionNote();
+}
+
+function showPurchased(items, bundle = null) {
+  const single = items[0];
+  const equipped = !bundle && profile[single.slot] === single.id;
+  showDialog(bundle ? "Набор куплен!" : "Предмет куплен!", `<div class="reward-burst purchased">
+    <span class="reward-halo"></span><span class="reward-rays">${rewardSparks()}</span>
+    <span class="purchase-trophy ${bundle ? "purchase-bundle" : ""}">${items.map((item) =>
+      `<span class="item-art">${itemArt(item.slot, item)}</span>`).join("")}</span>
+    </div><p class="crafted-label"><strong>${bundle ? bundle.title : single.label}</strong><small>Уже в инвентаре</small></p>
+    ${bundle ? `<button class="primary wide" type="button" data-equip-bundle="${bundle.id}">Надеть и расставить</button>`
+      : equipped ? `<button class="primary wide" type="button" data-sheet-go="home" data-focus-slot="${single.slot}">Посмотреть в пещере</button>`
+        : `<button class="primary wide" type="button" data-equip-product="${single.id}">${single.slot === "outfit" ? "Надеть" : "Установить"}</button>`}`, "Продолжить");
+  drawItemArt(dialog);
+  dialog.querySelector(".dialog-actions button").className = "secondary";
+}
+
+function walletButtons(inShop) {
+  return `<div class="wallet" aria-label="Кошелёк">${Object.entries(currencies).map(([id, { label }]) =>
+    `<button class="wallet-card ${id}" type="button"
+      ${inShop ? (id === "stars" ? 'data-stat="stars"' : "data-crystal-info") : `data-go="shop" data-filter="${id}"`}>
+      <span class="coin" aria-hidden="true">${uiIcon(id)}</span>
+      <span class="wallet-amount"><small>${label}</small><strong>${profile[id]}</strong></span>
+      <span class="wallet-mark" aria-hidden="true">${inShop ? (id === "stars" ? "ⓘ" : "+") : "›"}</span>
+    </button>`).join("")}</div>`;
+}
+
+function shopCard(item, daily = false) {
+  const count = quantityOf(profile, item.id);
+  const locked = profile.level < (item.level ?? 1);
+  const sold = daily && marketItemBought(profile, day, item.id);
+  const { currency, price } = daily ? item : regularOffer(profile, item);
+  return `<button class="shop-card ${currency}" type="button" data-product="${item.id}">
+    <span class="item-art art-${item.id}">${itemArt(item.slot, item)}</span>
+    <span class="item-copy"><small>${daily ? tierLabel(item.tier) : wardrobeSlots[item.slot].type}${count ? ` · В наличии ×${count}` : ""}</small><strong>${item.label}</strong>
+      ${daily ? `<small>${itemBonus(item)}</small>` : ""}</span>
+    <span class="price ${sold ? "owned" : locked ? "locked" : currency}">${sold ? "✓ Куплено" : locked ? `С уровня ${item.level}`
+      : `${uiIcon(currency)} ${price}
+        <span class="sr-only">${currency === "stars" ? "звёзд" : "кристалликов"}</span>`}</span>
+  </button>`;
+}
+
+function shop() {
+  const labels = { home: "В пещеру", profile: "В профиль", wardrobe: "В инвентарь" };
+  screen.innerHTML = `<section class="page shop">
+    <header class="section-header">${back(shopFrom, labels[shopFrom])}${shopFrom === "wardrobe" ? ""
+      : '<button class="shop-collection" type="button" data-go="wardrobe">Инвентарь ›</button>'}</header>
+    <h1>Магазин</h1>
+    ${walletButtons(true)}
+    <button class="shop-feature" type="button" data-product="golden" ${shopFilter === "stars" ? "hidden" : ""}>
+      <span><small>Легендарный облик</small><strong>Хранитель<br>звёзд</strong><span class="feature-link">Рассмотреть ›</span></span>
+      <img src="${sprite("golden", "happy")}" alt="">
+    </button>
+    <div class="shop-filters" role="group" aria-label="Валюта покупки">${shopFilters.map(([id, label]) =>
+      `<button type="button" data-shop-filter="${id}" aria-pressed="${id === shopFilter}">${label}</button>`).join("")}</div>
+    <div id="shop-items"></div>
+  </section>`;
+  updateShopItems();
+}
+
+function updateShopItems() {
+  const items = screen.querySelector("#shop-items");
+  items.innerHTML = ["stars", "crystals"].filter((id) => shopFilter === "all" || shopFilter === id).map((id) =>
+    `<section class="catalog-section"><h2>${id === "stars" ? "Для пещеры" : "За кристаллы"}</h2>
+      <div class="catalog-grid">${catalog.filter((item) => regularOffer(profile, item).currency === id).map((item) => shopCard(item)).join("")}</div></section>`).join("");
+  drawItemArt(items);
+}
+
+function refreshShop() {
+  const scroll = screen.scrollTop;
+  if (route === "dailyshop") dailyShop();
+  else shop();
+  screen.scrollTop = scroll;
+}
+
+function timerText(now) {
+  const seconds = marketSeconds(now);
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function giftCard() {
+  const { item } = dailyGift(day);
+  const claimed = Boolean(profile.giftDays[day]);
+  const art = itemArt(item.slot, item);
+  return `<button class="shop-card market-gift" type="button" data-daily-gift ${claimed ? "disabled" : ""}>
+    <span class="item-art">${art}<small class="market-free">Бесплатно</small></span>
+    <span class="item-copy"><small>Подарок дня</small><strong>${item.label}</strong></span>
+    <span class="price ${claimed ? "owned" : "stars"}">${claimed ? "✓ Получено" : "Забрать подарок"}</span></button>`;
+}
+
+function bundleBanner(bundle) {
+  const [outfit, gear, cushion] = bundle.items;
+  return `<button class="legendary-promo promo-${bundle.id}" type="button" data-bundle-details="${bundle.id}">
+    <span class="legendary-copy"><small>Легендарный набор</small><strong>${bundle.title}</strong><small>${bundle.details}</small>
+      <span class="legendary-price">${profile[bundle.flag] ? "✓ В инвентаре" : `<del>${bundle.items.reduce((sum, item) => sum + item.price, 0)}</del> ${uiIcon("crystals")} ${bundle.price}`}</span></span>
+    <img class="legendary-actor" src="${sprite(outfit.id)}" alt="">
+    <img class="legendary-bed" src="${toAsset(gear.image)}" alt="">
+    <img class="legendary-cushion" src="${toAsset(cushion.image)}" alt=""></button>`;
+}
+
+function dailyShop() {
+  const now = Date.now();
+  shownMarketWindow = marketWindow(now);
+  screen.innerHTML = `<section class="page daily-shop">
+    <header class="section-header">${back("home", "В пещеру")}<button class="shop-collection" type="button" data-go="wardrobe">Инвентарь ›</button></header>
+    <div class="section-header daily-shop-title"><h1>Лавка</h1><div class="daily-balances" aria-label="Баланс">
+      <span aria-label="${profile.stars} звёзд">${uiIcon("stars")}${profile.stars}</span>
+      <span aria-label="${profile.crystals} кристалликов">${uiIcon("crystals")}${profile.crystals}</span></div></div>
+    <button class="crystal-placeholder" type="button" data-crystal-packs>${uiIcon("crystals")}<span><strong>Купить кристаллики</strong>
+      <small>Для наборов и редких предметов</small></span><span class="crystal-soon">Скоро ›</span></button>
+    ${Object.values(bundles).map(bundleBanner).join("")}
+    <section class="daily-section"><div class="section-header"><h2>Предметы дня</h2>
+      <span class="market-timer">Через <strong data-market-countdown>${timerText(now)}</strong></span></div>
+      <p class="muted">Витрина обновляется каждые 15 минут.</p>
+      <div class="catalog-grid daily-offers">${giftCard()}${marketOffers(shownMarketWindow).map((item) => shopCard(item, true)).join("")}</div>
+    </section><section class="daily-section"><h2>Сундуки</h2>
+      <div class="catalog-grid chest-market">${Object.entries(chestTypes).map(([key, chest]) => `<button class="shop-card chest-market-card" type="button"
+        data-purchase="chest" data-purchase-id="${key}"><span class="item-art">${chestArt(key)}</span>
+        <span class="item-copy"><small>${chest.rarity}</small><strong>${chest.title}</strong></span>
+        <span class="price crystals">${uiIcon("crystals")} ${chest.price}</span></button>`).join("")}</div></section>
+  </section>`;
+}
+
+function showBundle(key) {
+  const bundle = bundles[key];
+  if (!bundle) return;
+  const bought = profile[bundle.flag];
+  showDialog(bundle.title, `
+    <div class="bundle-items">${bundle.items.map((item) => `<div class="grade-3">
+      <span class="inventory-art">${itemArt(item.slot, item)}</span><strong>${item.label}</strong><small>${tierLabel(item.tier)}</small></div>`).join("")}</div>
+    ${bought ? `<p class="purchase-status">Набор в инвентаре</p><button class="primary wide" type="button" data-equip-bundle="${key}">Надеть и расставить</button>`
+      : `<button class="primary wide" type="button" data-purchase="bundle" data-purchase-id="${key}">Купить набор за ${bundle.price} ◆</button>`}`, "Закрыть");
+}
+
+function showCrystalPacks() {
+  showDialog("Купить кристаллики", `<p>Оплата за деньги появится позже.</p>
+    <button class="secondary wide" type="button" data-crystal-info>Тестовое пополнение</button>`, "Закрыть");
+}
+
+function showProduct(id) {
+  const daily = route === "dailyshop";
+  if (daily && shownMarketWindow !== marketWindow()) { refreshShop(); return; }
+  const item = (daily ? marketOffers(shownMarketWindow) : catalog).find((entry) => entry.id === id);
+  if (!item) return;
+  const count = quantityOf(profile, id);
+  const active = profile[item.slot] === id;
+  const sold = daily && marketItemBought(profile, day, id);
+  const locked = profile.level < (item.level ?? 1);
+  const { currency, price } = daily ? item : regularOffer(profile, item);
+  const enough = profile[currency] >= price;
+  const { icon, label } = currencies[currency];
+  const bonus = itemBonus(itemById(id));
+  dialog.innerHTML = `<form method="dialog"><button class="sheet-close" aria-label="Закрыть" autofocus>×</button></form>
+    <div class="item-art product-art art-${item.id}">${itemArt(item.slot, item)}</div>
+    <p class="product-kind">${wardrobeSlots[item.slot].type} · ${tierLabel(itemById(id).tier)}</p>
+    <h2 id="dialog-title">${item.label}</h2><p>${item.description}</p>
+    ${bonus ? `<p class="item-bonus">${bonus}</p>` : ""}
+    ${count ? `<p class="purchase-status" role="status">В инвентаре ×${count}${active ? " · установлено" : ""}</p>` : ""}
+    ${sold ? '<p class="purchase-note">Этот предмет дня уже куплен.</p>' : locked ? `<p class="purchase-note">Покупка откроется на ${item.level}-м уровне.</p>`
+      : `<div class="purchase-balance"><span class="price ${currency}">${icon} ${price}</span><span>На счету · ${label.toLowerCase()} ${profile[currency]}</span></div>
+        ${enough ? "" : `<p class="purchase-note">${currency === "stars" ? "Нужно больше звёзд." : "Нужно больше кристалликов."}</p>`}`}
+    <div class="product-actions">
+      ${locked || sold ? "" : `<button class="primary purchase-button ${currency}" type="button" data-purchase="${daily ? "market" : "item"}" data-purchase-id="${id}" ${daily ? `data-market-window="${shownMarketWindow}"` : ""}>${count && !daily ? "Купить ещё" : "Купить"} за ${icon} ${price}</button>`}
+      ${count ? (active ? `<button class="secondary" type="button" data-sheet-go="home" data-focus-slot="${item.slot}">Посмотреть в пещере</button>`
+        : `<button class="secondary" type="button" data-equip-product="${id}">${item.slot === "outfit" ? "Надеть" : "Установить"}</button>`) : ""}
+      ${!daily && !locked && !enough && currency === "crystals" ? '<button class="secondary" type="button" data-crystal-info>Получить кристаллики</button>' : ""}
+    </div>`;
+  drawItemArt(dialog);
+  if (!dialog.open) dialog.showModal();
+  else dialog.querySelector("[autofocus]").focus();
+}
+
+function purchaseOffer(kind, id, period) {
+  if (kind === "item" || kind === "market") {
+    const market = kind === "market";
+    if (market && (period !== marketWindow() || marketItemBought(profile, day, id))) return null;
+    const item = (market ? marketOffers(period) : catalog).find((entry) => entry.id === id);
+    if (!item || profile.level < (item.level ?? 1)) return null;
+    const { price, currency } = market ? item : regularOffer(profile, item);
+    return { item, title: item.label, currency, price };
+  }
+  if (kind === "bundle" && Object.hasOwn(bundles, id)) {
+    const bundle = bundles[id];
+    return profile[bundle.flag] ? null : { bundle, item: bundle.items[0], title: bundle.title, currency: "crystals", price: bundle.price };
+  }
+  if (kind === "chest" && Object.hasOwn(chestTypes, id)) {
+    const chest = chestTypes[id];
+    return { chest, title: chest.title, currency: "crystals", price: chest.price };
+  }
+  if (kind === "course") {
+    const course = courseCatalog.find((entry) => entry.id === id);
+    return course && !courseAvailable(profile, course) && fragmentsOf(profile, course) === fragmentsNeeded
+      ? { course, title: course.title, currency: "stars", price: coursePrice } : null;
+  }
+  if (kind === "equipment") {
+    const next = nextEquipment(profile);
+    return next?.item.id === id ? { ...next, title: next.item.label } : null;
+  }
+  return null;
+}
+
+function requestPurchase(button) {
+  const { purchase: kind, purchaseId: id } = button.dataset;
+  const period = Number(button.dataset.marketWindow);
+  updateDay();
+  syncProfile(profile);
+  const offer = purchaseOffer(kind, id, period);
+  if (!offer) { if (dialog.open) dialog.close(); return; }
+  const { currency, price, title, chest, course, item } = offer;
+  const enough = profile[currency] >= price;
+  pendingPurchase = { kind, id, period, currency, price };
+  const art = chest ? chestArt(id) : course ? `<img src="${toAsset(course.image)}" alt="">` : itemArt(item.slot, item);
+  showDialog(kind === "course" ? "Открыть курс?" : "Подтвердить покупку", `
+    <div class="checkout-preview"><div class="item-art">${art}</div><strong>${title}</strong>
+      ${chest ? `<small>${chest.rarity} · звёзды, предмет и шанс на обрывок</small>` : ""}</div>
+    ${kind === "market" ? `<p class="checkout-timer">Предложение обновится через <b data-market-quote-time>${timerText(Date.now())}</b></p>` : ""}
+    <p class="checkout-balance">На счету ${uiIcon(currency)} <strong>${prettyCount(profile[currency])}</strong></p>
+    <button class="adventure-gold wide checkout-pay" type="button" data-confirm-purchase
+      ${kind === "market" ? `data-market-window="${period}"` : ""} ${enough ? "" : "disabled"}>${uiIcon(currency)} ${prettyCount(price)} <span>Оплатить</span></button>
+    ${enough ? "" : `<p class="purchase-note">${currency === "stars" ? "Не хватает звёзд." : "Не хватает кристаллов."}</p>`}`, "Отмена");
+  drawItemArt(dialog);
+  const cancel = dialog.querySelector(".dialog-actions button");
+  cancel.className = "secondary";
+  cancel.focus({ preventScroll: true });
+}
+
+function confirmPurchase() {
+  const pending = pendingPurchase;
+  pendingPurchase = null;
+  if (!pending) return;
+  updateDay();
+  syncProfile(profile);
+  const { kind, id, period, price, currency } = pending;
+  const offer = purchaseOffer(kind, id, period);
+  if (!offer || offer.price !== price || offer.currency !== currency || profile[currency] < price) {
+    showDialog("Покупка недоступна", "<p>Баланс или предложение изменились.</p>", "Закрыть");
+    return;
+  }
+  let bought;
+  switch (kind) {
+    case "item": bought = buyItem(profile, id); break;
+    case "market": bought = buyMarketItem(profile, period, id); break;
+    case "bundle": bought = buyBundle(profile, id); break;
+    case "chest": bought = buyChest(profile, id); break;
+    case "equipment": bought = upgradeEquipment(profile, id); break;
+    case "course": bought = unlockCourse(profile, id); break;
+  }
+  if (!bought) {
+    showDialog("Покупка недоступна", "<p>Предложение обновилось. Открой его ещё раз.</p>", "Закрыть");
+    return;
+  }
+  saveProfile(profile);
+  if (kind === "course") {
+    dialog.close();
+    render();
+    return;
+  }
+  if (route === "wardrobe") refreshInventory();
+  else refreshShop();
+  if (kind === "chest") showChestPreview(id, "Сундук куплен!");
+  else if (kind === "bundle") showPurchased(offer.bundle.items, offer.bundle);
+  else {
+    if (kind === "item" || kind === "equipment") roomComment = { line: furnishingReactions[offer.item.slot] };
+    showPurchased([offer.item]);
+  }
+}
+
+function showCrystals(credited = false) {
+  showDialog("Кристаллы", `<p class="crystal-total">◆ ${profile.crystals}</p>
+    ${credited ? '<p class="purchase-status" role="status">✓ Начислено 10 тестовых кристаллов</p>' : ""}
+    <p>Кристаллы открывают особые облики и декор для пещеры. Сейчас доступно тестовое пополнение, без оплаты.</p>
+    <button class="primary wide purchase-button crystals" type="button" data-top-up ${profile.crystals > Number.MAX_SAFE_INTEGER - 10 ? "disabled" : ""}>Получить 10 тестовых кристаллов</button>`, "Закрыть");
+  dialog.querySelector("[data-top-up]:not(:disabled)")?.focus();
+}
+
+function profilePage() {
+  const outfit = availableOptions(profile, "outfit").find((item) => item.id === profile.outfit);
+  const completeDays = Object.values(profile.days).filter((mask) => (Number(mask) & allWishes) === allWishes).length;
+  const today = wishCount(maskOn(profile, day));
+  const dailyTotal = wishesOn(profile, day).length;
+  const recent = profile.owned.slice(-3).reverse().map(itemById);
+  screen.innerHTML = `<section class="page profile"><h1>Профиль</h1>
+    <div class="profile-hero">
+      <div class="profile-portrait"><img src="${sprite(profile.outfit)}" alt=""></div>
+      <div class="profile-pet"><button class="profile-name" type="button" data-rename aria-label="Изменить имя суриката">${escapeHtml(profile.petName)} <span aria-hidden="true">✎</span></button>
+        <p>${outfit.label}</p><small>${outfit.rarity}</small></div>
+      <button class="profile-level" type="button" data-go="levels" aria-label="Уровень ${profile.level}, открыть награды"><span>Уровень</span><strong>${profile.level}</strong></button>
+    </div>
+    ${walletButtons(false)}
+    <button class="profile-chat" type="button" data-go="chat"><span aria-hidden="true">✉</span> Чат с сурикатом <span aria-hidden="true">›</span></button>
+    <button class="profile-album" type="button" data-go="album">${uiIcon("album")}
+      <span><strong>Альбом пещеры</strong><small>${profile.memoryKeys.length} из ${memories.length} воспоминаний</small></span><span aria-hidden="true">›</span></button>
+    <button class="profile-chat" type="button" data-go="tutorial">${uiIcon("courses")} Обучение <span aria-hidden="true">›</span></button>
+    <section class="profile-progress">
+      <header class="section-header"><h2>Хотелки</h2></header>
+      <div class="profile-metrics"><div><strong>${today} из ${dailyTotal}</strong><small>Выполнено сегодня</small></div>
+        <div><strong>${completeDays}</strong><small>Дней со всеми хотелками</small></div></div>
+      ${progressBar(today, dailyTotal)}
+    </section>
+    <section class="profile-collection">
+      <header class="section-header"><h2>Коллекция</h2><button type="button" class="text-button" data-go="wardrobe">Инвентарь ›</button></header>
+      <p class="muted">В инвентаре ${Object.keys(profile.inventory).length} видов предметов</p>
+      ${recent.length ? `<div class="recent-items">${recent.map((item) => `<div><span class="item-art art-${item.id}">${itemArt(item.slot, item)}</span><small>${item.label}</small></div>`).join("")}</div>`
+        : '<button class="secondary wide" type="button" data-go="shop">Заглянуть в магазин</button>'}
+    </section>
+  </section>`;
+  drawItemArt(screen);
+}
+
+function chatPage() {
+  screen.innerHTML = `<section class="chat">
+    <header class="chat-header">
+      <span class="chat-avatar"><img src="${sprite(profile.outfit)}" alt=""></span>
+      <button class="chat-name" type="button" data-rename aria-label="Изменить имя суриката">${escapeHtml(profile.petName)} ✎</button>
+      <button class="secondary" type="button" data-go="${chatFrom}" aria-label="Закрыть чат">×</button>
+    </header>
+    <div class="messages" aria-live="polite"></div><div class="chat-status" role="status"></div>
+    <form class="composer"><textarea aria-label="Сообщение" placeholder="Сообщение" rows="1" maxlength="2000"></textarea>
+      <button class="primary" aria-label="Отправить" type="submit">➤</button></form>
+  </section>`;
+  const form = screen.querySelector(".composer");
+  const field = form.querySelector("textarea");
+  field.value = draft;
+  field.addEventListener("input", () => { draft = field.value; updateChatStatus(); });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (waiting || !draft.trim()) return;
+    profile.messages.push({ role: "user", content: draft });
+    saveProfile(profile);
+    draft = "";
+    field.value = "";
+    displayMessages();
+    sendChat();
+  });
+  displayMessages();
+  updateChatStatus();
+}
+
+function displayMessages() {
+  const area = screen.querySelector(".messages");
+  const nodes = profile.messages.map(({ role, content }) => {
+    const row = document.createElement("p");
+    row.className = role === "user" ? "message user" : "message";
+    row.textContent = content;
+    return row;
+  });
+  if (!nodes.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-chat";
+    const hello = maskOn(profile, day - 1) ? "Привет! Я тут думал про вчерашние хотелки." : "Привет! Если хочешь, расскажи мне про свой день.";
+    const suggestion = maskOn(profile, day - 1) ? "Что мы сделали вчера?" : "Как тебе наша пещера?";
+    empty.innerHTML = `<p class="message">${hello}</p><button class="secondary" type="button" data-chat-suggestion>${suggestion}</button>`;
+    empty.querySelector("button").addEventListener("click", () => {
+      const field = screen.querySelector(".composer textarea");
+      field.value = draft = suggestion;
+      field.focus();
+      updateChatStatus();
+    });
+    nodes.push(empty);
+  }
+  area.replaceChildren(...nodes);
+  requestAnimationFrame(() => { area.scrollTop = area.scrollHeight; });
+}
+
+function updateChatStatus() {
+  if (route !== "chat") return;
+  const status = screen.querySelector(".chat-status");
+  const send = screen.querySelector(".composer button");
+  send.disabled = waiting || !draft.trim();
+  const message = waiting ? `${profile.petName} печатает…` : chatError;
+  status.textContent = message;
+  if (!waiting && profile.messages.at(-1)?.role === "user") {
+    const retry = document.createElement("button");
+    retry.type = "button"; retry.textContent = "Повторить";
+    retry.addEventListener("click", sendChat);
+    status.append(retry);
+  }
+}
+
+async function sendChat() {
+  if (waiting || profile.messages.at(-1)?.role !== "user") return;
+  waiting = true;
+  chatError = "";
+  updateChatStatus();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 32_000);
+  try {
+    const response = await fetch("./api/chat", {
+      method: "POST", signal: controller.signal,
+      headers: { "Content-Type": "application/json", "X-Preview-Pass": invite ?? "" },
+      body: JSON.stringify({ pet_name: profile.petName, user_name: profile.userName,
+        memory: chatMemory(profile, day), messages: profile.messages.slice(-12) })
+    });
+    if (response.status === 403) throw new Error("Открой ссылку-приглашение для доступа к чату.");
+    if (response.status === 429) throw new Error("Слишком много сообщений за минуту. Попробуй чуть позже.");
+    if (!response.ok) throw new Error("Ответ пока не пришёл.");
+    const data = await response.json();
+    if (typeof data.reply !== "string" || !data.reply.trim()) throw new Error("Ответ пока не пришёл.");
+    profile.messages.push({ role: "assistant", content: data.reply });
+    if (typeof data.learned_name === "string" && data.learned_name.trim()) profile.userName = data.learned_name;
+    saveProfile(profile);
+    if (route === "chat") displayMessages();
+  } catch (error) {
+    chatError = error.message?.startsWith("Открой") || error.message?.startsWith("Слишком") ? error.message : "Ответ пока не пришёл.";
+  } finally {
+    waiting = false;
+    clearTimeout(timeout);
+    updateChatStatus();
+  }
+}
+
+function renamePet() {
+  dialog.innerHTML = `<h2 id="dialog-title">Имя суриката</h2>
+    <form id="rename-form"><input aria-label="Имя" maxlength="64" required value="${escapeHtml(profile.petName)}">
+      <div class="dialog-actions"><button class="secondary" type="button">Отмена</button>
+      <button class="primary" type="submit">Сохранить</button></div></form>`;
+  const form = dialog.querySelector("form");
+  form.querySelector(".secondary").addEventListener("click", () => dialog.close());
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = form.querySelector("input").value.trim();
+    if (!name) return;
+    profile.petName = name;
+    if (route === "home") roomComment = companionLine(maskOn(profile, day));
+    saveProfile(profile);
+    dialog.close();
+    render();
+  });
+  dialog.showModal();
+}
+
+function render() {
+  clean();
+  clean = () => {};
+  if (wishes.some((wish) => wish.id === route) && !wishesOn(profile, day).some((wish) => wish.id === route)) {
+    route = "missions";
+    history.replaceState(routeState(), "");
+  }
+  screen.scrollTop = 0;
+  document.querySelector('meta[name="theme-color"]').content = ["welcome", "tutorial", "dig", "levels"].includes(route) ? "#221830" : "#f7f0fb";
+  tabs.hidden = !areas.some(([id]) => id === route);
+  caveReturn.hidden = !tabs.hidden || route === "welcome" || route === "tutorial";
+  tabs.innerHTML = areas.map(([id, label]) => `<button class="tab" type="button" data-go="${id}" ${route === id ? 'aria-current="page"' : ""}><span class="tab-icon">${uiIcon(id)}</span>${id === "home" && route !== "home" ? "Назад в пещеру" : label}</button>`).join("");
+  switch (route) {
+    case "welcome": welcome(); break;
+    case "tutorial": intro(true); break;
+    case "home": home(); break;
+    case "affirmation": affirmation(); break;
+    case "lesson": lessonPage(); break;
+    case "read": lessonPage(false); break;
+    case "trail": case "dig": case "missions": refreshAdventure(); break;
+    case "treat": care(); break;
+    case "wash": wash(); break;
+    case "music": musicWish(); break;
+    case "gratitude": gratitudePage(); break;
+    case "postcard": postcardPage(); break;
+    case "wardrobe": wardrobe(); break;
+    case "story": storyPage(); break;
+    case "profile": profilePage(); break;
+    case "levels": renderLevels(); break;
+    case "shop": shop(); break;
+    case "dailyshop": dailyShop(); break;
+    case "chat": chatPage(); break;
+    case "courses": courses(); break;
+    case "course": coursePage(); break;
+    case "album": albumPage(); break;
+  }
+}
+
+function adventureClick(button, keyboard) {
+  if (button.hasAttribute("data-motion")) { void enableMotion(button); return; }
+  if (button.hasAttribute("data-test-walk")) { addWalkSteps(walkGoal); return; }
+  if (button.dataset.chestOpen) { showChestPreview(button.dataset.chestOpen); return; }
+  const { period, digCell: cell, digRepair: currency } = button.dataset;
+  updateDay();
+  syncProfile(profile);
+  if (button.hasAttribute("data-claim-rewards")) {
+    const reward = claimMissionRewards(profile, day, period.startsWith("week:"), period);
+    if (reward) saveProfile(profile);
+    refreshAdventure();
+    if (reward) showLoot("Награды за задания", reward);
+  } else if (button.hasAttribute("data-dig-start")) {
+    if (startDig(profile, day)) saveProfile(profile);
+    refreshAdventure();
+    if (keyboard) screen.querySelector("[data-dig-cell]")?.focus({ preventScroll: true });
+  } else if (cell != null) {
+    const hit = Number(cell);
+    if (digCell(profile, hit)) saveProfile(profile);
+    refreshAdventure(hit, keyboard);
+  } else if (currency) {
+    const repaired = repairDig(profile, currency);
+    if (repaired) saveProfile(profile);
+    refreshAdventure();
+    if (repaired && keyboard) screen.querySelector("[data-dig-down], [data-dig-cell]:not(:disabled)")?.focus({ preventScroll: true });
+  } else if (button.hasAttribute("data-dig-down")) {
+    if (descendDig(profile)) saveProfile(profile);
+    refreshAdventure();
+    if (keyboard) screen.querySelector("[data-dig-cell]")?.focus({ preventScroll: true });
+  } else if (button.hasAttribute("data-dig-finish")) {
+    const reward = finishDig(profile, day);
+    if (reward) saveProfile(profile);
+    refreshAdventure();
+    if (reward) showLoot("Сурикат вернулся с добычей!", reward);
+  }
+}
+
+document.querySelector("#app").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button || button.disabled) return;
+  if (button.hasAttribute("data-enter")) {
+    enterCave();
+    return;
+  }
+  if (button.matches("[data-motion],[data-test-walk],[data-chest-open],[data-period],[data-dig-start],[data-dig-cell],[data-dig-repair],[data-dig-down],[data-dig-finish]")) {
+    adventureClick(button, event.detail === 0);
+    return;
+  }
+  if (button.hasAttribute("data-hide-speech")) button.closest(".companion-speech").remove();
+  if (button.hasAttribute("data-level-jump")) { jumpToLevel(true); return; }
+  if (button.dataset.claimLevel) { previewLevel(Number(button.dataset.claimLevel)); return; }
+  if (button.hasAttribute("data-equipment-inventory")) {
+    navigate("wardrobe");
+    screen.querySelector('[data-inventory-group="equipment"]')?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (button.dataset.purchase) { requestPurchase(button); return; }
+  if (button.dataset.companion === "rename") renamePet();
+  else if (button.dataset.companion) navigate(button.dataset.companion);
+  if (button.dataset.read) {
+    readingId = button.dataset.read;
+    navigate("read");
+  }
+  if (button.dataset.course) {
+    courseId = button.dataset.course;
+    navigate("course");
+  }
+  if (button.hasAttribute("data-hang-postcard")) mark("postcard", true);
+  if (button.hasAttribute("data-celebrate")) celebrateAtHome = true;
+  if (button.dataset.go) navigate(button.dataset.go, button.dataset.filter);
+  if (button.dataset.stat) showStat(button.dataset.stat);
+  if (button.dataset.finish) mark(button.dataset.finish);
+  if (button.hasAttribute("data-rename")) renamePet();
+  if (button.hasAttribute("data-crystal-info")) showCrystals();
+  if (button.hasAttribute("data-crystal-packs")) showCrystalPacks();
+  if (button.dataset.bundleDetails) showBundle(button.dataset.bundleDetails);
+  if (button.dataset.product) showProduct(button.dataset.product);
+  if (button.hasAttribute("data-daily-gift")) {
+    if (localDay() !== day) { updateDay(); return; }
+    syncProfile(profile);
+    if (claimDailyGift(profile, day)) {
+      saveProfile(profile);
+      refreshShop();
+      showDialog("Подарок получен", '<p>Награда уже у тебя. Завтра в лавке будет новый подарок.</p>', "Отлично");
+    } else refreshShop();
+  }
+  if (button.dataset.inventoryItem) showInventoryItem(button.dataset.itemSlot, button.dataset.inventoryItem);
+  if (button.hasAttribute("data-open-contract")) {
+    resetContract();
+    showContract();
+  }
+  if (button.dataset.memory) showMemory(button.dataset.memory);
+  if (button.hasAttribute("data-reset-wishes")) resetWishes();
+  if (button.dataset.shopFilter && shopFilter !== button.dataset.shopFilter) {
+    shopFilter = button.dataset.shopFilter;
+    history.replaceState(routeState(), "");
+    for (const filter of screen.querySelectorAll("[data-shop-filter]")) filter.setAttribute("aria-pressed", String(filter === button));
+    screen.querySelector(".shop-feature").hidden = shopFilter === "stars";
+    updateShopItems();
+  }
+});
+
+dialog.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button || button.disabled) return;
+  if (button.dataset.purchase) { requestPurchase(button); return; }
+  if (button.hasAttribute("data-confirm-purchase")) { confirmPurchase(); return; }
+  if (button.dataset.chestOpen) { showChestPreview(button.dataset.chestOpen); return; }
+  if (button.dataset.revealChest) { revealChest(button.dataset.revealChest, Number(button.dataset.revealLevel)); return; }
+  if (button.dataset.contractSlot != null) {
+    pickingSlot = Number(button.dataset.contractSlot);
+    showContract(".contract-material");
+  }
+  if (button.dataset.material) addContractMaterial(button.dataset.material);
+  if (button.hasAttribute("data-remove-material")) {
+    contractSlots[pickingSlot] = null;
+    showContract(".contract-material");
+  }
+  if (button.hasAttribute("data-reset-contract")) {
+    resetContract();
+    showContract("[data-contract-slot]");
+  }
+  if (button.hasAttribute("data-craft-submit")) finishCraft();
+  if (button.dataset.useItem || button.dataset.clearItem) {
+    const { itemSlot: slot, useItem, clearItem } = button.dataset;
+    syncProfile(profile);
+    const target = useItem || wardrobeSlots[slot].options[0].id;
+    if ((useItem || profile[slot] === clearItem) && equipItem(profile, slot, target)) {
+      if (useItem) {
+        roomComment = { line: furnishingReactions[slot] };
+        focusRoomSlot = slot;
+      }
+      saveProfile(profile);
+    }
+    refreshInventory();
+    if (availableOptions(profile, slot).some((item) => item.id === (useItem || clearItem))) showInventoryItem(slot, useItem || clearItem);
+    else dialog.close();
+  }
+  if (button.dataset.memoryPicture && equipItem(profile, "picture", button.dataset.memoryPicture)) {
+    saveProfile(profile);
+    roomComment = { line: button.dataset.memoryPicture === "lantern" ? "Теперь наш фонарь всегда со мной." : furnishingReactions.picture };
+    focusRoomSlot = "picture";
+    dialog.close();
+    navigate("home");
+  }
+  if (button.dataset.sheetGo) {
+    focusRoomSlot = button.dataset.focusSlot || "";
+    if (focusRoomSlot) roomComment = { line: furnishingReactions[focusRoomSlot] };
+    dialog.close();
+    navigate(button.dataset.sheetGo);
+  }
+  if (button.hasAttribute("data-crystal-info")) showCrystals();
+  if (button.hasAttribute("data-crystal-packs")) showCrystalPacks();
+  if (button.dataset.equipBundle) {
+    syncProfile(profile);
+    if (equipBundle(profile, button.dataset.equipBundle)) {
+      saveProfile(profile);
+      focusRoomSlot = button.dataset.equipBundle === "coach" ? "equipment" : "bed";
+      roomComment = { line: button.dataset.equipBundle === "coach" ? "Куртка на мне, лопата и подушка готовы!" : "Костюм на мне, кровать и подушка на месте!" };
+      dialog.close();
+      navigate("home");
+    }
+  }
+  if (button.hasAttribute("data-top-up") && profile.crystals <= Number.MAX_SAFE_INTEGER - 10) {
+    profile.crystals += 10;
+    saveProfile(profile);
+    refreshShop();
+    showCrystals(true);
+  }
+  if (button.dataset.equipProduct) {
+    const item = itemById(button.dataset.equipProduct);
+    if (!item || !equipItem(profile, item.slot, item.id)) return;
+    saveProfile(profile);
+    if (route === "wardrobe") {
+      refreshInventory();
+      showInventoryItem(item.slot, item.id);
+      return;
+    }
+    refreshShop();
+    if (route === "dailyshop" && !marketOffers(marketWindow()).some((offer) => offer.id === item.id)) dialog.close();
+    else showProduct(item.id);
+  }
+});
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== profileStorageKey || !event.newValue) return;
+  syncProfile(profile);
+  if (dialog.open) return;
+  if (route === "shop" || route === "dailyshop") refreshShop();
+  if (route === "wardrobe") refreshInventory();
+  if (route === "levels") renderLevels(true);
+  if (route === "home") render();
+  else if (route === "missions" || route === "dig" || route === "trail") refreshAdventure();
+});
+
+function updateDay() {
+  const newDay = localDay();
+  if (newDay === day) return;
+  day = newDay;
+  lastWish = "";
+  miraclePending = false;
+  if (entered) {
+    visitDay(profile, day);
+    planDailyLesson(profile, day);
+    saveProfile(profile);
+  }
+  if (wishes.some((wish) => wish.id === route)) navigate("missions");
+  else if (["home", "profile", "courses", "course", "album", "trail", "missions", "dig"].includes(route)) render();
+  else if (route === "shop" || route === "dailyshop") {
+    if (route === "dailyshop" && dialog.open) dialog.close();
+    refreshShop();
+  }
+}
+function updateMarket() {
+  if (route === "missions") updateMissionTimers(screen);
+  if (route !== "dailyshop") return;
+  const now = Date.now();
+  if (marketWindow(now) !== shownMarketWindow) {
+    if (dialog.querySelector("[data-market-window]") && dialog.open) dialog.close();
+    refreshShop();
+  } else {
+    const remaining = timerText(now);
+    screen.querySelector("[data-market-countdown]").textContent = remaining;
+    const quote = dialog.querySelector("[data-market-quote-time]");
+    if (quote) quote.textContent = remaining;
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  motionBaseline = undefined;
+  motionPeak = false;
+  if (document.hidden) return;
+  updateDay();
+  updateMarket();
+});
+setInterval(updateDay, 5000);
+setInterval(updateMarket, 1000);
+if (entered) {
+  visitDay(profile, day);
+  planDailyLesson(profile, day);
+}
+saveProfile(profile);
+render();

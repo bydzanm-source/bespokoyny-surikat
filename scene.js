@@ -1,0 +1,503 @@
+import { itemById, sprite, spriteFile, toAsset } from "./game.js?v=18";
+
+const imageCache = new Map();
+function loadArt(file) {
+  if (!imageCache.has(file)) {
+    imageCache.set(file, new Promise((resolve) => {
+      const art = new Image();
+      art.onload = () => resolve(art);
+      art.onerror = () => resolve(null);
+      art.src = toAsset(file);
+    }));
+  }
+  return imageCache.get(file);
+}
+
+function fill(ctx, color, x, y, w, h) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+function gradient(ctx, y1, y2, colors) {
+  const result = ctx.createLinearGradient(0, y1, 0, y2);
+  colors.forEach((color, index) => result.addColorStop(index / (colors.length - 1), color));
+  return result;
+}
+function rounded(ctx, color, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function oval(ctx, color, x, y, w, h, stroke = false) {
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  if (stroke) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+}
+function line(ctx, color, width, x, y, toX, toY) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(toX, toY);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+function path(ctx, color, draw) {
+  ctx.beginPath();
+  draw(ctx);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function star(ctx, x, y, r, color = "#ffedc5") {
+  path(ctx, color, (p) => {
+    p.moveTo(x, y - r);
+    p.lineTo(x + r * .23, y - r * .23);
+    p.lineTo(x + r, y);
+    p.lineTo(x + r * .23, y + r * .23);
+    p.lineTo(x, y + r);
+    p.lineTo(x - r * .23, y + r * .23);
+    p.lineTo(x - r, y);
+    p.lineTo(x - r * .23, y - r * .23);
+  });
+}
+function fitted(ctx, art, x, y, w, h, bottom = false) {
+  if (!art) return;
+  const scale = Math.min(w / art.naturalWidth, h / art.naturalHeight);
+  const drawWidth = art.naturalWidth * scale, drawHeight = art.naturalHeight * scale;
+  ctx.drawImage(art, x + (w - drawWidth) / 2, y + (bottom ? h - drawHeight : (h - drawHeight) / 2), drawWidth, drawHeight);
+}
+function windowArt(ctx, x = 326, y = 57, scale = 1, view = null, style = "sunrise") {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  rounded(ctx, "#73568246", 8, 9, 168, 173, 16);
+  rounded(ctx, "#f3d9df", 0, 0, 168, 173, 16);
+  const night = style === "moonwindow";
+  const sunset = style === "sunset";
+  const sky = night ? ["#252857", "#67578f", "#9586b1"] : sunset ? ["#9b77bb", "#e2a1ad", "#fac68b"] : ["#b0bce3", "#ffd9b3", "#ffe7c6"];
+  rounded(ctx, gradient(ctx, 10, 162, sky), 10, 11, 148, 152, 10);
+  oval(ctx, night ? "#e1dcff50" : "#ffd99b65", 91, 33, 62, 62);
+  oval(ctx, night ? "#f4e8ff" : "#ffe8b5", 100, 42, 44, 44);
+  if (night) {
+    star(ctx, 40, 32, 5, "#ffedc5");
+    star(ctx, 72, 48, 3, "#ffedc5");
+    star(ctx, 140, 105, 4, "#ffedc5");
+  }
+  oval(ctx, "#fee9db", 22, 61, 39, 10);
+  oval(ctx, "#fee9db", 37, 57, 19, 12);
+  path(ctx, night ? "#393c68" : sunset ? "#876185" : "#bda7c7", (p) => {
+    p.moveTo(10, 126);
+    p.quadraticCurveTo(39, 96, 84, 133);
+    p.quadraticCurveTo(120, 98, 158, 125);
+    p.lineTo(158, 149); p.quadraticCurveTo(158, 162, 146, 162);
+    p.lineTo(21, 162); p.quadraticCurveTo(10, 162, 10, 149);
+  });
+  if (view) {
+    ctx.save();
+    rounded(ctx, "#232045", 10, 11, 148, 152, 10);
+    ctx.clip();
+    ctx.drawImage(view, 8, 11, 152, 152);
+    ctx.restore();
+  }
+  line(ctx, "#f3d9df", 5, 84, 11, 84, 162);
+  line(ctx, "#f3d9df", 5, 10, 89, 158, 89);
+  rounded(ctx, "#f4dddb", -12, 161, 192, 11, 5);
+  line(ctx, "#8a6389", 4, -22, -3, 191, -3);
+  for (const left of [true, false]) {
+    ctx.save();
+    ctx.translate(left ? -14 : 182, 0);
+    ctx.scale(left ? 1 : -1, 1);
+    path(ctx, gradient(ctx, 0, 188, ["#946f9b", "#bb88ac", "#8d698e"]), (p) => {
+      p.moveTo(-3, -1); p.lineTo(33, -1);
+      p.bezierCurveTo(35, 50, 26, 92, 12, 121);
+      p.quadraticCurveTo(16, 159, 31, 182);
+      p.quadraticCurveTo(3, 193, -13, 180); p.quadraticCurveTo(-8, 101, -3, -1);
+    });
+    line(ctx, "#e8c08e", 2.8, -5, 121, 12, 121);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function bedArt(ctx, style) {
+  const peach = style === "peach";
+  const canopy = style === "cherry" || style === "starbed";
+  const starlit = style === "starbed";
+  const wood = canopy ? "#ab765b" : peach ? "#ae663f" : "#8d6082";
+  const feet = canopy ? "#744c60" : peach ? "#864e36" : "#724e73";
+  if (canopy) {
+    const fabric = starlit ? ["#6b5998", "#423563"] : ["#c77b91", "#944d6a"];
+    line(ctx, wood, 6, 52, 220, 52, 347);
+    line(ctx, wood, 6, 258, 220, 258, 347);
+    path(ctx, gradient(ctx, 210, 265, fabric), (p) => {
+      p.moveTo(45, 225); p.quadraticCurveTo(155, 188, 265, 225);
+      p.lineTo(266, 250); p.quadraticCurveTo(155, 231, 45, 250);
+    });
+    line(ctx, "#f6d398", 2, 66, 239, 244, 239);
+    for (const x of [80, 155, 230]) star(ctx, x, 229, starlit ? 7 : 4, "#f9dfae");
+  }
+  rounded(ctx, wood, 47, 235, 46, 122, 18);
+  rounded(ctx, peach ? "#df9765" : "#ba88a4", 56, 242, 31, 91, 12);
+  rounded(ctx, feet, 58, 332, 14, 34, 6);
+  rounded(ctx, feet, 238, 331, 15, 35, 6);
+  rounded(ctx, wood, 63, 319, 199, 32, 13);
+  rounded(ctx, "#f4dad7", 65, 294, 192, 40, 16);
+  rounded(ctx, peach ? "#fff1d6" : "#d9c3df", 73, 281, 73, 31, 14);
+  const quilt = starlit ? ["#9682d1", "#534574"] : canopy ? ["#eb9eb3", "#b46482"] : peach ? ["#ffc393", "#d97563"] : ["#b994c8", "#8d68a5"];
+  rounded(ctx, gradient(ctx, 298, 345, quilt), 133, 298, 130, 47, 12);
+  for (let i = 0; i < 5; i++) line(ctx, "#e6c9eb7a", 1.5, 150 + i * 23, 304, 151 + i * 23, 338);
+  if (starlit) {
+    star(ctx, 168, 317, 8);
+    star(ctx, 206, 328, 5);
+    star(ctx, 234, 312, 7);
+  }
+}
+function lampArt(ctx) {
+  oval(ctx, "#9d6c87", 723, 261, 49, 8);
+  line(ctx, "#946376", 4, 747, 219, 747, 263);
+  path(ctx, gradient(ctx, 200, 233, ["#ebd0b1", "#ffe7c0"]), (p) => {
+    p.moveTo(735, 200); p.lineTo(760, 200); p.lineTo(774, 230); p.quadraticCurveTo(747, 237, 721, 230);
+  });
+}
+function plantArt(ctx) {
+  line(ctx, "#556e47", 4, 745, 207, 745, 251);
+  line(ctx, "#556e47", 3, 734, 219, 745, 231);
+  line(ctx, "#556e47", 3, 758, 215, 745, 228);
+  oval(ctx, "#5c926a", 720, 211, 23, 12);
+  oval(ctx, "#74a879", 750, 207, 22, 13);
+  oval(ctx, "#498564", 733, 192, 21, 20);
+  oval(ctx, "#9ac88b", 736, 194, 13, 10);
+  oval(ctx, "#8bb582", 725, 225, 22, 12);
+  oval(ctx, "#598e67", 747, 225, 21, 12);
+  path(ctx, gradient(ctx, 239, 266, ["#e6a16f", "#ad5546"]), (p) => {
+    p.moveTo(721, 241); p.lineTo(771, 241); p.lineTo(763, 263);
+    p.quadraticCurveTo(746, 273, 729, 263);
+  });
+  rounded(ctx, "#efb083", 719, 237, 54, 7, 3);
+}
+function telescopeArt(ctx) {
+  rounded(ctx, "#8e6781", 719, 262, 53, 7, 3);
+  line(ctx, "#986647", 4, 744, 230, 730, 264);
+  line(ctx, "#986647", 4, 744, 230, 760, 264);
+  line(ctx, "#b88a60", 4, 744, 230, 746, 265);
+  ctx.save();
+  ctx.translate(744, 229);
+  ctx.rotate(-.45);
+  rounded(ctx, "#663a5f", -30, -7, 62, 14, 6);
+  rounded(ctx, "#dca669", -21, -7, 44, 14, 4);
+  rounded(ctx, "#f6d290", 17, -10, 20, 20, 4);
+  rounded(ctx, "#6e84ae", 33, -7, 7, 14, 3);
+  ctx.restore();
+}
+function rugArt(ctx, style) {
+  const rose = style === "rose";
+  const fern = style === "fern";
+  const stars = style === "starmap";
+  const colors = fern ? ["#466656", "#769b81", "#e8e0b5"]
+    : stars ? ["#40385e", "#5e557f", "#fbe2a3"] : rose ? ["#94445d", "#c66d8a", "#ffe0c3"] : ["#74577e", "#b486ae", "#e5bed3"];
+  oval(ctx, "#77547160", 190, 391, 468, 69);
+  oval(ctx, colors[0], 190, 384, 468, 69);
+  oval(ctx, colors[1], 198, 390, 452, 56);
+  oval(ctx, colors[2], 213, 396, 423, 44, true);
+  for (let i = 0; i < 9; i++) {
+    const x = 258 + i * 41;
+    if (rose && i % 2 === 0) {
+      oval(ctx, "#ffdcbd", x - 7, 415, 14, 6);
+      oval(ctx, "#ffdcbd", x - 3, 411, 6, 14);
+      oval(ctx, "#f4aa77", x - 2, 416, 4, 4);
+    } else if (fern) {
+      oval(ctx, colors[2], x - 8, 410, 16, 6);
+      oval(ctx, colors[2], x + 3, 419, 14, 6);
+    } else {
+      const y = stars && i % 2 ? 409 : 422;
+      if (stars && i) line(ctx, "#e5c99c8a", 1, x - 41, i % 2 ? 422 : 409, x, y);
+      star(ctx, x, stars ? y : 418, i % 2 ? 3 : 5, colors[2]);
+    }
+  }
+}
+function pictureArt(ctx, picture, lunar = false) {
+  rounded(ctx, "#936b914d", 640, 109, 120, 119, 7);
+  rounded(ctx, "#926d88", 636, 103, 120, 119, 6);
+  rounded(ctx, "#f1d9d7", 642, 109, 108, 107, 3);
+  if (!lunar) {
+    fitted(ctx, picture, 647, 114, 98, 97);
+    return;
+  }
+  rounded(ctx, gradient(ctx, 114, 211, ["#42336b", "#af81bf"]), 647, 114, 98, 97, 2);
+  path(ctx, "#ffdfa0", (p) => {
+    p.moveTo(702, 130); p.bezierCurveTo(680, 131, 665, 154, 680, 176);
+    p.bezierCurveTo(694, 195, 719, 187, 725, 172);
+    p.bezierCurveTo(702, 180, 688, 151, 702, 130);
+  });
+  star(ctx, 722, 143, 8); star(ctx, 665, 143, 4); star(ctx, 716, 198, 4);
+  star(ctx, 671, 192, 6); star(ctx, 709, 157, 3);
+}
+
+function frameItem(ctx, x, y, width, height, stretch = 1) {
+  const { width: canvasWidth, height: canvasHeight } = ctx.canvas;
+  const scale = Math.min((canvasWidth - 34) / width, (canvasHeight - 28) / (height * stretch));
+  ctx.translate((canvasWidth - width * scale) / 2, (canvasHeight - height * scale * stretch) / 2);
+  ctx.scale(scale, scale * stretch);
+  ctx.translate(-x, -y);
+}
+export function paintItemPreview(canvas, id) {
+  const ctx = canvas.getContext("2d");
+  switch (id) {
+    case "cherry": case "starbed":
+      frameItem(ctx, 45, 205, 222, 161);
+      bedArt(ctx, id); break;
+    case "peach": case "classic":
+      frameItem(ctx, 47, 235, 216, 131);
+      bedArt(ctx, id); break;
+    case "rose": case "stars": case "fern": case "starmap":
+      frameItem(ctx, 190, 384, 468, 76, 1.65);
+      rugArt(ctx, id); break;
+    case "jade": case "lamp":
+      frameItem(ctx, 719, 191, 55, 79);
+      if (id === "jade") plantArt(ctx);
+      else lampArt(ctx);
+      break;
+    case "telescope":
+      frameItem(ctx, 715, 195, 68, 76);
+      telescopeArt(ctx); break;
+    case "nebula":
+      frameItem(ctx, 636, 103, 124, 125);
+      pictureArt(ctx, null, true); break;
+    case "sunrise": case "sunset": case "moonwindow":
+      windowArt(ctx, 82, 21, .73, null, id); break;
+  }
+}
+
+const bedFeet = {
+  classic: [[.06, .66], [.54, .99], [.97, .83]],
+  mint: [[.95, .66], [.48, .99], [.04, .83]],
+  peach: [[.05, .75], [.54, .99], [.97, .82]],
+  labbed: [[.05, .69], [.50, .99], [.98, .83]],
+  cherry: [[.04, .86], [.53, .99], [.97, .86]],
+  starbed: [[.05, .86], [.55, .99], [.97, .86]],
+  willowbed: [[.11, .74], [.52, .94], [.87, .84]],
+  velvetbed: [[.10, .87], [.23, .96], [.89, .89]],
+  royalbed: [[.18, .82], [.42, .94], [.88, .87]]
+};
+
+function floorShadow(ctx, x, y, width, height, opacity) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(width / 2, height / 2);
+  const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  shade.addColorStop(0, `rgba(28, 15, 9, ${opacity})`);
+  shade.addColorStop(1, "transparent");
+  oval(ctx, shade, -1, -1, 2, 2);
+  ctx.restore();
+}
+
+function placeBed(ctx, bed, id) {
+  if (!bed) return;
+  const feet = bedFeet[id] ?? bedFeet.classic;
+  const scale = Math.min(223 / bed.naturalWidth, 149 / bed.naturalHeight);
+  const width = bed.naturalWidth * scale;
+  const height = bed.naturalHeight * scale;
+  const x = 191 - width / 2;
+  // The rear foot sits just beyond the wall line. The other feet advance into the room.
+  const y = 376 - feet[0][1] * height;
+  floorShadow(ctx, 191, y + height * .91, width * 1.10, 49, .58);
+  for (const [footX, footY] of feet) {
+    floorShadow(ctx, x + width * footX, y + height * footY, 38, 12, .79);
+  }
+  ctx.drawImage(bed, x, y, width, height);
+}
+
+export async function paintBurrow(canvas, profile) {
+  const pictureFile = { postcard: "story_postcard.jpg", lantern: "memory_lantern.jpg" }[profile.picture]
+    || itemById(profile.picture)?.image
+    || `decor_${profile.picture}.jpg`;
+  const [backdrop, table, shelves, picture, bed, rug, view, ornament, shelf, charm, cushion, plant, clock, equipment] = await Promise.all([
+    loadArt("cave_panorama.webp"), loadArt("cave_desk.webp"), loadArt("cave_shelves.webp"),
+    loadArt(pictureFile),
+    ...["bed", "rug", "window", "desk", "shelf", "charm", "cushion", "plant", "clock"].map((slot) => {
+      const defaults = { bed: "cave_bed.webp", rug: "cave_rug.webp", desk: "cave_lamp.webp" };
+      const file = itemById(profile[slot])?.image ?? defaults[slot];
+      return file ? loadArt(file) : null;
+    }),
+    loadArt(itemById(profile.equipment)?.image ?? "gear_basic.png")
+  ]);
+  const ctx = canvas.getContext("2d");
+  ctx.save();
+  ctx.scale(canvas.width / 850, canvas.height / 500);
+  if (backdrop) ctx.drawImage(backdrop, 0, 0, 850, 500);
+  else fill(ctx, gradient(ctx, 0, 500, ["#33251e", "#aa7d53", "#4d3427"]), 0, 0, 850, 500);
+  if (view) {
+    ctx.save();
+    // Fill the glass panes while leaving the painted wooden mullions and stone frame intact.
+    const glass = new Path2D("M352 195C354 169 383 144 420 140L420 195ZM431 140C461 142 492 169 493 195L431 195ZM352 203H420V291H352ZM431 203H493V291H431Z");
+    ctx.clip(glass);
+    const scale = Math.max(143 / view.naturalWidth, 166 / view.naturalHeight);
+    ctx.drawImage(view, 429 - view.naturalWidth * scale / 2, 217 - view.naturalHeight * scale / 2,
+      view.naturalWidth * scale, view.naturalHeight * scale);
+    ctx.restore();
+  }
+  if (profile.picture === "nebula") fitted(ctx, picture, 655, 137, 97, 99);
+  else {
+    ctx.save();
+    ctx.translate(665, 147);
+    ctx.scale(.66, .66);
+    ctx.translate(-640, -103);
+    pictureArt(ctx, picture);
+    ctx.restore();
+  }
+  fitted(ctx, shelves, 108, 109, 125, 113);
+  fitted(ctx, shelf, 185, 152, 48, 48, true);
+  fitted(ctx, clock, 238, 121, 55, 79);
+  fitted(ctx, charm, 549, 110, 65, 125);
+  if (rug) ctx.drawImage(rug, 239, 386, 421, 112);
+  placeBed(ctx, bed, profile.bed);
+  floorShadow(ctx, 707, 406, 197, 52, .66);
+  fitted(ctx, table, 608, 269, 198, 140, true);
+  fitted(ctx, ornament, 663, 226, 80, 76, true);
+  if (cushion) {
+    oval(ctx, "#21130d65", 516, 404, 112, 19);
+    fitted(ctx, cushion, 506, 334, 132, 82, true);
+  }
+  if (plant) {
+    oval(ctx, "#21130d65", 269, 391, 59, 15);
+    fitted(ctx, plant, 252, 311, 86, 90, true);
+  }
+  oval(ctx, "#21130d65", 749, 411, 74, 16);
+  fitted(ctx, equipment, 737, 327, 92, 94, true);
+  ctx.restore();
+}
+
+export function mountBurrow(stage, profile, mood, {
+  celebrate = false, focusSlot = "", settle = false, greet = false, onInteract
+} = {}) {
+  const world = stage.querySelector(".room-world");
+  const avatar = stage.querySelector(".room-pet");
+  const picture = avatar.querySelector(".room-pose");
+  const walking = avatar.querySelector(".room-walk img");
+  const shadow = stage.querySelector(".pet-shadow");
+  paintBurrow(world.querySelector("canvas"), profile);
+  let frame, jumpTimeout, last = performance.now();
+  let interaction = 0;
+  let poseOverride = "";
+  let ratio = Math.max(1, stage.clientHeight * 1.5 / stage.clientWidth);
+  const cameraFor = (x) => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
+  const focusPositions = { bed: .2, rug: .54, window: .46, desk: .76, picture: .76, shelf: .20, charm: .64, cushion: .67, plant: .34, clock: .32, equipment: .87 };
+  let x = focusPositions[focusSlot] ?? .335;
+  let facing = x >= .76 ? -1 : 1;
+  let camera = cameraFor(x);
+  let pause = settle ? 5 : greet ? 3.8 : focusSlot ? 2 : .9;
+  let phase = 0;
+  let sitting = settle;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let wasWalking = false;
+  let walkIndex = -1;
+  let walkingReady = false;
+  let sittingReady = false;
+  loadArt(spriteFile(profile.outfit, "sitting")).then((art) => {
+    sittingReady = Boolean(art);
+    if (reduce && sittingReady) updateAvatar(false);
+  });
+  if (!reduce) walking.decode().then(() => { walkingReady = true; }, () => {});
+  function updateAvatar(moving) {
+    const usesWalkingFrames = walkingReady && moving;
+    const source = poseOverride ? sprite(profile.outfit, poseOverride)
+      : sitting && sittingReady ? sprite(profile.outfit, "sitting")
+      : sprite(profile.outfit, mood);
+    if (picture.getAttribute("src") !== source) picture.src = source;
+    avatar.classList.toggle("sitting", sitting && !poseOverride);
+    avatar.classList.toggle("walking", moving && !usesWalkingFrames);
+    avatar.classList.toggle("walking-frames", usesWalkingFrames);
+    if (usesWalkingFrames) {
+      const index = Math.floor(phase * (mood === "tired" ? 8 : 11)) % 8;
+      if (walkIndex !== index) {
+        walkIndex = index;
+        walking.style.transform = `translate3d(${-index * 12.5}%, 0, 0)`;
+      }
+    }
+  }
+  function draw(now) {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    if (!reduce) {
+      if (pause > 0) pause -= dt;
+      else {
+        sitting = false;
+        x += facing * dt * (mood === "tired" ? .048 : .068);
+        if (x >= .85 || x <= .15) {
+          x = Math.max(.15, Math.min(.85, x));
+          facing *= -1;
+          pause = 1.6;
+          avatar.animate([{ opacity: .77 }, { opacity: 1 }], { duration: 200 });
+        }
+      }
+      const moving = pause <= 0;
+      if (moving && !wasWalking) phase = 0;
+      else if (moving) phase += dt;
+      wasWalking = moving;
+      const target = cameraFor(x);
+      camera += (target - camera) * (1 - Math.exp(-dt * 2.2));
+    }
+    world.style.transform = `translateX(${-100 * camera}%)`;
+    const center = Math.max(21, Math.min(79, (x - camera) * ratio * 100));
+    const position = `${center.toFixed(2)}%`;
+    avatar.style.left = shadow.style.left = position;
+    stage.style.setProperty("--speaker", center.toFixed(2));
+    avatar.style.setProperty("--direction", facing);
+    avatar.style.setProperty("--bob", `${pause > 0 ? 0 : (Math.cos(phase * 13) - 1) * .7}px`);
+    updateAvatar(!reduce && pause <= 0);
+    if (!reduce) frame = requestAnimationFrame(draw);
+  }
+  function perk(duration, sustained = false) {
+    clearTimeout(jumpTimeout);
+    avatar.classList.remove("perk", "perk-long");
+    void avatar.offsetWidth;
+    avatar.classList.add(sustained ? "perk-long" : "perk");
+    pause = Math.max(pause, duration / 1000);
+    poseOverride = "happy";
+    updateAvatar(false);
+    jumpTimeout = setTimeout(() => {
+      poseOverride = "";
+      updateAvatar(false);
+      avatar.classList.remove("perk", "perk-long");
+    }, duration);
+  }
+  const resize = new ResizeObserver(() => {
+    ratio = Math.max(1, stage.clientHeight * 1.5 / stage.clientWidth);
+    world.style.width = `${ratio * 100}%`;
+    if (reduce) {
+      camera = cameraFor(x);
+      draw(performance.now());
+    }
+  });
+  resize.observe(stage);
+  world.style.width = `${ratio * 100}%`;
+  draw(last);
+  if (celebrate) perk(4200, true);
+  avatar.addEventListener("celebrate", () => perk(2400, true));
+  avatar.addEventListener("click", () => {
+    if (avatar.classList.contains("perk-long")) return;
+    const visit = interaction++;
+    onInteract?.(visit);
+    if (visit % 3 === 2) {
+      sitting = true;
+      pause = 4.8;
+      updateAvatar(false);
+    } else {
+      pause = 3.3;
+      perk(760);
+    }
+  });
+  return () => { resize.disconnect(); cancelAnimationFrame(frame); clearTimeout(jumpTimeout); };
+}
