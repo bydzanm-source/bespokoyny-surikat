@@ -144,14 +144,6 @@ body { background: radial-gradient(ellipse at 50% 18%, #4f343c, #201620 76%); }
   filter: drop-shadow(1px 2px 2px #38190e35);
 }
 .home .pet-shadow { z-index: 1; top: calc(98% - var(--room-pet-floor)); background: #23120879; filter: blur(3px); }
-.room-pose { aspect-ratio: 1; }
-.room-walk { display: none; position: absolute; inset: 0; overflow: hidden; transform: scaleX(var(--direction, 1)); }
-.room-pet.walking-frames .room-walk { display: block; }
-.room-pet.walking-frames .room-pose { visibility: hidden; }
-.room-pet .room-walk img {
-  position: absolute; inset: 0 auto auto 0; width: 800%; height: 100%; max-width: none;
-  animation: none !important; will-change: transform;
-}
 .home .room-balances { inset: 10px 12px auto; align-items: start; gap: 6px; }
 .level-stack { gap: 9px; }
 .room-wallet { gap: 5px; }

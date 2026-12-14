@@ -139,9 +139,7 @@
   position: absolute; left: 13.6%; top: 86.7%; display: grid; width: 46px; height: 46px; place-items: center; border-radius: 50%;
   background: #fcebc9; border: 2px solid #fff9df; box-shadow: 0 3px 8px #382335a6; transform: translate(-50%, -50%); transition: left .38s ease, top .38s ease;
 }
-.trail-actor img { width: 84%; height: 88%; object-fit: contain; }
-.trail-arrived { animation: trail-jump .6s .32s ease 2; }
-@keyframes trail-jump { 46% { transform: translate(-50%, -80%) rotate(-9deg) scale(1.13); box-shadow: 0 6px 16px #ffe179; } }
+.trail-actor .meerkat-rig { width: 90%; }
 .trail-start, .trail-end { position: absolute; border-radius: 20px; background: #422f34e6; color: #fff1ce; padding: 3px 8px; font-size: 11px; font-weight: 720; }
 .trail-start { left: 6%; bottom: 2.5%; }
 .trail-end { right: 9%; top: 8%; }
@@ -392,7 +390,7 @@
   .mission-milestone.is-ready .milestone-art, .music-wish.is-playing .music-notes { animation: none; }
   .loot-object, .loot-fragment, .loot-level-pickup { transform: translate(calc(-50% + var(--flight-x)), calc(-50% + var(--flight-y))); opacity: 1; }
   .level-ready .level-chest > .loot-chest { animation: none; }
-  .dig-door-glyph, .cover-lit, .dig-cover-pet img, .dig-enter, .dig-cell, .dig-cell > span:first-child, .dig-dust i, .trail-arrived,
+  .dig-door-glyph, .cover-lit, .dig-cover-pet img, .dig-enter, .dig-cell, .dig-cell > span:first-child, .dig-dust i,
   .reward-halo, .reward-rays i, .reward-burst .loot-chest, .reward-gem, .purchase-trophy { animation: none !important; }
   .trail-actor, .trail-done, .adventure-meter i { transition: none; }
 }

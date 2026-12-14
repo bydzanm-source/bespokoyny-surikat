@@ -1,3 +1,4 @@
+import { meerkatArt } from "./meerkat.js?v=1";
 import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=18";
 import {
   activitiesOn, chestCount, chestTypes, digCapacity, digCost, digLayers, digLimit, digRepairOffers,
@@ -124,7 +125,7 @@ export function digView(profile, day, hit) {
   let content;
   if (!run) {
     content = `<div class="dig-cover">
-      <div class="dig-cover-pet"><img src="${sprite(profile.outfit, "calm")}" alt="Сурикат"></div>
+      <div class="dig-cover-pet">${meerkatArt(profile.outfit)}</div>
       <span class="cover-lit" aria-hidden="true">✦</span>
       <div class="dig-cover-copy"><strong>Что скрывается в глубине?</strong><span>Ищи тайники по искрам в породе.</span></div>
     </div>
@@ -188,7 +189,7 @@ export function trailView(profile, day) {
         ${'<circle class="trail-node" r="5"/>'.repeat(trailStops)}
       </svg>
       <span class="trail-start">Пещера</span><span class="trail-end">Кристальный грот</span>
-      <span class="trail-actor"><img src="${sprite(profile.outfit, steps === walkGoal ? "happy" : "calm")}" alt="Сурикат"></span>
+      <span class="trail-actor">${meerkatArt(profile.outfit, steps === walkGoal ? "happy" : "calm")}</span>
     </div>
     <div class="trail-stats"><strong data-trail-count>${prettyCount(steps)} / 5 000</strong><span data-trail-percent>${Math.floor(steps / walkGoal * 100)}%</span></div>
     ${meter(steps, walkGoal, "Пройдено шагов")}
@@ -211,7 +212,10 @@ export function updateTrailMap(container, profile, day, { init = false, complete
   path.style.strokeDasharray = `${part * 100} 100`;
   const location = path.getPointAtLength(length * part);
   const actor = map.querySelector(".trail-actor");
-  actor.style.left = `${location.x / 360 * 100}%`;
+  const previous = parseFloat(actor.style.left);
+  const next = location.x / 360 * 100;
+  if (Number.isFinite(previous) && Math.abs(next - previous) > .04) actor.dataset.direction = next < previous ? "-1" : "1";
+  actor.style.left = `${next}%`;
   actor.style.top = `${location.y / 420 * 100}%`;
   container.querySelector("[data-trail-count]").textContent = `${prettyCount(steps)} / 5 000`;
   container.querySelector("[data-trail-percent]").textContent = `${Math.floor(part * 100)}%`;
@@ -219,8 +223,7 @@ export function updateTrailMap(container, profile, day, { init = false, complete
   progress.setAttribute("aria-valuenow", steps);
   progress.firstElementChild.style.width = `${part * 100}%`;
   if (completed) {
-    actor.firstElementChild.src = sprite(profile.outfit, "happy");
-    actor.classList.add("trail-arrived");
+    actor.querySelector("img").src = sprite(profile.outfit, "happy");
     container.querySelector("[data-trail-actions]").innerHTML = trailActions(profile, day);
   }
 }

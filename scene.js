@@ -1,4 +1,5 @@
-import { itemById, sprite, spriteFile, toAsset } from "./game.js?v=18";
+import { itemById, toAsset } from "./game.js?v=18";
+import { mountMeerkat } from "./meerkat.js?v=1";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -384,120 +385,125 @@ export function mountBurrow(stage, profile, mood, {
 } = {}) {
   const world = stage.querySelector(".room-world");
   const avatar = stage.querySelector(".room-pet");
-  const picture = avatar.querySelector(".room-pose");
-  const walking = avatar.querySelector(".room-walk img");
   const shadow = stage.querySelector(".pet-shadow");
+  const character = mountMeerkat(avatar.querySelector(".meerkat-rig"), mood);
   paintBurrow(world.querySelector("canvas"), profile);
-  let frame, jumpTimeout, last = performance.now();
-  let interaction = 0;
-  let poseOverride = "";
-  let ratio = Math.max(1, stage.clientHeight * 1.5 / stage.clientWidth);
-  const cameraFor = (x) => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
+
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const focusPositions = { bed: .2, rug: .54, window: .46, desk: .76, picture: .76, shelf: .20, charm: .64, cushion: .67, plant: .34, clock: .32, equipment: .87 };
+  const measure = () => Math.max(1, stage.clientHeight * 1.5 / Math.max(1, stage.clientWidth));
+  let ratio = measure();
+  const cameraFor = x => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
+  const slow = mood === "tired";
+  const cycle = slow ? 1.12 : .91;
+  const pace = slow ? .043 : .055;
+  const start = performance.now();
+  let last = start, frame, time = 0;
   let x = focusPositions[focusSlot] ?? .335;
   let facing = x >= .76 ? -1 : 1;
   let camera = cameraFor(x);
-  let pause = settle ? 5 : greet ? 3.8 : focusSlot ? 2 : .9;
-  let phase = 0;
-  let sitting = settle;
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let wasWalking = false;
-  let walkIndex = -1;
-  let walkingReady = false;
-  let sittingReady = false;
-  loadArt(spriteFile(profile.outfit, "sitting")).then((art) => {
-    sittingReady = Boolean(art);
-    if (reduce && sittingReady) updateAvatar(false);
-  });
-  if (!reduce) walking.decode().then(() => { walkingReady = true; }, () => {});
-  function updateAvatar(moving) {
-    const usesWalkingFrames = walkingReady && moving;
-    const source = poseOverride ? sprite(profile.outfit, poseOverride)
-      : sitting && sittingReady ? sprite(profile.outfit, "sitting")
-      : sprite(profile.outfit, mood);
-    if (picture.getAttribute("src") !== source) picture.src = source;
-    avatar.classList.toggle("sitting", sitting && !poseOverride);
-    avatar.classList.toggle("walking", moving && !usesWalkingFrames);
-    avatar.classList.toggle("walking-frames", usesWalkingFrames);
-    if (usesWalkingFrames) {
-      const index = Math.floor(phase * (mood === "tired" ? 8 : 11)) % 8;
-      if (walkIndex !== index) {
-        walkIndex = index;
-        walking.style.transform = `translate3d(${-index * 12.5}%, 0, 0)`;
-      }
-    }
-  }
-  function draw(now) {
-    const dt = Math.min(.05, (now - last) / 1000);
-    last = now;
-    if (!reduce) {
-      if (pause > 0) pause -= dt;
-      else {
-        sitting = false;
-        x += facing * dt * (mood === "tired" ? .048 : .068);
-        if (x >= .85 || x <= .15) {
-          x = Math.max(.15, Math.min(.85, x));
-          facing *= -1;
-          pause = 1.6;
-          avatar.animate([{ opacity: .77 }, { opacity: 1 }], { duration: 200 });
-        }
-      }
-      const moving = pause <= 0;
-      if (moving && !wasWalking) phase = 0;
-      else if (moving) phase += dt;
-      wasWalking = moving;
-      const target = cameraFor(x);
-      camera += (target - camera) * (1 - Math.exp(-dt * 2.2));
-    }
-    world.style.transform = `translateX(${-100 * camera}%)`;
-    const center = Math.max(21, Math.min(79, (x - camera) * ratio * 100));
-    const position = `${center.toFixed(2)}%`;
-    avatar.style.left = shadow.style.left = position;
-    stage.style.setProperty("--speaker", center.toFixed(2));
-    avatar.style.setProperty("--direction", facing);
-    avatar.style.setProperty("--bob", `${pause > 0 ? 0 : (Math.cos(phase * 13) - 1) * .7}px`);
-    updateAvatar(!reduce && pause <= 0);
-    if (!reduce) frame = requestAnimationFrame(draw);
-  }
-  function perk(duration, sustained = false) {
-    clearTimeout(jumpTimeout);
-    avatar.classList.remove("perk", "perk-long");
-    void avatar.offsetWidth;
-    avatar.classList.add(sustained ? "perk-long" : "perk");
-    pause = Math.max(pause, duration / 1000);
-    poseOverride = "happy";
-    updateAvatar(false);
-    jumpTimeout = setTimeout(() => {
-      poseOverride = "";
-      updateAvatar(false);
-      avatar.classList.remove("perk", "perk-long");
-    }, duration);
-  }
-  const resize = new ResizeObserver(() => {
-    ratio = Math.max(1, stage.clientHeight * 1.5 / stage.clientWidth);
+  let stopUntil = settle ? 5 : greet ? 3.8 : focusSlot ? 2 : 1.45;
+  let phase = 0, walk = 0, sit = settle ? 1 : 0;
+  let seat = settle, turning = -1, interaction = 0;
+  let action = "", actionBegan = 0, actionUntil = 0;
+  let stride = 34, previousFacing;
+
+  function resizeWorld() {
+    ratio = measure();
     world.style.width = `${ratio * 100}%`;
-    if (reduce) {
+    stride = Math.max(18, Math.min(43, ratio * stage.clientWidth * pace * cycle * .62 * 256 / Math.max(1, avatar.clientWidth)));
+    if (motion.matches) {
       camera = cameraFor(x);
       draw(performance.now());
     }
-  });
+  }
+
+  function draw(now) {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    if (!motion.matches) {
+      time += dt;
+      const low = Math.max(.18, .24 / ratio);
+      const high = 1 - low;
+      const nearEnd = Math.max(0, (facing > 0 ? high - x : x - low));
+      if (turning >= 0) {
+        const turn = time - turning;
+        if (turn >= .24 && turn - dt < .24) facing *= -1;
+        if (turn >= .48) turning = -1;
+      }
+      const moving = time >= stopUntil && turning < 0;
+      if (moving) seat = false;
+      sit += ((seat ? 1 : 0) - sit) * (1 - Math.exp(-dt * 8));
+      const speed = moving ? Math.max(.24, Math.min(1, nearEnd / .048)) : 0;
+      walk += (speed - walk) * (1 - Math.exp(-dt * 7.5));
+      if (walk > .03) {
+        phase = (phase + dt * Math.max(.35, walk) / cycle) % 1;
+        x = Math.max(low, Math.min(high, x + facing * dt * pace * walk * (1 - sit)));
+      }
+      if (moving && nearEnd <= .001) {
+        turning = time;
+        stopUntil = time + (interaction % 2 ? 2.45 : 1.72);
+        walk = 0;
+      }
+      camera += (cameraFor(x) - camera) * (1 - Math.exp(-dt * 2.3));
+    }
+
+    world.style.transform = `translateX(${-100 * camera}%)`;
+    const center = Math.max(22, Math.min(78, (x - camera) * ratio * 100));
+    avatar.style.left = shadow.style.left = `${center.toFixed(2)}%`;
+    stage.style.setProperty("--speaker", center.toFixed(2));
+    if (previousFacing !== facing) avatar.style.setProperty("--direction", facing);
+    previousFacing = facing;
+    if (action && time >= actionUntil) {
+      action = "";
+      delete avatar.dataset.reaction;
+    }
+    const turn = turning < 0 ? 0 : Math.sin(Math.PI * Math.min(1, (time - turning) / .48));
+    const elapsed = time - actionBegan;
+    const airborne = action === "hop" ? Math.sin(Math.PI * Math.max(0, Math.min(1, (elapsed - .12) / .42))) : 0;
+    shadow.style.setProperty("--shadow-scale", 1 - airborne * .28);
+    shadow.style.opacity = 1 - airborne * .31;
+    character.draw({ time, phase, stride, walk, sit, look: turn, action, elapsed }, facing * (1 - turn * .28));
+    if (!motion.matches) frame = requestAnimationFrame(draw);
+  }
+
+  function react(next, duration) {
+    if (motion.matches) return;
+    action = next;
+    actionBegan = time;
+    actionUntil = time + duration;
+    stopUntil = Math.max(stopUntil, actionUntil);
+    if (next === "hop") avatar.dataset.reaction = "joy";
+  }
+  const restart = () => {
+    cancelAnimationFrame(frame);
+    camera = cameraFor(x);
+    draw(performance.now());
+  };
+  const resize = new ResizeObserver(resizeWorld);
   resize.observe(stage);
-  world.style.width = `${ratio * 100}%`;
-  draw(last);
-  if (celebrate) perk(4200, true);
-  avatar.addEventListener("celebrate", () => perk(2400, true));
+  motion.addEventListener("change", restart);
+  resizeWorld();
+  if (!motion.matches) draw(start);
+  if (celebrate) react("hop", 1.05);
+  avatar.addEventListener("celebrate", () => react("hop", 1.05));
   avatar.addEventListener("click", () => {
-    if (avatar.classList.contains("perk-long")) return;
     const visit = interaction++;
     onInteract?.(visit);
     if (visit % 3 === 2) {
-      sitting = true;
-      pause = 4.8;
-      updateAvatar(false);
+      seat = true;
+      stopUntil = time + 4.8;
+      react("perk", .74);
     } else {
-      pause = 3.3;
-      perk(760);
+      seat = false;
+      stopUntil = time + 3.3;
+      react(visit % 3 === 0 ? "perk" : "hop", .78);
     }
   });
-  return () => { resize.disconnect(); cancelAnimationFrame(frame); clearTimeout(jumpTimeout); };
+  return () => {
+    resize.disconnect();
+    motion.removeEventListener("change", restart);
+    cancelAnimationFrame(frame);
+    character.destroy();
+  };
 }

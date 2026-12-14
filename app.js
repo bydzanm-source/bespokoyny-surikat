@@ -7,7 +7,8 @@ import {
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
 } from "./game.js?v=18";
-import { mountBurrow, paintItemPreview } from "./scene.js?v=18";
+import { mountBurrow, paintItemPreview } from "./scene.js?v=19";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=1";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
@@ -16,7 +17,7 @@ import {
 import {
   chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=20";
+} from "./adventure_ui.js?v=21";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -154,7 +155,7 @@ function showReward(reward, memory) {
         void actor.offsetWidth;
         actor.classList.add("happy");
       }
-      screen.querySelector(".stage-finished .room-pet")?.dispatchEvent(new Event("celebrate"));
+      screen.querySelector(".stage-finished .room-pet, .stage-finished .stage-pet .meerkat-rig")?.dispatchEvent(new Event("celebrate"));
     }
     if (!reward.miracle || maskOn(profile, day) !== allWishes) return;
     miraclePending = true;
@@ -347,10 +348,7 @@ function welcome() {
 function roomMarkup(pose, contents = "") {
   return `<div class="room-world"><canvas width="1500" height="1000" aria-hidden="true"></canvas></div>
     <div class="pet-shadow" aria-hidden="true"></div>
-    <button class="room-pet" aria-label="Подойти к сурикату" type="button">
-      <img class="room-pose" src="${sprite(profile.outfit, pose)}" alt="">
-      <span class="room-walk" aria-hidden="true"><img src="${toAsset(`cave_${profile.outfit}_walk.webp`)}" alt=""></span>
-    </button>
+    <button class="room-pet" aria-label="Подойти к сурикату" type="button">${meerkatArt(profile.outfit, pose, "")}</button>
     ${contents}`;
 }
 
@@ -573,12 +571,20 @@ function gratitudePage() {
   clean = mountBurrow(screen.querySelector(".room"), profile, done ? "happy" : "calm", { greet: true, celebrate: done });
 }
 
+function taskMeerkat(options) {
+  const element = screen.querySelector(".stage-pet .meerkat-rig");
+  const pet = animateMeerkat(element, options);
+  element.addEventListener("celebrate", () => pet.play("hop"));
+  clean = pet.stop;
+  return pet;
+}
+
 function musicWish() {
   const done = Boolean(maskOn(profile, day) & 2);
   screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К заданиям")}<h1>Музыка с сурикатом</h1>
     <div class="music-wish stage ${done ? "stage-finished" : ""}">
       <span class="music-notes" aria-hidden="true">♪ <i>♫</i> ♪</span>
-      <div class="stage-pet ${done ? "happy" : ""}"><img src="${sprite(profile.outfit, done ? "happy" : "sitting")}" alt="Сурикат"></div>
+      <div class="stage-pet ${done ? "happy" : ""}">${meerkatArt(profile.outfit, done ? "happy" : "sitting")}</div>
       <img class="music-box" src="${toAsset("den_musicbox.png")}" alt="">
       ${done ? speech(wishReplies.music, "stage-reply") : ""}
     </div>
@@ -587,10 +593,12 @@ function musicWish() {
       <div class="stage-progress" role="progressbar" aria-label="Мелодия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0%"></span></div>
       <button class="primary wide" type="button" data-listen>▶ Включить мелодию</button>
       <p class="music-note" role="status"></p>`}</section>`;
+  const stage = screen.querySelector(".music-wish");
+  const pet = taskMeerkat({ action: done ? "hop" : "", mood: done ? "happy" : "calm", sit: done ? 0 : .8,
+    direction: () => -1, rest: () => stage.classList.contains("is-playing") ? "listen" : "" });
   if (done) return;
   const audio = screen.querySelector("audio");
   const play = screen.querySelector("[data-listen]");
-  const stage = screen.querySelector(".music-wish");
   const progress = screen.querySelector(".stage-progress");
   const note = screen.querySelector(".music-note");
   play.addEventListener("click", async () => {
@@ -608,7 +616,7 @@ function musicWish() {
     progress.firstElementChild.style.width = `${value}%`;
   });
   audio.addEventListener("ended", () => mark("music"), { once: true });
-  clean = () => audio.pause();
+  clean = () => { audio.pause(); pet.stop(); };
 }
 
 function storyPage() {
@@ -795,16 +803,17 @@ function lessonPage(daily = true) {
 function care() {
   const done = Boolean(maskOn(profile, day) & 2);
   const hungryZombie = profile.outfit === "meerkat" && !done;
-  const petSource = hungryZombie ? toAsset("meerkat_hungry.png") : sprite(profile.outfit, done ? "happy" : "tired");
+
   screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К заданиям")}<h1>Покормить</h1>
     <div class="stage treat ${done ? "stage-finished" : ""}" style="--speaker:36">
-      <div class="stage-pet ${done ? "happy" : ""}" style="--direction:${hungryZombie ? 1 : -1}"><img src="${petSource}" alt="Сурикат"></div>
+      <div class="stage-pet ${done ? "happy" : ""}" style="--direction:${hungryZombie ? 1 : -1}">${meerkatArt(hungryZombie ? "hungry" : profile.outfit, done ? "happy" : "tired")}</div>
       <button class="bowl" type="button" aria-label="Наполнить миску" ${done ? "disabled" : ""}>
         <img src="${toAsset("cave_bowl.webp")}" alt=""><span class="food-pile" aria-hidden="true"></span></button>
       ${done ? speech(wishReplies.treat, "stage-reply") : ""}
     </div>
     ${done ? finishFooter() : '<div class="measure"><span>Нажми на миску три раза</span><strong id="care-count">0/3</strong></div>' + progressBar(0, 3)}
   </section>`;
+  const character = taskMeerkat({ mood: done ? "happy" : "tired", action: done ? "hop" : "", direction: () => hungryZombie ? 1 : -1 });
   if (done) { fillBowl(3); return; }
   let count = 0;
   const pet = screen.querySelector(".stage-pet");
@@ -813,6 +822,7 @@ function care() {
     pet.classList.remove("nibble");
     void pet.offsetWidth;
     pet.classList.add("nibble");
+    character.play("nibble", 490);
     count++;
     screen.querySelector("#care-count").textContent = `${count}/3`;
     screen.querySelector(".stage-progress > span").style.width = `${count / 3 * 100}%`;
@@ -828,7 +838,7 @@ function wash() {
   screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К заданиям")}<h1>Время для ванны</h1>
     <div class="stage bath ${done ? "stage-finished" : ""}">
       <div class="bath-room" aria-hidden="true"></div>
-      <div class="stage-pet ${done ? "happy" : ""}"><img src="${sprite(profile.outfit, done ? "happy" : "sitting")}" alt="Сурикат"></div>
+      <div class="stage-pet ${done ? "happy" : ""}">${meerkatArt(profile.outfit, done ? "happy" : "sitting")}</div>
       <img class="bath-tub" src="${toAsset("cave_tub.webp")}" alt="">
       ${done ? speech(wishReplies.wash, "stage-reply")
         : `<div class="foam-field" aria-label="Пена">${foamPositions.map(([x, y], i) =>
@@ -837,6 +847,7 @@ function wash() {
     ${done ? finishFooter() : `<div class="measure"><span>Проведи пальцем по пене</span><strong id="foam-count">0/${foamPositions.length}</strong></div>
       ${progressBar(0, foamPositions.length)}<p class="walk-note">На пузырьки можно нажимать.</p>`}
   </section>`;
+  const pet = taskMeerkat({ mood: done ? "happy" : "calm", action: done ? "hop" : "", sit: done ? 0 : .65, direction: () => -1 });
   if (done) return;
   const field = screen.querySelector(".foam-field");
   const counter = screen.querySelector("#foam-count");
@@ -847,6 +858,7 @@ function wash() {
     if (!bubble || bubble.disabled) return;
     bubble.disabled = true;
     bubble.classList.add("foam-cleared");
+    pet.play("perk");
     remaining--;
     counter.textContent = `${foamPositions.length - remaining}/${foamPositions.length}`;
     indicator.style.width = `${100 * (1 - remaining / foamPositions.length)}%`;
@@ -1055,10 +1067,15 @@ function finishCraft() {
   dialog.querySelector("[data-use-item]").focus({ preventScroll: true });
 }
 
+let trailPet;
+
 function refreshAdventure(hit, focus = false) {
   const scroll = screen.scrollTop;
   if (route === "dig") {
+    clean();
     screen.innerHTML = digView(profile, day, hit);
+    const pet = screen.querySelector(".dig-cover-pet .meerkat-rig");
+    clean = pet ? animateMeerkat(pet, { direction: () => -1 }).stop : () => {};
     if (focus && hit != null) {
       const cells = [...screen.querySelectorAll("[data-dig-cell]:not(:disabled)")];
       const next = cells.find((cell) => Number(cell.dataset.digCell) > hit) ?? cells[0]
@@ -1068,7 +1085,11 @@ function refreshAdventure(hit, focus = false) {
   } else if (route === "missions") {
     missionPage();
   } else if (route === "trail") {
+    clean();
     screen.innerHTML = trailView(profile, day);
+    const actor = screen.querySelector(".trail-actor");
+    trailPet = animateMeerkat(actor.querySelector(".meerkat-rig"), { direction: () => Number(actor.dataset.direction) || 1 });
+    clean = trailPet.stop;
     updateTrailMap(screen, profile, day, { init: true });
     updateMotionNote();
   }
@@ -1270,7 +1291,10 @@ function addWalkSteps(quantity) {
   const result = recordSteps(profile, day, quantity);
   if (!result) return;
   saveProfile(profile);
-  if (route === "trail") updateTrailMap(screen, profile, day, { completed: Boolean(result.chest) });
+  if (route === "trail") {
+    updateTrailMap(screen, profile, day, { completed: Boolean(result.chest) });
+    trailPet.play(result.chest ? "hop" : "walk", result.chest ? 760 : 420);
+  }
   if (route === "home") updateWalkRing(screen.querySelector(".walk-ring"), result.steps);
   if (route === "missions") updateMissionSteps(screen, result.steps);
   if (!result.chest) return;
