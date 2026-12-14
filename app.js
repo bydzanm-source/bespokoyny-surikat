@@ -7,8 +7,8 @@ import {
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
 } from "./game.js?v=18";
-import { mountBurrow, paintItemPreview } from "./scene.js?v=19";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=1";
+import { mountBurrow, paintItemPreview } from "./scene.js?v=20";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=2";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
@@ -17,7 +17,7 @@ import {
 import {
   chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=21";
+} from "./adventure_ui.js?v=22";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -348,7 +348,7 @@ function welcome() {
 function roomMarkup(pose, contents = "") {
   return `<div class="room-world"><canvas width="1500" height="1000" aria-hidden="true"></canvas></div>
     <div class="pet-shadow" aria-hidden="true"></div>
-    <button class="room-pet" aria-label="Подойти к сурикату" type="button">${meerkatArt(profile.outfit, pose, "")}</button>
+    <button class="room-pet" aria-label="Подойти к сурикату" type="button">${meerkatArt(profile.outfit, pose, "", true)}</button>
     ${contents}`;
 }
 

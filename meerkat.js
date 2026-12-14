@@ -1,7 +1,19 @@
 import { sprite, toAsset } from "./game.js?v=18";
 
-const TAU = Math.PI * 2;
-const stance = .62;
+// Each pose records the atlas cell and the x coordinate of its planted paw in the 256px frame.
+const mainSteps = [
+  { length: 52, poses: [[1, 152], [6, 117], [3, 102]] },
+  { length: 49, poses: [[5, 150], [7, 126], [0, 104]] }
+];
+const plainSteps = [
+  { length: 51, poses: [[1, 161], [6, 126], [3, 111]] },
+  { length: 35, poses: [[5, 153], [0, 140], [7, 123]] }
+];
+const stepsFor = outfit => outfit === "plain" ? plainSteps : mainSteps;
+export function walkCycle(outfit) {
+  const [first, second] = stepsFor(outfit);
+  return { length: first.length + second.length, firstStep: first.length };
+}
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => {
@@ -81,9 +93,10 @@ const costumes = {
 
 const skinSource = (outfit, mood) => outfit === "hungry" ? toAsset("meerkat_hungry.png") : sprite(outfit, mood);
 
-export function meerkatArt(outfit, mood = "calm", alt = "Сурикат") {
+export function meerkatArt(outfit, mood = "calm", alt = "Сурикат", walks = false) {
   return `<span class="meerkat-rig" data-outfit="${outfit}"><img src="${skinSource(outfit, mood)}" alt="${alt}">
-    <canvas width="256" height="256" aria-hidden="true"></canvas></span>`;
+    <canvas width="256" height="256" aria-hidden="true"></canvas>
+    ${walks ? `<span class="meerkat-steps" aria-hidden="true"><img src="${toAsset(`cave_${outfit}_walk.webp`)}" alt=""></span>` : ""}</span>`;
 }
 
 function bindPose(layout) {
@@ -289,16 +302,9 @@ function kneeFor(hip, foot, thigh, shin, side) {
   return from(hip, thigh, angle(hip, foot) + Math.acos(cos) * side);
 }
 
-function gait(phase, stride, lift) {
-  if (phase < stance) return [stride * (.5 - phase / stance), 0, 0];
-  const swing = (phase - stance) / (1 - stance);
-  return [stride * (smooth(0, 1, swing) - .5), -Math.sin(Math.PI * swing) * lift, Math.sin(TAU * swing) * .17];
-}
-
 function moveJoints(rig, state) {
   const { joints: bind, parent } = rig;
-  const { time, phase = 0, stride = 34, walk = 0, sit = 0, mood, action, elapsed = 0, look = 0 } = state;
-  const wave = Math.sin(phase * TAU);
+  const { time, sit = 0, mood, action, elapsed = 0, look = 0 } = state;
   const idle = Math.sin(time * 2.45);
   const scan = Math.sin(time * .82 + .8) * .45 + Math.sin(time * 1.47) * .17;
   const tired = mood === "tired";
@@ -309,43 +315,42 @@ function moveJoints(rig, state) {
   const nibble = action === "nibble" ? Math.sin(Math.PI * clamp(elapsed / .42, 0, 1)) : 0;
   const perk = action === "perk" ? Math.sin(Math.PI * clamp(elapsed / .72, 0, 1)) : 0;
   const listen = action === "listen" ? Math.sin(time * 5.2) : 0;
-  const shift = walk * wave * 2 - sit * 7;
-  const rise = (Math.cos(phase * TAU * 2) - 1) * 1.45 * walk + sit * 22 + crouch - hop * 23;
+  const shift = -sit * 7;
+  const rise = sit * 22 + crouch - hop * 23;
   pose[0] = add(bind[0], shift, rise);
-  pose[1] = add(bind[1], shift + 1.7 * walk + idle * .8, rise - idle * 1.1 + tired * 1.5);
-  pose[2] = add(bind[2], shift + 3.8 * walk - sit * 2 + look * 3 + nibble * 9 + listen * 1.1,
+  pose[1] = add(bind[1], shift + idle * .8, rise - idle * 1.1 + tired * 1.5);
+  pose[2] = add(bind[2], shift - sit * 2 + look * 3 + nibble * 9 + listen * 1.1,
     rise - idle * 1.55 + tired * 2.6 + nibble * 10 - perk * 3);
-  const turn = walk * .04 + scan * .052 + look * .105 + wave * walk * .035 + nibble * .23 - perk * .11 + listen * .062;
+  const turn = scan * .052 + look * .105 + nibble * .23 - perk * .11 + listen * .062;
   pose[3] = rotate(add(bind[3], pose[2][0] - bind[2][0], pose[2][1] - bind[2][1]), pose[2], turn);
   for (const [shoulder, direction] of [[4, 1], [7, -1]]) {
     const elbow = shoulder + 1, paw = shoulder + 2;
     pose[shoulder] = add(bind[shoulder], pose[1][0] - bind[1][0], pose[1][1] - bind[1][1]);
-    const swing = wave * direction * walk * .22 - perk * .19 * direction - hop * .14 * direction;
+    const swing = -perk * .19 * direction - hop * .14 * direction;
     const move = (index, rotation) => {
       const pivot = parent[index];
       const offset = rotate(bind[index], bind[pivot], rotation);
       return add(pose[pivot], offset[0] - bind[pivot][0], offset[1] - bind[pivot][1]);
     };
     pose[elbow] = move(elbow, swing);
-    pose[paw] = move(paw, swing + wave * direction * walk * .11 + nibble * .2);
+    pose[paw] = move(paw, swing + nibble * .2);
   }
-  for (const [hip, offset, side] of [[10, 0, 1], [14, .5, -1]]) {
+  for (const [hip, side] of [[10, 1], [14, -1]]) {
     const knee = hip + 1, foot = hip + 2, toe = hip + 3;
-    const [footX, footY, tip] = gait((phase + offset) % 1, stride, tired ? 10 : 14);
     pose[hip] = add(bind[hip], shift, rise);
-    pose[foot] = add(bind[foot], footX * walk + sit * 9 - hop * 2, footY * walk - hop * 20);
+    pose[foot] = add(bind[foot], sit * 9 - hop * 2, -hop * 20);
     const naturalSide = Math.sign(Math.sin(angle(bind[hip], bind[knee]) - angle(bind[hip], bind[foot]))) || side;
     const thigh = length(bind[hip], bind[knee]), shin = length(bind[knee], bind[foot]);
     const bend = kneeFor(pose[hip], pose[foot], thigh, shin, naturalSide);
     const seated = kneeFor(pose[hip], pose[foot], thigh, shin, -1);
-    const kneeBlend = Math.max(sit, walk, hop, crouch * .15);
+    const kneeBlend = Math.max(sit, hop, crouch * .15);
     pose[knee] = [mix(bind[knee][0], mix(bend[0], seated[0], sit), kneeBlend),
       mix(bind[knee][1], mix(bend[1], seated[1], sit), kneeBlend)];
-    pose[toe] = from(pose[foot], 15, tip * walk + hop * .2);
+    pose[toe] = from(pose[foot], 15, hop * .2);
   }
   pose[18] = add(bind[18], shift, rise);
-  pose[19] = from(pose[18], length(bind[18], bind[19]), angle(bind[18], bind[19]) + idle * .07 - wave * walk * .16 - sit * .2);
-  pose[20] = from(pose[19], length(bind[19], bind[20]), angle(bind[19], bind[20]) + Math.sin(time * 2.45 - .8) * .14 - wave * walk * .27 - sit * .17);
+  pose[19] = from(pose[18], length(bind[18], bind[19]), angle(bind[18], bind[19]) + idle * .07 - sit * .2);
+  pose[20] = from(pose[19], length(bind[19], bind[20]), angle(bind[19], bind[20]) + Math.sin(time * 2.45 - .8) * .14 - sit * .17);
   return pose;
 }
 
@@ -361,6 +366,10 @@ function blinkAt(time, tired) {
 export function mountMeerkat(element, mood = "calm") {
   const canvas = element.querySelector("canvas");
   const outfit = element.dataset.outfit;
+  const atlas = element.querySelector(".meerkat-steps img");
+  const [first, second] = stepsFor(outfit);
+  let previousCell = -1;
+  let walking = false;
   const layout = { ...base, ...costumes[outfit] };
   const rig = bindPose(layout);
   const image = new Image();
@@ -370,7 +379,7 @@ export function mountMeerkat(element, mood = "calm") {
   let frameState = { time: 0 };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const paint = () => {
-    if (!renderer) return;
+    if (!renderer || walking) return;
     if (reduce.matches) renderer.render(rig.joints, Math.sign(facing) || 1, 0);
     else {
       const { action, elapsed = 0, look = 0, time } = frameState;
@@ -391,10 +400,40 @@ export function mountMeerkat(element, mood = "calm") {
   image.src = skinSource(outfit);
   const contextLost = () => element.classList.remove("rig-ready");
   canvas.addEventListener("webglcontextlost", contextLost);
-  reduce.addEventListener("change", paint);
+  const readyToWalk = () => !reduce.matches && Boolean(atlas?.complete && atlas.naturalWidth);
+  const showSteps = (state, direction) => {
+    const next = state.walkPhase != null && readyToWalk();
+    if (next !== walking) {
+      walking = next;
+      element.classList.toggle("rig-walking", walking);
+      previous = -Infinity;
+    }
+    if (!walking) return;
+    const travel = state.walkPhase % 1 * (first.length + second.length);
+    const step = travel < first.length ? first : second;
+    const distance = step === first ? travel : travel - first.length;
+    const start = step.poses[0][1];
+    // Choose the closest drawn contact, then pin that paw while the frame is held.
+    const [cell, contact] = step.poses.reduce((closest, pose) =>
+      Math.abs(start - pose[1] - distance) < Math.abs(start - closest[1] - distance) ? pose : closest
+    );
+    element.style.setProperty("--step-offset", `${100 * (start - contact - distance) / 256}%`);
+    if (cell !== previousCell) {
+      atlas.style.setProperty("--step-cell", `${-cell * 12.5}%`);
+      previousCell = cell;
+    }
+    element.style.setProperty("--step-direction", direction);
+  };
+  const motionChanged = () => {
+    showSteps(frameState, facing);
+    paint();
+  };
+  reduce.addEventListener("change", motionChanged);
   return {
+    readyToWalk,
     draw(state, direction = 1) {
       frameState = state;
+      showSteps(state, direction);
       if (direction === facing && (reduce.matches || state.time - previous < 1 / 36)) return;
       facing = direction;
       previous = state.time;
@@ -403,7 +442,7 @@ export function mountMeerkat(element, mood = "calm") {
     destroy() {
       disposed = true;
       canvas.removeEventListener("webglcontextlost", contextLost);
-      reduce.removeEventListener("change", paint);
+      reduce.removeEventListener("change", motionChanged);
       renderer?.destroy();
     }
   };
@@ -419,7 +458,7 @@ export function animateMeerkat(element, options = {}) {
     const walking = action === "walk" && now < until;
     const elapsed = (now - began) / 1000;
     rig.draw({
-      time, phase: (elapsed / .76) % 1, walk: walking ? 1 - smooth(.24, .45, elapsed) : 0,
+      time, walkPhase: walking ? elapsed / .86 : null,
       sit: options.sit ?? 0, action: now < until ? action : options.rest?.(), elapsed
     }, options.direction?.() ?? 1);
     if (!reduce.matches) frame = requestAnimationFrame(update);

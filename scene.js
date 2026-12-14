@@ -1,5 +1,5 @@
 import { itemById, toAsset } from "./game.js?v=18";
-import { mountMeerkat } from "./meerkat.js?v=1";
+import { mountMeerkat, walkCycle } from "./meerkat.js?v=2";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -394,24 +394,26 @@ export function mountBurrow(stage, profile, mood, {
   const measure = () => Math.max(1, stage.clientHeight * 1.5 / Math.max(1, stage.clientWidth));
   let ratio = measure();
   const cameraFor = x => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
-  const slow = mood === "tired";
-  const cycle = slow ? 1.12 : .91;
-  const pace = slow ? .043 : .055;
+  const cycle = mood === "tired" ? 1.34 : 1.16;
+  const gait = walkCycle(profile.outfit);
+  const margin = () => Math.min(.38, Math.max(.19, avatar.clientWidth / (2 * Math.max(1, ratio * stage.clientWidth)) + .025));
   const start = performance.now();
   let last = start, frame, time = 0;
-  let x = focusPositions[focusSlot] ?? .335;
+  let x = Math.max(margin(), Math.min(1 - margin(), focusPositions[focusSlot] ?? .335));
   let facing = x >= .76 ? -1 : 1;
   let camera = cameraFor(x);
   let stopUntil = settle ? 5 : greet ? 3.8 : focusSlot ? 2 : 1.45;
-  let phase = 0, walk = 0, sit = settle ? 1 : 0;
+  let stride = .054;
+  let distance = 0, walkPhase = null, sit = settle ? 1 : 0;
+  let destination = x, walkStart = x, walkEnds = 0;
   let seat = settle, turning = -1, interaction = 0;
   let action = "", actionBegan = 0, actionUntil = 0;
-  let stride = 34, previousFacing;
+  let previousFacing;
 
   function resizeWorld() {
     ratio = measure();
     world.style.width = `${ratio * 100}%`;
-    stride = Math.max(18, Math.min(43, ratio * stage.clientWidth * pace * cycle * .62 * 256 / Math.max(1, avatar.clientWidth)));
+    stride = gait.length / 256 * Math.max(1, avatar.clientWidth) / Math.max(1, ratio * stage.clientWidth);
     if (motion.matches) {
       camera = cameraFor(x);
       draw(performance.now());
@@ -423,33 +425,45 @@ export function mountBurrow(stage, profile, mood, {
     last = now;
     if (!motion.matches) {
       time += dt;
-      const low = Math.max(.18, .24 / ratio);
-      const high = 1 - low;
-      const nearEnd = Math.max(0, (facing > 0 ? high - x : x - low));
       if (turning >= 0) {
         const turn = time - turning;
-        if (turn >= .24 && turn - dt < .24) facing *= -1;
-        if (turn >= .48) turning = -1;
+        if (turn >= .23 && turn - dt < .23) facing *= -1;
+        if (turn >= .46) turning = -1;
       }
-      const moving = time >= stopUntil && turning < 0;
-      if (moving) seat = false;
+      if (!walkEnds && time >= stopUntil && turning < 0 && character.readyToWalk()) {
+        const edge = facing > 0 ? 1 - margin() : margin();
+        const available = Math.max(0, (edge - x) * facing);
+        const cycles = Math.min(2, Math.floor(available / stride));
+        const firstStep = stride * gait.firstStep / gait.length;
+        const extra = cycles < 2 && available - cycles * stride >= firstStep ? firstStep : 0;
+        walkEnds = cycles * stride + extra;
+        if (!walkEnds) {
+          turning = time;
+          stopUntil = time + 1.35;
+        } else {
+          seat = false;
+          walkStart = x;
+          destination = x + facing * walkEnds;
+          distance = 0;
+        }
+      }
       sit += ((seat ? 1 : 0) - sit) * (1 - Math.exp(-dt * 8));
-      const speed = moving ? Math.max(.24, Math.min(1, nearEnd / .048)) : 0;
-      walk += (speed - walk) * (1 - Math.exp(-dt * 7.5));
-      if (walk > .03) {
-        phase = (phase + dt * Math.max(.35, walk) / cycle) % 1;
-        x = Math.max(low, Math.min(high, x + facing * dt * pace * walk * (1 - sit)));
-      }
-      if (moving && nearEnd <= .001) {
-        turning = time;
-        stopUntil = time + (interaction % 2 ? 2.45 : 1.72);
-        walk = 0;
+      walkPhase = null;
+      if (walkEnds && sit < .1) {
+        const ease = Math.min(1, .52 + 6 * Math.min(distance, walkEnds - distance) / stride);
+        distance = Math.min(walkEnds, distance + dt * stride / cycle * ease);
+        x = walkStart + Math.sign(destination - walkStart) * distance;
+        if (distance < walkEnds) walkPhase = distance / stride;
+        else {
+          walkEnds = 0;
+          stopUntil = time + 1.25;
+        }
       }
       camera += (cameraFor(x) - camera) * (1 - Math.exp(-dt * 2.3));
     }
 
     world.style.transform = `translateX(${-100 * camera}%)`;
-    const center = Math.max(22, Math.min(78, (x - camera) * ratio * 100));
+    const center = (x - camera) * ratio * 100;
     avatar.style.left = shadow.style.left = `${center.toFixed(2)}%`;
     stage.style.setProperty("--speaker", center.toFixed(2));
     if (previousFacing !== facing) avatar.style.setProperty("--direction", facing);
@@ -463,12 +477,14 @@ export function mountBurrow(stage, profile, mood, {
     const airborne = action === "hop" ? Math.sin(Math.PI * Math.max(0, Math.min(1, (elapsed - .12) / .42))) : 0;
     shadow.style.setProperty("--shadow-scale", 1 - airborne * .28);
     shadow.style.opacity = 1 - airborne * .31;
-    character.draw({ time, phase, stride, walk, sit, look: turn, action, elapsed }, facing * (1 - turn * .28));
+    character.draw({ time, walkPhase, sit, look: turn, action, elapsed }, facing);
     if (!motion.matches) frame = requestAnimationFrame(draw);
   }
 
   function react(next, duration) {
     if (motion.matches) return;
+    walkEnds = 0;
+    walkPhase = null;
     action = next;
     actionBegan = time;
     actionUntil = time + duration;
@@ -477,6 +493,7 @@ export function mountBurrow(stage, profile, mood, {
   }
   const restart = () => {
     cancelAnimationFrame(frame);
+    if (motion.matches) { walkEnds = 0; walkPhase = null; }
     camera = cameraFor(x);
     draw(performance.now());
   };

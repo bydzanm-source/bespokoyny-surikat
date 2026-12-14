@@ -83,7 +83,24 @@ h2 { font-size: 24px; }
 .meerkat-rig img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .meerkat-rig canvas { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 .meerkat-rig.rig-ready canvas { visibility: visible; }
-.meerkat-rig.rig-ready img { opacity: 0; animation: none !important; }
+.meerkat-rig.rig-ready > img { opacity: 0; animation: none !important; }
+.meerkat-steps {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(var(--step-direction, 1)) translateX(var(--step-offset, 0%));
+}
+.meerkat-steps img {
+  width: 800%;
+  max-width: none;
+  height: 100%;
+  object-fit: fill;
+  transform: translateX(var(--step-cell, 0%));
+}
+.meerkat-rig.rig-walking > img, .meerkat-rig.rig-walking canvas { visibility: hidden; }
+.meerkat-rig.rig-walking .meerkat-steps { opacity: 1; }
 .room-pet[data-reaction="joy"]::before, .room-pet[data-reaction="joy"]::after {
   content: "✦";
   position: absolute;

@@ -1,4 +1,4 @@
-import { meerkatArt } from "./meerkat.js?v=1";
+import { meerkatArt } from "./meerkat.js?v=2";
 import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=18";
 import {
   activitiesOn, chestCount, chestTypes, digCapacity, digCost, digLayers, digLimit, digRepairOffers,
@@ -189,7 +189,7 @@ export function trailView(profile, day) {
         ${'<circle class="trail-node" r="5"/>'.repeat(trailStops)}
       </svg>
       <span class="trail-start">Пещера</span><span class="trail-end">Кристальный грот</span>
-      <span class="trail-actor">${meerkatArt(profile.outfit, steps === walkGoal ? "happy" : "calm")}</span>
+      <span class="trail-actor">${meerkatArt(profile.outfit, steps === walkGoal ? "happy" : "calm", "Сурикат", true)}</span>
     </div>
     <div class="trail-stats"><strong data-trail-count>${prettyCount(steps)} / 5 000</strong><span data-trail-percent>${Math.floor(steps / walkGoal * 100)}%</span></div>
     ${meter(steps, walkGoal, "Пройдено шагов")}
