@@ -62,7 +62,15 @@
 .course-tile:nth-child(3n+2) { --lesson-art: url(./assets/market_peakview.jpg); }
 .course-tile:nth-child(3n) { --lesson-art: url(./assets/market_galaxyart.jpg); }
 #screen .shop-feature { background: linear-gradient(100deg,#331633,#761f45b3,transparent),url(./assets/market_autumnview.jpg) center/cover; }
-#screen .profile-hero { background: linear-gradient(120deg,#0e2252f5,#16205655),url(./assets/market_galaxyart.jpg) center/cover; }
+#screen .profile :is(.profile-hero,.wallet-card,.profile-chat,.profile-album,.profile-progress,.profile-collection) {
+  --rim-light: #ffdb79;
+  --rim-base: #a45b25;
+  background: linear-gradient(120deg,#0e2252f5,#16205655),url(./assets/market_galaxyart.jpg) center/cover;
+  color: #fff4e6;
+  text-shadow: 0 1px 3px #201442;
+}
+#screen .profile :is(.profile-album small,.profile-metrics small,.profile-collection .muted,.recent-items small) { color: #f9f0ff; }
+#screen .profile-metrics strong { color: #ffeaad; }
 #screen .task-page, #screen .lesson-screen {
   background: linear-gradient(#fff0ccf5,#f0e2d9ed),url(./assets/night_glade.jpg) center/cover;
   box-shadow: inset 0 0 40px #ac582633;
