@@ -1566,12 +1566,13 @@ function bundleBanner(bundle) {
   return `<button class="legendary-promo promo-${bundle.id}" type="button" data-bundle-details="${bundle.id}">
     <span class="legendary-copy"><small>Легендарный набор</small><strong>${bundle.title}</strong><small>${bundle.details}</small>
       <span class="legendary-price">${profile[bundle.flag] ? "✓ В инвентаре" : `<del>${bundle.items.reduce((sum, item) => sum + item.price, 0)}</del> ${uiIcon("crystals")} ${bundle.price}`}</span></span>
-    <img class="legendary-actor" src="${sprite(outfit.id)}" alt="">
+    ${bundle.id === "heisenberg" ? meerkatArt(outfit.id, "calm", "") : `<img class="legendary-actor" src="${sprite(outfit.id)}" alt="">`}
     <img class="legendary-bed" src="${toAsset(gear.image)}" alt="">
     <img class="legendary-cushion" src="${toAsset(cushion.image)}" alt=""></button>`;
 }
 
 function dailyShop() {
+  clean();
   const now = Date.now();
   shownMarketWindow = marketWindow(now);
   screen.innerHTML = `<section class="page daily-shop">
@@ -1592,6 +1593,8 @@ function dailyShop() {
         <span class="item-copy"><small>${chest.rarity}</small><strong>${chest.title}</strong></span>
         <span class="price crystals">${uiIcon("crystals")} ${chest.price}</span></button>`).join("")}</div></section>
   </section>`;
+  const actor = screen.querySelector(".promo-heisenberg .meerkat-rig");
+  clean = animateMeerkat(actor, { action: "perk" }).stop;
 }
 
 function showBundle(key) {
@@ -1599,7 +1602,7 @@ function showBundle(key) {
   if (!bundle) return;
   const bought = profile[bundle.flag];
   showDialog(bundle.title, `
-    <div class="bundle-items">${bundle.items.map((item) => `<div class="grade-3">
+    <div class="bundle-items" data-set="${key}">${bundle.items.map((item) => `<div class="grade-3">
       <span class="inventory-art">${itemArt(item.slot, item)}</span><strong>${item.label}</strong><small>${tierLabel(item.tier)}</small></div>`).join("")}</div>
     ${bought ? `<p class="purchase-status">Набор в инвентаре</p><button class="primary wide" type="button" data-equip-bundle="${key}">Надеть и расставить</button>`
       : `<button class="primary wide" type="button" data-purchase="bundle" data-purchase-id="${key}">Купить набор за ${bundle.price} ${uiIcon("crystals")}</button>`}`, "Закрыть");
