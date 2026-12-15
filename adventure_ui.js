@@ -7,6 +7,7 @@ import {
 
 const numberFormat = new Intl.NumberFormat("ru");
 export const prettyCount = (value) => numberFormat.format(value);
+export const uiIcon = id => `<img class="ui-icon" src="${toAsset(`icons/${id}.svg`)}" alt="" aria-hidden="true">`;
 export const crownArt = `<span class="crown-symbol" aria-hidden="true"></span>`;
 export const crownBadge = (amount) => `<span class="task-crowns" aria-label="Короны за выполнение · ${amount}">${crownArt}+ ${amount}</span>`;
 const meter = (value, total, label) => `<div class="adventure-meter" role="progressbar" aria-label="${label}"
@@ -20,14 +21,14 @@ const lootLine = (count, label, glyph) => `<li><span aria-hidden="true">${glyph}
 export function lootSummary(reward) {
   const fragment = reward.fragment;
   return `<ul class="loot-lines">
-    ${reward.stars ? lootLine(`+${reward.stars}`, "Звёзды", "★") : ""}
-    ${reward.crystals ? lootLine(`+${reward.crystals}`, "Кристаллы", "◆") : ""}
+    ${reward.stars ? lootLine(`+${reward.stars}`, "Звёзды", uiIcon("stars")) : ""}
+    ${reward.crystals ? lootLine(`+${reward.crystals}`, "Кристаллы", uiIcon("crystals")) : ""}
     ${reward.vitality || reward.vitalityCap ? lootLine(reward.vitality ? `+${reward.vitality}%` : "100%",
-      reward.vitalityCap ? "Жизненные силы заполнены" : "Жизненные силы", "ϟ") : ""}
-    ${(reward.chests ?? []).map((key) => lootLine(chestTypes[key].title, "Добавлен в твои сундуки", "◇")).join("")}
-    ${reward.item ? lootLine(reward.item.label, "Добавлено в инвентарь", "✦") : ""}
-    ${reward.bonusItem ? lootLine(reward.bonusItem.label, "Бонус уровня", "✦") : ""}
-    ${fragment ? lootLine(`Обрывок «${fragment.course.title}»`, fragment.ready ? "Все обрывки собраны" : `${fragment.amount} из 5 обрывков`, "▤") : ""}
+      reward.vitalityCap ? "Жизненные силы заполнены" : "Жизненные силы", uiIcon("vitality")) : ""}
+    ${(reward.chests ?? []).map((key) => lootLine(chestTypes[key].title, "Добавлен в твои сундуки", uiIcon("wishes"))).join("")}
+    ${reward.item ? lootLine(reward.item.label, "Добавлено в инвентарь", uiIcon("wardrobe")) : ""}
+    ${reward.bonusItem ? lootLine(reward.bonusItem.label, "Бонус уровня", uiIcon("wardrobe")) : ""}
+    ${fragment ? lootLine(`Обрывок «${fragment.course.title}»`, fragment.ready ? "Все обрывки собраны" : `${fragment.amount} из 5 обрывков`, uiIcon("fragment")) : ""}
   </ul>`;
 }
 
@@ -35,14 +36,14 @@ export const rewardSparks = (total = 10) => Array.from({ length: total }, (_, in
   `<i style="--turn:${index * 360 / total}deg;--order:${index}" aria-hidden="true">${index % 3 ? "✦" : "✧"}</i>`).join("");
 
 function levelExtras({ stars, item, crystals, vitality }) {
-  if (stars) return `<div class="level-extra"><img src="${toAsset("ui_stars.png")}" alt=""><strong>+${stars} ★</strong></div>`;
+  if (stars) return `<div class="level-extra"><img src="${toAsset("icons/stars.svg")}" alt=""><strong>+${stars} ★</strong></div>`;
   if (item) {
     const reward = itemById(item);
     return `<div class="level-extra level-decor"><img src="${toAsset(reward.image)}" alt=""><strong>${reward.label}</strong></div>`;
   }
   return `<div class="level-extra level-milestone-bonus">
-    <strong><img src="${toAsset("ui_crystals.png")}" alt="">+${crystals} ◆</strong>
-    <strong><span aria-hidden="true">ϟ</span>+${vitality}% сил</strong></div>`;
+    <strong><img src="${toAsset("icons/crystals.svg")}" alt="">+${crystals} ◆</strong>
+    <strong><span aria-hidden="true">${uiIcon("vitality")}</span>+${vitality}% сил</strong></div>`;
 }
 
 export function levelsView(profile) {
@@ -84,7 +85,7 @@ export function hasMissionPrize(profile, day) {
 
 export function walkRing() {
   return `<button type="button" class="walk-ring" data-go="trail">
-    <span class="walk-ring-inner" aria-hidden="true"><img src="${toAsset("cave_paws.webp")}" alt=""><strong>0%</strong></span></button>`;
+    <span class="walk-ring-inner" aria-hidden="true"><img src="${toAsset("icons/paws.svg")}" alt=""><strong>0%</strong></span></button>`;
 }
 
 export function updateWalkRing(button, steps) {
@@ -100,7 +101,7 @@ const looseTreasure = (find) => {
     const art = item.slot === "outfit" ? sprite(item.id) : item.image ? toAsset(item.image) : "";
     return `<span class="treasure-find">${art ? `<img src="${art}" alt="">` : "<i>✦</i>"}<b>${item.label}</b></span>`;
   }
-  return `<span class="treasure-find"><i>${find?.fragment ? "▤" : "★"}</i><b>${find?.fragment ? "Обрывок курса" : `+${find?.stars} звёзд`}</b></span>`;
+  return `<span class="treasure-find"><i>${uiIcon(find?.fragment ? "fragment" : "stars")}</i><b>${find?.fragment ? "Обрывок курса" : `+${find?.stars} звёзд`}</b></span>`;
 };
 
 function digRepairOptions(profile) {
@@ -110,9 +111,9 @@ function digRepairOptions(profile) {
   return `<p>Починить лопату можно один раз за вылазку.</p>
     <div class="dig-repair-options">
       <button class="adventure-gold" type="button" data-dig-repair="stars" aria-label="Починить за ${stars.price} звёзд, плюс ${stars.swings} удара"
-        ${profile.stars < stars.price ? "disabled" : ""}><b>${stars.price} ★</b><small>+${stars.swings} удара</small></button>
+        ${profile.stars < stars.price ? "disabled" : ""}><b>${stars.price} ${uiIcon("stars")}</b><small>+${stars.swings} удара</small></button>
       <button class="adventure-quiet crystal-repair" type="button" data-dig-repair="crystals" aria-label="Починить за ${crystals.price} кристаллов, полная лопата"
-        ${profile.crystals < crystals.price ? "disabled" : ""}><b>${crystals.price} ◆</b><small>Полная лопата · +${capacity}</small></button>
+        ${profile.crystals < crystals.price ? "disabled" : ""}><b>${crystals.price} ${uiIcon("crystals")}</b><small>Полная лопата · +${capacity}</small></button>
     </div>
     <p class="dig-repair-balance">На счету ${prettyCount(profile.stars)} ★ · ${prettyCount(profile.crystals)} ◆</p>`;
 }
@@ -129,7 +130,7 @@ export function digView(profile, day, hit) {
       <span class="cover-lit" aria-hidden="true">✦</span>
       <div class="dig-cover-copy"><strong>Что скрывается в глубине?</strong><span>Ищи тайники по искрам в породе.</span></div>
     </div>
-    <div class="dig-entry"><span>ϟ <b>${profile.vitality}%</b> сил</span><button type="button" data-equipment-inventory>${capacity} ударов · Снаряжение ›</button></div>
+    <div class="dig-entry"><span>${uiIcon("vitality")} <b>${profile.vitality}%</b> сил</span><button type="button" data-equipment-inventory>${capacity} ударов · Снаряжение ›</button></div>
     ${completed < digTaskGoal
       ? `<button class="adventure-gold wide" type="button" data-go="missions">Выполнить 5 заданий · ${completed}/${digTaskGoal}</button>`
       : `<button class="adventure-gold wide" type="button" data-dig-start ${profile.vitality < digCost ? "disabled" : ""}>${profile.vitality < digCost ? "Нужно 10 жизненных сил" : "Открыть люк · ϟ −10"}</button>`}`;
@@ -243,7 +244,7 @@ function missionPanel(board, weekly) {
       const label = chest ? chestTypes[milestone.amount].title : `${milestone.amount} ${milestone.kind === "stars" ? "★" : "◆"}`;
       return `<span class="mission-milestone ${available ? "is-ready" : ""} ${milestone.claimed ? "is-claimed" : ""}" role="img"
         style="--threshold:${milestone.threshold / board.max * 100}%" aria-label="${label}, ${status}">
-        <span class="milestone-art">${chest ? chestArt(milestone.amount) : `<img src="${toAsset(`ui_${milestone.kind}.png`)}" alt="">`}${amount}</span>
+        <span class="milestone-art">${chest ? chestArt(milestone.amount) : `<img src="${toAsset(`icons/${milestone.kind}.svg`)}" alt="">`}${amount}</span>
         <span class="milestone-text">${milestone.claimed ? "✓" : available ? "Готово" : `Ещё ${remaining}`}</span></span>`;
     }).join("")}</div></div>
     <button class="mission-collect" type="button" data-period="${board.key}" data-claim-rewards ${hasReward ? "" : "disabled"}>Получить</button>
@@ -253,7 +254,7 @@ function missionPanel(board, weekly) {
 export function missionActivities(profile, day) {
   const completed = digTaskProgress(profile, day);
   return activitiesOn(profile, day).map((task) => `<article class="mission-task mission-wish ${task.value === task.goal ? "is-done" : ""}" data-crown-task="${task.id}" ${task.id === "steps" ? "data-step-activity" : ""}>
-    <span class="mission-wish-art ${task.image.startsWith("ui_") ? "task-icon-art" : ""}"><img src="${toAsset(task.image)}" alt=""></span>
+    <span class="mission-wish-art task-icon-art">${uiIcon(({steps:"paws",digs:"dig",crafts:"craft",market:"shop"})[task.id])}</span>
     <div><h3>${task.title}</h3>${meter(task.value, task.goal, task.title)}
       <small>${prettyCount(task.value)} / ${prettyCount(task.goal)}</small> ${crownBadge(task.crowns)}
       ${task.id === "digs" && completed < digTaskGoal && !profile.expedition && !task.value ? `<small class="task-hint">Доступно после 5 заданий · ${completed}/${digTaskGoal}</small>` : ""}

@@ -16,9 +16,9 @@ import {
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
 } from "./adventure.js?v=18";
 import {
-  chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
+  uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=24";
+} from "./adventure_ui.js?v=25";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -81,7 +81,6 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) =>
 const back = (where, label, emphasized = false) => `<button class="back ${where === "missions" ? "back-wish" : ""} ${emphasized ? "back-finished" : ""}"
   data-go="${where}" type="button"><span aria-hidden="true">‹</span> ${label}</button>`;
 const progressBar = (current, total) => `<div class="stage-progress" aria-hidden="true"><span style="width:${current / total * 100}%"></span></div>`;
-const uiIcon = (id) => `<img class="ui-icon" src="${toAsset(id === "album" ? "ui_album.png" : `cave_${id}.webp`)}" alt="" aria-hidden="true">`;
 dialog.addEventListener("close", () => { pendingPurchase = null; });
 
 function navigate(next, filter = "all") {
@@ -114,16 +113,16 @@ window.addEventListener("popstate", () => {
 });
 
 const details = {
-  stars: ["★", "Звёзды", "#8e5d20", () => profile.stars,
+  stars: [uiIcon("stars"), "Звёзды", "#8e5d20", () => profile.stars,
     () => hasDoubleStars(profile, day) ? "Сегодня действует бонус ×2. Каждая выполненная хотелка приносит 200 звёзд."
       : "Каждая выполненная хотелка сегодня приносит 100 звёзд. За обустроенную пещеру сурикат приносит дополнительные звёзды при следующем визите в новый день."],
-  vitality: ["ϟ", "Жизненные силы", "#56629e", () => `${profile.vitality}%`,
+  vitality: [uiIcon("vitality"), "Жизненные силы", "#56629e", () => `${profile.vitality}%`,
     () => `Хотелка тратит до 10% сил. Если сил меньше 10%, звёзды начислятся, а уровень останется прежним. За ночь восстанавливается ${dailyRecovery(profile)}% сил.${dailyRecovery(profile) > 45 ? ` Уголок отдыха добавляет ${dailyRecovery(profile) - 45} п. п.` : ""}`],
-  happiness: ["♥︎", "Счастье", "#a04473", () => `${profile.happiness}%`,
+  happiness: [uiIcon("happiness"), "Счастье", "#a04473", () => `${profile.happiness}%`,
     () => `Хотелка добавляет до ${wishHappiness(profile)}% счастья, максимум 100%.${wishHappiness(profile) > 20 ? ` Подвес добавляет ${wishHappiness(profile) - 20} п. п. за хотелку.` : ""} За ночь счастье уменьшается на ${happinessDecay(profile)} п. п., до 20%. ${happinessDecay(profile) < 12 ? "Растение замедляет потерю счастья. " : ""}Настроение влияет на звёзды за ремесло.`],
-  craft: ["◇", "Ремесло", "#4c7565", () => `${craftOf(profile)}/10`,
+  craft: [uiIcon("craft"), "Ремесло", "#4c7565", () => `${craftOf(profile)}/10`,
     () => `Ремесло растёт от установленного декора и фигур на полке, максимум 10. Часы добавляют звёзды к ремеслу в пределах дневного лимита. С текущей обстановкой и настроением это ${craftStars(profile)} ★ до бонуса ×2.`],
-  faith: ["✧", "Вера в чудо", "#7652a1", () => `${faithOf(profile, day)}/10`,
+  faith: [uiIcon("faith"), "Вера в чудо", "#7652a1", () => `${faithOf(profile, day)}/10`,
     () => "Вера растёт с каждой хотелкой дня. Когда она достигает 10/10, на следующий день все звёзды удваиваются."]
 };
 
@@ -142,7 +141,7 @@ function showStat(id) {
 
 function showReward(reward, memory) {
   showDialog("Хотелка выполнена!", `
-    <strong class="reward-total">★ +${reward.stars}<small>${reward.doubled ? "Звёзды с бонусом ×2" : "Звёзды"}</small></strong>
+    <strong class="reward-total">${uiIcon("stars")} +${reward.stars}<small>${reward.doubled ? "Звёзды с бонусом ×2" : "Звёзды"}</small></strong>
     <p>${reward.level ? "+1 уровень" : "На новый уровень сегодня не хватило сил."}</p>
     ${reward.happiness ? `<p>+${reward.happiness} к счастью</p>` : ""}
     ${reward.vitality ? `<p>−${reward.vitality} к жизненным силам</p>` : ""}
@@ -390,16 +389,10 @@ const furnishingReactions = {
   equipment: "Лопата готова к новой вылазке!"
 };
 
-const statPaths = {
-  vitality: "M14 2 4 14h6l-1 8 11-13h-7z",
-  happiness: "M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z",
-  craft: "M2 9l5-6h10l5 6-10 12zM2 9h20M8 9l4 12 4-12-4-6z",
-  faith: "M10 3Q11 12 19 13 11 14 10 22 9 14 1 13 9 12 10 3ZM19 1v6m-3-3h6"
-};
 function statControl(id, percent) {
   const [, title, tint, value] = details[id];
   return `<button type="button" class="stat" data-stat="${id}" style="--tint:${tint};--track:${tint}30">
-    <span class="stat-label"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${statPaths[id]}"/></svg>${title}<strong>${value()}</strong></span>
+    <span class="stat-label">${uiIcon(id)}${title}<strong>${value()}</strong></span>
     ${percent == null ? "" : `<span class="meter" aria-hidden="true"><span style="width:${percent}%"></span></span>`}
   </button>`;
 }
@@ -496,7 +489,7 @@ function missionPage() {
       const done = (mask & wish.bit) !== 0;
       const hint = wish.id === "lesson" ? lessonOn(profile, day).title : wish.hint;
       return `<article class="mission-task mission-wish ${done ? "is-done" : ""}" data-wish="${wish.id}" data-crown-task="wish-${wish.bit}">
-        <span class="mission-wish-art ${wish.id === "music" ? "task-icon-art" : ""}"><img src="${toAsset(wish.image)}" alt=""></span>
+        <span class="mission-wish-art task-icon-art">${uiIcon(({affirmation:"faith",gratitude:"happiness",lesson:"courses"})[wish.id] ?? wish.id)}</span>
         <div><h3>${wish.title}</h3><small>${hint}</small> ${crownBadge(wishCrowns[wish.bit])}</div>
         ${done ? '<span class="mission-claimed" aria-label="Выполнено">✓</span>' : `<button type="button" data-go="${wish.id}" aria-label="Выполнить · ${wish.title}">Выполнить</button>`}
       </article>`;
@@ -661,9 +654,9 @@ function courses() {
         ${courseCover(course, pieces)}
         <span><strong>${course.title}</strong><small>${course.intro}</small>
           <small class="course-count">${available ? `Пройдено ${completed} из ${course.lessons.length}`
-            : pieces === fragmentsNeeded ? `Открыть за ${coursePrice} ★` : `${pieces} из ${fragmentsNeeded} обрывков`}</small>
+            : pieces === fragmentsNeeded ? `Открыть за ${coursePrice} ${uiIcon("stars")}` : `${pieces} из ${fragmentsNeeded} обрывков`}</small>
           ${!available ? coursePieces(pieces) : ""}</span>
-        <span class="course-arrow" aria-hidden="true">${available ? "›" : "◇"}</span>
+        <span class="course-arrow" aria-hidden="true">${available ? "›" : uiIcon("lock")}</span>
       </button>`;
     }).join("")}</div>
   </section>`;
@@ -679,7 +672,7 @@ function coursePage() {
       ${courseCover(course, pieces, true)}
       <h1>${course.title}</h1><p class="muted">${course.intro}</p>
       <div class="course-meter"><strong>${pieces} из ${fragmentsNeeded} обрывков</strong>${coursePieces(pieces)}</div>
-      ${pieces === fragmentsNeeded ? `<button class="primary wide" type="button" data-purchase="course" data-purchase-id="${course.id}">Открыть курс за ${coursePrice} ★</button>`
+      ${pieces === fragmentsNeeded ? `<button class="primary wide" type="button" data-purchase="course" data-purchase-id="${course.id}">Открыть курс за ${coursePrice} ${uiIcon("stars")}</button>`
         : '<p>Обрывки попадаются в сундуках и на раскопках.</p><button class="primary wide" type="button" data-go="missions">Посмотреть сундуки</button>'}</section>`;
     return;
   }
@@ -695,7 +688,7 @@ function coursePage() {
       const available = lessonAvailable(profile, item);
       const status = result ? "Пройден" : !available ? "После предыдущего урока" : stage === "video" ? "Начать" : `Продолжить · ${step}`;
       return `<button class="course-card ${result ? "lesson-completed" : ""} ${available ? "" : "lesson-locked"}" type="button" data-read="${item.id}" ${available ? "" : "disabled"}>
-        <span class="course-index" aria-hidden="true">${result ? "✓" : available ? index + 1 : "◇"}</span>
+        <span class="course-index" aria-hidden="true">${result ? "✓" : available ? index + 1 : uiIcon("lock")}</span>
         <span class="course-card-copy"><strong>${item.title}</strong>
           <small>${status}${result ? ` · ${result.score} из ${item.questions.length}` : ""}</small>
           ${item.id === current ? '<small class="course-today">Сегодня в хотелках</small>' : ""}</span>
@@ -965,7 +958,7 @@ function wardrobe() {
     return `<section class="inventory-group" data-inventory-group="${slot}">
       <header><h2>${category.title}</h2><small>${items.length}</small></header>
       ${slot === "equipment" && upgrade ? `<button type="button" class="equipment-upgrade" data-purchase="equipment" data-purchase-id="${upgrade.item.id}">
-        <span><b>Улучшить снаряжение</b><small>${upgrade.item.label} · ${itemBonus(upgrade.item)}</small></span><strong>${upgrade.price} ★</strong></button>` : ""}
+        <span><b>Улучшить снаряжение</b><small>${upgrade.item.label} · ${itemBonus(upgrade.item)}</small></span><strong>${upgrade.price} ${uiIcon("stars")}</strong></button>` : ""}
       <div class="inventory-grid">${items.map((item) => `<button class="inventory-cell grade-${item.tier ?? 0}${profile[slot] === item.id ? " equipped" : ""}" type="button"
         data-inventory-item="${item.id}" data-item-slot="${slot}">
         <span class="inventory-art">${itemArt(slot, item)}${item.tier ? `<small class="inventory-qty">×${quantityOf(profile, item.id)}</small>` : ""}</span>
@@ -974,7 +967,7 @@ function wardrobe() {
   });
   screen.innerHTML = `<section class="page inventory"><header class="section-header"><h1>Инвентарь</h1>
     <button class="text-button" type="button" data-go="dailyshop">В лавку ›</button></header>
-    <button class="contract-launch" type="button" data-open-contract><span aria-hidden="true">✦</span>
+    <button class="contract-launch" type="button" data-open-contract><span aria-hidden="true">${uiIcon("craft")}</span>
       <span><strong>Крафт</strong><small>Три предмета одного типа и уровня</small></span><span aria-hidden="true">›</span></button>
     <div class="inventory-groups">${categories.join("")}</div>
   </section>`;
@@ -1162,7 +1155,7 @@ function showChestPreview(key, title, level) {
     ${title ? `<strong class="chest-preview-name">${name}</strong>` : ""}<p class="chest-rarity">${rarity}</p>
     <ul class="chest-preview-loot" aria-label="Содержимое сундука">
       <li>${uiIcon("stars")}<strong>+${prettyCount(starAmount)}</strong><small>Звёзды</small></li>
-      <li><span class="chest-item-icon" aria-hidden="true">✧</span><strong>${bonusItem ? "×2" : "×1"}</strong><small>${bonusItem ? "Предмета" : "Предмет"}</small></li>
+      <li>${uiIcon("wardrobe")}<strong>${bonusItem ? "×2" : "×1"}</strong><small>${bonusItem ? "Предмета" : "Предмет"}</small></li>
       ${pieceOdds ? `<li>${uiIcon("fragment")}<strong>${pieceOdds * 100}%</strong><small>Шанс на обрывок</small></li>` : ""}
     </ul>
     ${bonusItem ? `<p class="chest-bonus">Бонус уровня · ${escapeHtml(bonusItem)}</p>` : ""}
@@ -1185,7 +1178,7 @@ function chestCards(reward) {
       note: fragment.ready ? "Все обрывки собраны" : `${fragment.amount} из ${fragmentsNeeded} обрывков` },
     reward.bonusItem && { title: reward.bonusItem.label, art: itemArt(reward.bonusItem.slot, reward.bonusItem), count: "×1", note: "Бонус уровня", tone: `tier-${reward.bonusItem.tier}` },
     reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, balance: profile.crystals, tone: "violet" },
-    (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: '<span aria-hidden="true">ϟ</span>', tone: "mint",
+    (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: uiIcon("vitality"), tone: "mint",
       count: reward.vitality ? `+${reward.vitality}%` : "100%", note: reward.vitalityCap ? "Силы восстановлены полностью" : "" }
   ].filter(Boolean);
 }
@@ -1609,7 +1602,7 @@ function showBundle(key) {
     <div class="bundle-items">${bundle.items.map((item) => `<div class="grade-3">
       <span class="inventory-art">${itemArt(item.slot, item)}</span><strong>${item.label}</strong><small>${tierLabel(item.tier)}</small></div>`).join("")}</div>
     ${bought ? `<p class="purchase-status">Набор в инвентаре</p><button class="primary wide" type="button" data-equip-bundle="${key}">Надеть и расставить</button>`
-      : `<button class="primary wide" type="button" data-purchase="bundle" data-purchase-id="${key}">Купить набор за ${bundle.price} ◆</button>`}`, "Закрыть");
+      : `<button class="primary wide" type="button" data-purchase="bundle" data-purchase-id="${key}">Купить набор за ${bundle.price} ${uiIcon("crystals")}</button>`}`, "Закрыть");
 }
 
 function showCrystalPacks() {
@@ -1628,7 +1621,8 @@ function showProduct(id) {
   const locked = profile.level < (item.level ?? 1);
   const { currency, price } = daily ? item : regularOffer(profile, item);
   const enough = profile[currency] >= price;
-  const { icon, label } = currencies[currency];
+  const { label } = currencies[currency];
+  const icon = uiIcon(currency);
   const bonus = itemBonus(itemById(id));
   dialog.innerHTML = `<form method="dialog"><button class="sheet-close" aria-label="Закрыть" autofocus>×</button></form>
     <div class="item-art product-art art-${item.id}">${itemArt(item.slot, item)}</div>
@@ -1746,7 +1740,7 @@ function confirmPurchase() {
 }
 
 function showCrystals(credited = false) {
-  showDialog("Кристаллы", `<p class="crystal-total">◆ ${profile.crystals}</p>
+  showDialog("Кристаллы", `<p class="crystal-total">${uiIcon("crystals")} ${profile.crystals}</p>
     ${credited ? '<p class="purchase-status" role="status">✓ Начислено 10 тестовых кристаллов</p>' : ""}
     <p>Кристаллы открывают особые облики и декор для пещеры. Сейчас доступно тестовое пополнение, без оплаты.</p>
     <button class="primary wide purchase-button crystals" type="button" data-top-up ${profile.crystals > Number.MAX_SAFE_INTEGER - 10 ? "disabled" : ""}>Получить 10 тестовых кристаллов</button>`, "Закрыть");
@@ -1762,12 +1756,12 @@ function profilePage() {
   screen.innerHTML = `<section class="page profile"><h1>Профиль</h1>
     <div class="profile-hero">
       <div class="profile-portrait"><img src="${sprite(profile.outfit)}" alt=""></div>
-      <div class="profile-pet"><button class="profile-name" type="button" data-rename aria-label="Изменить имя суриката">${escapeHtml(profile.petName)} <span aria-hidden="true">✎</span></button>
+      <div class="profile-pet"><button class="profile-name" type="button" data-rename aria-label="Изменить имя суриката">${escapeHtml(profile.petName)} <span aria-hidden="true">${uiIcon("pencil")}</span></button>
         <p>${outfit.label}</p><small>${outfit.rarity}</small></div>
       <button class="profile-level" type="button" data-go="levels" aria-label="Уровень ${profile.level}, открыть награды"><span>Уровень</span><strong>${profile.level}</strong></button>
     </div>
     ${walletButtons(false)}
-    <button class="profile-chat" type="button" data-go="chat"><span aria-hidden="true">✉</span> Чат с сурикатом <span aria-hidden="true">›</span></button>
+    <button class="profile-chat" type="button" data-go="chat">${uiIcon("postcard")} Чат с сурикатом <span aria-hidden="true">›</span></button>
     <button class="profile-album" type="button" data-go="album">${uiIcon("album")}
       <span><strong>Альбом пещеры</strong><small>${profile.memoryKeys.length} из ${memories.length} воспоминаний</small></span><span aria-hidden="true">›</span></button>
     <button class="profile-chat" type="button" data-go="tutorial">${uiIcon("courses")} Обучение <span aria-hidden="true">›</span></button>
@@ -1791,12 +1785,12 @@ function chatPage() {
   screen.innerHTML = `<section class="chat">
     <header class="chat-header">
       <span class="chat-avatar"><img src="${sprite(profile.outfit)}" alt=""></span>
-      <button class="chat-name" type="button" data-rename aria-label="Изменить имя суриката">${escapeHtml(profile.petName)} ✎</button>
+      <button class="chat-name" type="button" data-rename aria-label="Изменить имя суриката">${escapeHtml(profile.petName)} ${uiIcon("pencil")}</button>
       <button class="secondary" type="button" data-go="${chatFrom}" aria-label="Закрыть чат">×</button>
     </header>
     <div class="messages" aria-live="polite"></div><div class="chat-status" role="status"></div>
     <form class="composer"><textarea aria-label="Сообщение" placeholder="Сообщение" rows="1" maxlength="2000"></textarea>
-      <button class="primary" aria-label="Отправить" type="submit">➤</button></form>
+      <button class="primary" aria-label="Отправить" type="submit">${uiIcon("send")}</button></form>
   </section>`;
   const form = screen.querySelector(".composer");
   const field = form.querySelector("textarea");
@@ -1918,9 +1912,18 @@ function render() {
   }
   screen.scrollTop = 0;
   document.querySelector('meta[name="theme-color"]').content = ["welcome", "tutorial", "dig", "levels"].includes(route) ? "#221830" : "#f7f0fb";
+  const previousTab = tabs.querySelector("[aria-current]")?.dataset.go;
   tabs.hidden = !areas.some(([id]) => id === route);
   caveReturn.hidden = !tabs.hidden || route === "welcome" || route === "tutorial";
-  tabs.innerHTML = areas.map(([id, label]) => `<button class="tab" type="button" data-go="${id}" ${route === id ? 'aria-current="page"' : ""}><span class="tab-icon">${uiIcon(id)}</span>${id === "home" && route !== "home" ? "Назад в пещеру" : label}</button>`).join("");
+  tabs.innerHTML = areas.map(([id, label]) => `<button class="tab" type="button" data-go="${id}" ${route === id ? 'aria-current="page"' : ""}><span class="tab-icon">${uiIcon(id)}</span>${label}</button>`).join("");
+  if (!tabs.hidden && previousTab && previousTab !== route && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const current = tabs.querySelector("[aria-current]");
+    const from = tabs.querySelector(`[data-go="${previousTab}"]`).offsetLeft - current.offsetLeft;
+    current.style.setProperty("--from-tab", `${from}px`);
+    current.classList.add("arriving");
+    screen.animate([{ opacity: .7, transform: `translateX(${-Math.sign(from) * 14}px)` },
+      { opacity: 1, transform: "none" }], { duration: 210, easing: "ease-out" });
+  }
   switch (route) {
     case "welcome": welcome(); break;
     case "tutorial": intro(true); break;

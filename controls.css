@@ -229,3 +229,79 @@
 @media (prefers-reduced-motion: reduce) {
   :is(#app,#dialog) button:enabled:active:not(.room-pet,.chest-prop,.bowl,.foam-bubble,[data-furnishing]) { transition: none; scale: 1; translate: none; transform: none; }
 }
+
+/* Иллюстрированные значки и переход между разделами. */
+#tabs .tab { position: relative; gap: 1px; align-content: center; padding: 3px 0 6px; }
+#tabs .tab-icon { position: relative; width: 100%; height: clamp(38px,10.5vw,47px); }
+#tabs .tab-icon .ui-icon {
+  position: absolute;
+  height: 110%;
+  width: 100%;
+  filter: drop-shadow(0 2px 1px #201026a8);
+}
+#tabs .tab[aria-current] { z-index: 1; }
+#tabs .tab[aria-current] img {
+  scale: 1.26;
+  translate: 0 -7px;
+  filter: drop-shadow(0 2px #351821) drop-shadow(0 0 4px #ffec92);
+}
+#tabs .tab[aria-current] .tab-icon::after { display: none; }
+#tabs .tab[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset: -4px 9% auto;
+  height: 4px;
+  background: #fffac9;
+  box-shadow: 0 0 9px 2px #ffc52f;
+  border-radius: 100%;
+  pointer-events: none;
+}
+#app .stat-label .ui-icon { width: 19px; height: 19px; }
+#app .wishes-button .ui-icon { width: 41px; height: 41px; }
+#app .red-bell { background: url(./assets/icons/bell.svg) center/contain no-repeat; width: 26px; height: 28px; top: 10px; }
+#app .red-bell::before, #app .red-bell::after { content: none; }
+#app .dig-door-glyph { background: none; border: 0; }
+#app .dig-door-glyph img { width: 29px; height: 29px; }
+#app .mission-wish-art { background: radial-gradient(#fffeea,#ffcf78); box-shadow: inset 0 0 0 2px #592743,0 2px #381430; }
+#app .mission-wish-art img { padding: 4px; object-fit: contain; }
+#dialog p > .ui-icon, #dialog .purchase-button .ui-icon { display: inline-block; vertical-align: middle; }
+#dialog .loot-lines .ui-icon { width: 24px; height: 24px; }
+#dialog .gold-piece { background-image: url(./assets/icons/stars.svg); }
+.crown-symbol { background-image: url(./assets/icons/crown.svg); }
+.course-piece-row i, .course-piece-row .piece-found { background-image: url(./assets/icons/fragment.svg); }
+@media (prefers-reduced-motion: no-preference) {
+  #tabs .tab.arriving::before { animation: travel-light .34s cubic-bezier(.16,.76,.35,1) both; }
+  #tabs .tab.arriving img { transform-origin: 50% 80%; animation: icon-leap .48s ease-out backwards; }
+  #tabs .tab.arriving::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    right: 12%;
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+    background: white;
+    clip-path: polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%);
+    animation: icon-twinkle .42s .17s both;
+  }
+}
+@keyframes travel-light {
+  from { transform: translateX(var(--from-tab)) scaleX(.55); }
+  70% { transform: translateX(0) scaleX(1.16); }
+  to { transform: none; }
+}
+@keyframes icon-leap {
+  from { transform: translateY(6px) scale(.8); }
+  38% { transform: translateY(-6px) scale(1.09) rotate(-8deg); }
+  67% { transform: translateY(2px) scale(.97) rotate(4deg); }
+  to { transform: none; }
+}
+@keyframes icon-twinkle {
+  0%,100% { opacity: 0; transform: scale(0) rotate(-60deg); }
+  50% { opacity: 1; transform: scale(1) rotate(15deg); }
+}
+:is(.reward-total,.chat-name,.profile-name,.composer,.dig-entry,.dig-repair,.course-count,
+  .course-index,.equipment-upgrade,.primary) .ui-icon { display: inline-block; vertical-align: middle; width: 1.25em; height: 1.25em; }
+#app :is(.course-arrow,.course-index) .ui-icon { width: 21px; height: 21px; }
+#app .course-count .ui-icon { margin: 0; border: 0; box-shadow: none; }
+#app .contract-launch .ui-icon { width: 33px; height: 33px; }
