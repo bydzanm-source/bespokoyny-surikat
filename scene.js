@@ -1,4 +1,4 @@
-import { caveLight } from "./cave-light.js?v=4";
+import { caveLight } from "./cave-light.js?v=5";
 import { itemById, toAsset } from "./game.js?v=18";
 import { mountMeerkat, stepLength } from "./meerkat.js?v=6";
 
@@ -454,7 +454,16 @@ export function mountBurrow(stage, profile, mood, {
     lastTapAt = now;
     taps.set(item, time);
     const piece = pieces[item.id];
-    if (!piece || (item.id === "desk" && profile.desk === "lamp")) return;
+    if (!piece || (item.id === "desk" && ["lamp", "telescope"].includes(profile.desk))) return;
+    if (item.id === "shelf" && profile.shelf === "ceramicfox") {
+      piece.getAnimations().forEach(animation => animation.cancel());
+      const chase = item.count === 3;
+      piece.animate({ transform: chase
+        ? ["none", "rotate(-12deg)", "translate(-18%,-32%) rotate(-9deg)", "scale(1.09,.9)", "none"]
+        : ["none", "rotate(-9deg)", "rotate(6deg)", "none"] },
+        { duration: chase ? 1200 : 780, iterations: chase ? 3 : 1, easing: "ease-in-out" });
+      return;
+    }
     const swing = (item.id === "charm" ? 19 : item.id === "plant" ? 8 : 5)
       * [0, 1, -1.25, 1.5][item.count];
     const frames = item.id === "cushion" && item.count === 3

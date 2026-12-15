@@ -154,30 +154,144 @@ function planetarium(ctx, t, fade) {
   ctx.restore();
 }
 
+function lookingGlass(ctx, item, t, fade) {
+  // Start the projection at the brass lens, not the centre of its hit area.
+  const shelf = item.id === "telescope";
+  ctx.translate(shelf ? 395 : 1284, shelf ? 262 : 466);
+  const reach = 1 - Math.exp(-6 * t);
+  const x = 81 * reach, y = (-68 + 6 * sin(t * 3)) * reach;
+  const beam = ctx.createLinearGradient(0,0,x,y);
+  beam.addColorStop(0, "#eaffff");
+  beam.addColorStop(1, "#63ddff12");
+  ctx.globalAlpha = fade * .67;
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.lineTo(x-32,y-34);
+  ctx.lineTo(x+32,y+34);
+  ctx.fill();
+  sparkle(ctx,0,0,14,fade);
+  ctx.translate(x,y);
+  ctx.scale(reach,reach);
+  glow(ctx,0,0,105,"#70caff",fade);
+  ctx.globalAlpha = fade;
+  if (item.count === 3) {
+    ctx.rotate(-.43);
+    ctx.scale(1,.62);
+    for (let i=0; i<126; i++) {
+      const r = 5 + i * .65;
+      const a = i * 2 * PI / 3 + r * .066 - t * 1.65;
+      oval(ctx,r*cos(a),r*sin(a)+5*sin(i*7),2+i%3,3,["#88eeff","#ffe7ae","#edbfff"][i%3]);
+    }
+    glow(ctx,0,0,45,"#fff4c2",fade);
+    sparkle(ctx,0,0,25,fade);
+    return;
+  }
+  const moon = item.count === 1;
+  const disk = ctx.createRadialGradient(-12,-16,3,0,0,42);
+  disk.addColorStop(0,moon ? "#fffde6" : "#ffd891");
+  disk.addColorStop(.7,moon ? "#c9e6ff" : "#fe885f");
+  disk.addColorStop(1,moon ? "#6576ae" : "#933666");
+  ctx.rotate(-.37);
+  ctx.strokeStyle = "#ffedab";
+  ctx.lineWidth = 6;
+  function ring(a) {
+    ctx.beginPath();
+    ctx.ellipse(0,0,67,16,0,a,a+PI);
+    ctx.stroke();
+  }
+  if (!moon) ring(PI);
+  oval(ctx,0,0,42,42,disk);
+  if (moon) {
+    for (const [cx,cy,r] of [[-19,-12,9],[-9,-23,4],[12,17,11],[22,3,5],[-19,21,6]]) {
+      oval(ctx,cx,cy,r,r,"#758bb863");
+      oval(ctx,cx+1,cy+2,r*.81,r*.81,"#f6fcff61");
+    }
+    const a = t * 3.3;
+    sparkle(ctx,55*cos(a),55*sin(a),12,fade);
+  } else {
+    ring(0);
+    oval(ctx,67*cos(t*4),16*sin(t*4),6,6,"#fffef1");
+  }
+}
+
+function porcelainPet(ctx, count, t, fade) {
+  ctx.translate(368,356);
+  if (count === 3) {
+    // Roll the yarn along the lower shelf, with a shorter bounce on each pass.
+    const d = .5 - .5*cos(t*5.24);
+    const x = -44-94*d, y = 16-30*Math.abs(sin(t*5.24))*Math.exp(-t*.8);
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = "#ff91ba";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-20,25);
+    ctx.bezierCurveTo(-40,10,-55,49,x,y+12);
+    ctx.stroke();
+    ctx.translate(x,y);
+    ctx.rotate(x/18);
+    oval(ctx,0,0,19,19,"#b52367");
+    oval(ctx,-2,-2,16,16,"#fa659e");
+    ctx.strokeStyle = "#ffbdd4";
+    ctx.lineWidth = 2;
+    for (let i=0; i<4; i++) {
+      ctx.beginPath();
+      ctx.ellipse(0,0,17,5+i, .3+i*.72, 0, 2*PI);
+      ctx.stroke();
+    }
+    return;
+  }
+  for (let i=0; i<5; i++) {
+    const u = (t-i*.22)/1.52;
+    if (u<=0 || u>=1) continue;
+    ctx.save();
+    ctx.globalAlpha = fade*sin(PI*u);
+    if (count === 1) {
+      ctx.translate(-18-46*u+20*sin(i*3+u*5),-25-123*u);
+      ctx.rotate(.26*sin(i+t*4));
+      ctx.fillStyle = i%2 ? "#ffb0ca" : "#ff5485";
+      ctx.beginPath();
+      ctx.moveTo(0,13);
+      ctx.bezierCurveTo(-29,-5,-9,-21,0,-9);
+      ctx.bezierCurveTo(9,-21,29,-5,0,13);
+      ctx.fill();
+      oval(ctx,-8,-6,3,2,"#fff4ed",-.7);
+    } else {
+      ctx.translate(-30-i*30, i%2 ? 10 : -10);
+      ctx.rotate(-PI/2);
+      oval(ctx,0,5,10,7,"#ffdf85");
+      for (let j=-1; j<=1; j++) oval(ctx,j*8,-7+3*j*j,3,4,"#fff4bf",j*.4);
+    }
+    ctx.restore();
+  }
+}
+
+function meteorShower(ctx, item, t, fade) {
+  ctx.lineWidth = 3;
+  ctx.clip(panes);
+  for (let i = 0; i < (item.count === 3 ? 12 : 8); i++) {
+    const u = (t - i * (item.count === 3 ? .21 : .18)) / .95;
+    if (u < 0 || u > 1) continue;
+    const x = 875 - 266 * u + 30 * sin(i * 5), y = 276 + i % 4 * 39 + u * 150;
+    const tail = ctx.createLinearGradient(x,y,x+105,y-59);
+    tail.addColorStop(0, "#fffbea");
+    tail.addColorStop(1, i % 2 ? "#96ffff00" : "#ffbc6500");
+    ctx.globalAlpha = fade * sin(PI*u);
+    ctx.strokeStyle = tail;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+105,y-59);
+    ctx.stroke();
+    sparkle(ctx,x,y,12,fade * sin(PI*u));
+  }
+}
+
 // Special reactions are purely visual. All coordinates are local to the prop.
 function thirdTap(ctx, item, kind, t, fade) {
   const { id } = item;
   const p = t / 3.6;
   ctx.globalAlpha = fade;
-  if (id === "window") {
-    ctx.translate(-item.x, -item.y);
-    ctx.clip(panes);
-    for (let i = 0; i < 12; i++) {
-      const u = (t - i * .21) / .95;
-      if (u < 0 || u > 1) continue;
-      const x = 875 - 266 * u + 30 * sin(i * 5), y = 276 + i % 4 * 39 + u * 150;
-      const tail = ctx.createLinearGradient(x,y,x+105,y-59);
-      tail.addColorStop(0, "#fffbea");
-      tail.addColorStop(1, i % 2 ? "#96ffff00" : "#ffbc6500");
-      ctx.globalAlpha = fade * sin(PI*u);
-      ctx.strokeStyle = tail;
-      ctx.beginPath();
-      ctx.moveTo(x,y);
-      ctx.lineTo(x+105,y-59);
-      ctx.stroke();
-      sparkle(ctx,x,y,12,fade * sin(PI*u));
-    }
-  } else if (id === "rug") {
+  if (id === "rug") {
     for (let i = 0; i < 11; i++) {
       const u = t - i * .19;
       if (u < 0) continue;
@@ -230,7 +344,7 @@ function thirdTap(ctx, item, kind, t, fade) {
       oval(ctx,0,1,2.4,11,"#422742");
       ctx.restore();
     }
-  } else if (id === "telescope" || ["telescope","orrery","globe","amethyst"].includes(kind)) {
+  } else if (["orrery","globe","amethyst"].includes(kind)) {
     planetarium(ctx,t,fade);
   } else if (id === "equipment") {
     for (let i = 0; i < 7; i++) {
@@ -289,9 +403,17 @@ function respond(ctx, profile, item, t) {
   const special = item.count === 3;
   const p = t / (special ? 3.6 : 2.4);
   const fade = Math.min(1, t * 9, (1 - p) * 3);
+  if (id === "window" || id === "telescope" || kind === "telescope" || kind === "ceramicfox") {
+    ctx.save();
+    if (id === "window") meteorShower(ctx, item, t, fade);
+    else if (kind === "ceramicfox") porcelainPet(ctx, item.count, t, fade);
+    else lookingGlass(ctx, item, t, fade);
+    ctx.restore();
+    return;
+  }
   const x = id === "shelf" ? (kind === "empty" ? 350 : 368) : id === "rug" ? 790 : item.x;
   const y = id === "desk" ? 510 : item.y;
-  const cool = ["window","clock","rug","picture"].includes(id) || ["amethyst","orrery","nightlight","excavationlamp"].includes(kind);
+  const cool = ["clock","rug","picture"].includes(id) || ["amethyst","orrery","nightlight","excavationlamp"].includes(kind);
   const hue = cool ? "#89eaff" : "#ffbd55";
   ctx.save();
   ctx.translate(x, y);
@@ -418,7 +540,7 @@ function respond(ctx, profile, item, t) {
       ctx.globalAlpha = fade * Math.min(1, u * 10);
       ctx.fillText(i % 2 ? "♪" : "♫", 62 * sin(7 * u) - 13, -235 * u);
     }
-  } else if (id === "window" || id === "shelf" || id === "telescope" || ["telescope","orrery","amethyst"].includes(kind)) {
+  } else if (id === "shelf" || ["orrery","amethyst"].includes(kind)) {
     const stars = [[-104,-20],[-70,-66],[-23,-51],[8,-13],[57,-31],[86,18],[29,40],[8,-13]];
     const count = Math.min(7, t * 6);
     ctx.globalAlpha = fade * .88;
@@ -539,7 +661,7 @@ export function caveLight(world, profile) {
     }
     if (profile.desk === "lamp") lamp(ctx, time, target?.id === "desk" ? pulse : 0);
     for (const [item, start] of taps) respond(ctx, profile, item, time - start);
-    if (target && pulse && !taps.has(target)) {
+    if (target && target.id !== "window" && pulse && !taps.has(target)) {
       const { x, y } = target;
       glow(ctx, x, y, 105, "#ffe497", pulse * .32);
       for (let i = 0; i < 5; i++) {
