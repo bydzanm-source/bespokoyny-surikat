@@ -113,11 +113,181 @@ function lamp(ctx, t, boost) {
   ctx.restore();
 }
 
+function oval(ctx, x, y, w, h, color, angle = 0) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, w, h, angle, 0, PI * 2);
+  ctx.fill();
+}
+
+function planetarium(ctx, t, fade) {
+  ctx.save();
+  ctx.translate(0, -54);
+  glow(ctx, 0, 0, 115, "#4737da", .75 * fade);
+  glow(ctx, 0, 0, 52, "#ffac21", fade);
+  ctx.globalAlpha = fade;
+  oval(ctx, 0, 0, 17, 17, "#ffdc65");
+  oval(ctx, -4, -5, 9, 8, "#fff6b7");
+  for (let i = 0; i < 3; i++) {
+    const radius = 44 + 33 * i;
+    const a = i * 2.2 + t * (3 - i * .8);
+    ctx.save();
+    ctx.rotate(-.27);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius, radius * .43, 0, 0, 2 * PI);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#b0eeff88";
+    ctx.stroke();
+    ctx.translate(radius * cos(a), radius * .43 * sin(a));
+    const r = 8 + i * 3;
+    oval(ctx, 0, 0, r, r, ["#ff8873","#46c5ff","#be8cff"][i]);
+    oval(ctx, -r * .26, -r * .32, r * .42, r * .32, "#fff9");
+    if (i === 2) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 6, -.35, 0, PI);
+      ctx.strokeStyle = "#ffe99c";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Special reactions are purely visual. All coordinates are local to the prop.
+function thirdTap(ctx, item, kind, t, fade) {
+  const { id } = item;
+  const p = t / 3.6;
+  ctx.globalAlpha = fade;
+  if (id === "window") {
+    ctx.translate(-item.x, -item.y);
+    ctx.clip(panes);
+    for (let i = 0; i < 12; i++) {
+      const u = (t - i * .21) / .95;
+      if (u < 0 || u > 1) continue;
+      const x = 875 - 266 * u + 30 * sin(i * 5), y = 276 + i % 4 * 39 + u * 150;
+      const tail = ctx.createLinearGradient(x,y,x+105,y-59);
+      tail.addColorStop(0, "#fffbea");
+      tail.addColorStop(1, i % 2 ? "#96ffff00" : "#ffbc6500");
+      ctx.globalAlpha = fade * sin(PI*u);
+      ctx.strokeStyle = tail;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x+105,y-59);
+      ctx.stroke();
+      sparkle(ctx,x,y,12,fade * sin(PI*u));
+    }
+  } else if (id === "rug") {
+    for (let i = 0; i < 11; i++) {
+      const u = t - i * .19;
+      if (u < 0) continue;
+      ctx.save();
+      const x = i * 54 - 268, y = 26 * sin(i * .7) + (i % 2 ? 18 : -18);
+      const alpha = fade * Math.min(1, u * 9) * Math.max(0, 1 - u / 1.8);
+      glow(ctx,x,y,43,"#70faff",alpha);
+      ctx.translate(x,y);
+      ctx.rotate(PI / 2 + .45 * cos(i * .7));
+      ctx.globalAlpha = alpha;
+      oval(ctx,0,6,14,10,"#fff2b0");
+      for (let j = -1; j <= 1; j++) oval(ctx,j*11,-10+4*j*j,4.7,6,"#fffbe5",j*.42);
+      ctx.restore();
+    }
+  } else if (id === "bed") {
+    ctx.translate(0,-120 - 86*p);
+    for (let i = 0; i < 3; i++) oval(ctx,-35+i*12,105-i*22,5+i*3,5+i*3,"#fff8ddcc");
+    for (let i = 0; i < 12; i++) oval(ctx,75*cos(i*PI/6),39*sin(i*PI/6),33,29,"#fff4d5");
+    oval(ctx,0,0,91,55,"#433563");
+    for (let i = 0; i < 8; i++) sparkle(ctx,62*cos(i*2.4),35*sin(i*2.4),6+3*sin(i+t*4),fade);
+    ctx.globalAlpha = fade;
+    oval(ctx,0,0,28,28,"#ffdf83");
+    oval(ctx,11,-7,23,23,"#433563");
+  } else if (id === "cushion") {
+    for (let i = 0; i < 11; i++) {
+      const u = Math.max(0, p * 1.14 - i * .014);
+      ctx.save();
+      ctx.translate((i-5)*22*Math.sqrt(u)+16*sin(i+t*3),-20-(590+i%4*112)*u*(1-u));
+      ctx.rotate(i + 2*sin(t*2+i));
+      ctx.globalAlpha = fade * Math.max(0,sin(PI*u));
+      oval(ctx,0,0,7,23,i%2 ? "#fff6dd" : "#d9eaff");
+      ctx.strokeStyle = "#b69ac5";
+      ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(0,-17); ctx.quadraticCurveTo(-3,4,2,30); ctx.stroke();
+      ctx.restore();
+    }
+  } else if (id === "plant" || kind === "jade" || id === "picture") {
+    for (let i = 0; i < 6; i++) {
+      const u = Math.max(0, (t - i * .19) / 2.7);
+      ctx.save();
+      ctx.translate((i%2 ? 1 : -1)*(42+14*i)*sin(u*3.1)+17*sin(i+u*12),-208*u+21*sin(i+u*15));
+      ctx.rotate(.5*cos(i+t*3));
+      ctx.globalAlpha = fade * Math.max(0,sin(PI*u));
+      const flap = .2 + .8 * Math.abs(cos(t*10+i));
+      for (const side of [-1,1]) {
+        oval(ctx,side*13*flap,-6,12*flap,15,["#ffbe60","#6af8ed","#ff94c8"][i%3],side*.48);
+        oval(ctx,side*9*flap,9,8*flap,9,"#fff0bb");
+        oval(ctx,side*15*flap,-9,3,4,"#fff");
+      }
+      oval(ctx,0,1,2.4,11,"#422742");
+      ctx.restore();
+    }
+  } else if (id === "telescope" || ["telescope","orrery","globe","amethyst"].includes(kind)) {
+    planetarium(ctx,t,fade);
+  } else if (id === "equipment") {
+    for (let i = 0; i < 7; i++) {
+      const u = Math.min(1, Math.max(0,(t-i*.11)/2.3));
+      const x = -u*(30+i*22), y = 48 - (530+95*(i%3))*u*(1-u);
+      ctx.save();
+      ctx.translate(x,y); ctx.rotate(u*6+i);
+      ctx.globalAlpha = fade * Math.min(1, u*8);
+      ctx.fillStyle = i%2 ? "#5bf9ff" : "#e99cff";
+      ctx.strokeStyle = "#fff6db";
+      ctx.beginPath(); ctx.moveTo(0,-23); ctx.lineTo(15,0); ctx.lineTo(0,22); ctx.lineTo(-15,0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#4933b6aa"; ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(12,0); ctx.lineTo(0,19); ctx.fill();
+      ctx.restore();
+    }
+  } else if (id === "clock" || kind === "hourglass") {
+    for (let i = 1; i <= 12; i++) {
+      const a = i*PI/6;
+      ctx.fillStyle = "#ffefbb";
+      ctx.font = "bold 22px Jost, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(i,90*sin(a),7-90*cos(a));
+    }
+    for (const speed of [1,4]) {
+      const a = 2*PI*speed*(1-(1-p)**3);
+      ctx.strokeStyle = speed === 1 ? "#ffdb73" : "#afffff";
+      ctx.lineWidth = speed === 1 ? 7 : 4;
+      const r = speed === 1 ? 42 : 71;
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(r*sin(a),-r*cos(a)); ctx.stroke();
+    }
+    oval(ctx,0,0,7,7,"#ffefa5");
+  } else if (id === "charm" || kind === "musicbox") {
+    ctx.font = "bold 33px serif";
+    for (let i = 0; i < 12; i++) {
+      const u = Math.max(0,(t-i*.135)/2.1);
+      ctx.globalAlpha = fade * Math.max(0,sin(PI*u));
+      ctx.fillStyle = ["#ffec92","#99fff6","#ffb5ea"][i%3];
+      ctx.fillText(i%2 ? "♪" : "♫", (i%2 ? 1 : -1)*95*sin(u*4)-11, -145*u+16*cos(t*4+i));
+    }
+  } else {
+    // Fireflies rise from the wick or the shelf, then gather into a heart.
+    const gather = Math.min(1,t/1.45);
+    for (let i = 0; i < 32; i++) {
+      const a = PI*i/16;
+      const x = 89*sin(a)**3*gather + (1-gather)*47*sin(i+t*5);
+      const y = -100*gather - 5*gather*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)) + 7*sin(t*4+i*.3);
+      glow(ctx,x,y,24,"#ffa733",fade*.68);
+      sparkle(ctx,x,y,6+3*sin(t*6+i),fade);
+    }
+  }
+}
+
 // Short, tap-driven vignettes share the panorama's light layer and clock.
 function respond(ctx, profile, item, t) {
   const { id } = item;
   const kind = profile[id];
-  const p = t / 2.4;
+  const special = item.count === 3;
+  const p = t / (special ? 3.6 : 2.4);
   const fade = Math.min(1, t * 9, (1 - p) * 3);
   const x = id === "shelf" ? (kind === "empty" ? 350 : 368) : id === "rug" ? 790 : item.x;
   const y = id === "desk" ? 510 : item.y;
@@ -130,7 +300,18 @@ function respond(ctx, profile, item, t) {
   ctx.strokeStyle = cool ? "#aefaff" : "#ffebaa";
   ctx.lineWidth = 3;
   glow(ctx, 0, 0, 157, hue, .42 * fade);
-  if (id === "rug") {
+  if (item.count === 2) {
+    for (let i = 0; i < 2; i++) {
+      const u = Math.min(1, Math.max(0, t * 1.65 - i * .32));
+      ctx.globalAlpha = .8 * sin(PI*u);
+      ctx.beginPath();
+      ctx.ellipse(0,0,115*u,(id === "rug" ? 33 : 99)*u,0,0,2*PI);
+      ctx.stroke();
+    }
+  }
+  if (special) {
+    thirdTap(ctx,item,kind,t,fade);
+  } else if (id === "rug") {
     // Trace the pattern in perspective, then send a ripple to the edge of the weave.
     ctx.scale(1, .26);
     for (let i = 0; i < 2; i++) {
@@ -163,7 +344,38 @@ function respond(ctx, profile, item, t) {
       ctx.arc(0, 0, 54, -PI / 2, -PI / 2 + 2 * PI * Math.min(1, t));
       ctx.stroke();
     }
-  } else if (id === "bed" || id === "cushion") {
+  } else if (id === "picture") {
+    const w = kind === "nebula" ? 85 : 72;
+    const h = kind === "nebula" ? 96 : 82;
+    for (let i = 0; i < 13; i++) {
+      const a = 2 * PI * (p - i * .009);
+      const edge = Math.max(Math.abs(cos(a)), Math.abs(sin(a)));
+      const dx = w * cos(a) / edge, dy = h * sin(a) / edge;
+      glow(ctx,dx,dy,27,"#ffca50",fade*(1-i/13));
+      sparkle(ctx,dx,dy,17-i,fade*(1-i/13));
+    }
+  } else if (id === "shelf" && kind === "empty") {
+    for (let i = 0; i < 8; i++) {
+      const u = Math.max(0,p*1.35-i*.055);
+      const dx = 42*sin(i+u*5)*u, dy = -174*u;
+      const r = 5 + i%3*4;
+      ctx.globalAlpha = fade * Math.max(0,sin(u*PI));
+      ctx.strokeStyle = "#b9fff4";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(dx,dy,r,0,2*PI);
+      ctx.stroke();
+      oval(ctx,dx-r*.36,dy-r*.4,r*.23,r*.23,"#fff");
+    }
+  } else if (id === "cushion") {
+    for (let i = 0; i < 10; i++) {
+      const u = Math.min(1,t/(.9+i*.1));
+      const dx = (i%2 ? -1 : 1)*(55+80*u);
+      const dy = -u*(60+14*i)+14*sin(i+u*6);
+      ctx.globalAlpha = fade * (1-u);
+      oval(ctx,dx,dy,7,3,"#fff4d8",i+u*4);
+    }
+  } else if (id === "bed") {
     ctx.translate(0, -60 - p * 105);
     glow(ctx, 0, 0, 98, "#ffd460", .6 * fade);
     ctx.globalAlpha = fade;
@@ -206,7 +418,7 @@ function respond(ctx, profile, item, t) {
       ctx.globalAlpha = fade * Math.min(1, u * 10);
       ctx.fillText(i % 2 ? "♪" : "♫", 62 * sin(7 * u) - 13, -235 * u);
     }
-  } else if (id === "window" || id === "shelf" || id === "telescope" || id === "picture" || ["telescope","orrery","amethyst"].includes(kind)) {
+  } else if (id === "window" || id === "shelf" || id === "telescope" || ["telescope","orrery","amethyst"].includes(kind)) {
     const stars = [[-104,-20],[-70,-66],[-23,-51],[8,-13],[57,-31],[86,18],[29,40],[8,-13]];
     const count = Math.min(7, t * 6);
     ctx.globalAlpha = fade * .88;

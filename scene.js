@@ -1,4 +1,4 @@
-import { caveLight } from "./cave-light.js?v=3";
+import { caveLight } from "./cave-light.js?v=4";
 import { itemById, toAsset } from "./game.js?v=18";
 import { mountMeerkat, stepLength } from "./meerkat.js?v=6";
 
@@ -445,12 +445,21 @@ export function mountBurrow(stage, profile, mood, {
   if (profile.charm !== "empty") places.push(["charm", "Раскачать подвес", 968, 220, 116, 250, "watch"]);
   let goal, visiting, lastVisit;
   const taps = new Map();
+  let lastTap, lastTapAt;
   function touch(item) {
+    const now = performance.now();
+    const repeat = item.id !== "lantern" && item === lastTap && now - lastTapAt <= 800;
+    item.count = repeat ? item.count + 1 : 1;
+    lastTap = item.count === 3 ? null : item;
+    lastTapAt = now;
     taps.set(item, time);
     const piece = pieces[item.id];
     if (!piece || (item.id === "desk" && profile.desk === "lamp")) return;
-    const swing = item.id === "charm" ? 19 : item.id === "plant" ? 8 : 5;
-    const frames = item.id === "cushion"
+    const swing = (item.id === "charm" ? 19 : item.id === "plant" ? 8 : 5)
+      * [0, 1, -1.25, 1.5][item.count];
+    const frames = item.id === "cushion" && item.count === 3
+      ? ["none", "scale(1.16,.62)", "translateY(-46%) rotate(9deg)", "scale(1.1,.8)", "translateY(-14%) rotate(-5deg)", "none"]
+      : item.id === "cushion"
       ? ["none", "scale(1.09,.75)", "scale(.96,1.1)", "scale(1.03,.96)", "none"]
       : [0, 1, -.73, .47, -.25, .1, 0].map(n => `rotate(${n * swing}deg)`);
     piece.getAnimations().forEach(animation => animation.cancel());
@@ -467,12 +476,15 @@ export function mountBurrow(stage, profile, mood, {
       button.style.cssText = `left:${left / 15}%;top:${top / 10}%;width:${width / 15}%;height:${height / 10}%`;
       const item = { id, gesture, x: left + width / 2, y: top + height / 2, button };
       // Hold the original target even if the camera pans before release.
+      let pressed = false;
       button.addEventListener("pointerdown", event => {
         if (!event.isPrimary || event.button !== 0) return;
         button.setPointerCapture(event.pointerId);
-        if (!motion.matches) touch(item);
+        pressed = !motion.matches;
+        if (pressed) touch(item);
       });
-      button.addEventListener("click", event => {
+      button.addEventListener("pointercancel", () => { pressed = false; });
+      button.addEventListener("click", () => {
         if (motion.matches) {
           button.style.background = "radial-gradient(#ffeb9777, transparent 70%)";
           clearTimeout(item.highlight);
@@ -480,7 +492,10 @@ export function mountBurrow(stage, profile, mood, {
           onObserve(id, true);
           return;
         }
+        if (!pressed) touch(item);
+        pressed = false;
         onObserve(id, false);
+        if (item.count > 1 && (goal === item || visiting === item)) return;
         goal = item;
         seat = false;
         stopUntil = time;
@@ -493,7 +508,6 @@ export function mountBurrow(stage, profile, mood, {
           actionBegan = actionUntil - (visiting.gesture === "nap" || visiting.gesture === "nest" ? 4.2 : 2.65);
           stopUntil = actionUntil;
         } else if (action) stopUntil = actionUntil;
-        if (!event.detail || !taps.has(item)) touch(item);
       });
       world.append(button);
       objects.push(item);
@@ -609,7 +623,9 @@ export function mountBurrow(stage, profile, mood, {
     }
     const turn = turning < 0 ? 0 : Math.sin(Math.PI * Math.min(1, (time - turning) / .48));
     const elapsed = time - actionBegan;
-    for (const [item, began] of taps) if (time - began >= 2.4) taps.delete(item);
+    for (const [item, began] of taps) {
+      if (time - began >= (item.count === 3 ? 3.6 : 2.4)) taps.delete(item);
+    }
     illuminate(time, visiting, elapsed, taps);
     const jumpTime = action === "crystal" ? elapsed - 2.02 : action === "hop" ? elapsed : 0;
     const airborne = Math.sin(Math.PI * Math.max(0, Math.min(1, (jumpTime - .12) / .42)));
@@ -636,6 +652,7 @@ export function mountBurrow(stage, profile, mood, {
       walkEnds = 0;
       walkPhase = null;
       taps.clear();
+      lastTap = null;
       goal = visiting = null;
       for (const piece of Object.values(pieces)) piece.getAnimations().forEach(animation => animation.cancel());
       turning = -1;
@@ -655,7 +672,7 @@ export function mountBurrow(stage, profile, mood, {
   if (celebrate) react("hop", 1.05);
   avatar.addEventListener("celebrate", () => react("hop", 1.05));
   avatar.addEventListener("click", () => {
-    goal = visiting = null;
+    lastTap = goal = visiting = null;
     delete avatar.dataset.furnishing;
     const visit = interaction++;
     onInteract?.(visit);

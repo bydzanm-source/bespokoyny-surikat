@@ -5,10 +5,10 @@ import {
   dailyGift, dailyRecovery, equipBundle, equipItem, faithOf, finishWish,
   gradeLesson, happinessDecay, hasDoubleStars, itemBonus, itemById, lessonOn, lessonState, lessons,
   courseAvailable, coursePrice, fragmentsNeeded, fragmentsOf, lessonAvailable, marketItemBought, marketOffers, marketSeconds, marketWindow, nextEquipment, planDailyLesson,
-  loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile, sprite, syncProfile, toAsset,
+  loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile as persistProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
 } from "./game.js?v=18";
-import { mountBurrow, paintItemPreview } from "./scene.js?v=26";
+import { mountBurrow, paintItemPreview } from "./scene.js?v=27";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=6";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
@@ -1490,14 +1490,25 @@ function showPurchased(items, bundle = null) {
   dialog.querySelector(".dialog-actions button").className = "secondary";
 }
 
-function walletButtons(inShop) {
-  return `<div class="wallet" aria-label="Кошелёк">${Object.entries(currencies).map(([id, { label }]) =>
-    `<button class="wallet-card ${id}" type="button"
-      ${inShop ? (id === "stars" ? 'data-stat="stars"' : "data-crystal-info") : `data-go="shop" data-filter="${id}"`}>
-      <span class="coin" aria-hidden="true">${uiIcon(id)}</span>
-      <span class="wallet-amount"><small>${label}</small><strong>${profile[id]}</strong></span>
-      <span class="wallet-mark" aria-hidden="true">${inShop ? (id === "stars" ? "ⓘ" : "+") : "›"}</span>
-    </button>`).join("")}</div>`;
+function saveProfile(player) {
+  persistProfile(player);
+  updatePlayerBar();
+}
+
+function updatePlayerBar() {
+  const bar = document.querySelector("#player-bar");
+  bar.hidden = route === "home";
+  if (bar.hidden) return;
+  const level = `<span aria-label="Уровень ${profile.level}">Ур. ${profile.level}</span>`;
+  const balances = Object.entries(currencies).map(([id, { label }]) => {
+    const action = route === "shop" ? (id === "stars" ? 'data-stat="stars"' : "data-crystal-info")
+      : route === "profile" ? `data-go="shop" data-filter="${id}"` : "";
+    const tag = action ? "button" : "span";
+    const mark = route === "shop" ? (id === "stars" ? "ⓘ" : "+") : "›";
+    const value = prettyCount(profile[id]);
+    return `<${tag} ${action} aria-label="${label}: ${value}">${uiIcon(id)}<b>${value}</b>${action ? mark : ""}</${tag}>`;
+  });
+  bar.innerHTML = level + balances.join("");
 }
 
 function shopCard(item, daily = false) {
@@ -1521,7 +1532,6 @@ function shop() {
     <header class="section-header">${back(shopFrom, labels[shopFrom])}${shopFrom === "wardrobe" ? ""
       : '<button class="shop-collection" type="button" data-go="wardrobe">Инвентарь ›</button>'}</header>
     <h1>Магазин</h1>
-    ${walletButtons(true)}
     <button class="shop-feature" type="button" data-product="golden" ${shopFilter === "stars" ? "hidden" : ""}>
       <span><small>Легендарный облик</small><strong>Хранитель<br>звёзд</strong><span class="feature-link">Рассмотреть ›</span></span>
       <img src="${sprite("golden", "happy")}" alt="">
@@ -1579,9 +1589,7 @@ function dailyShop() {
   shownMarketWindow = marketWindow(now);
   screen.innerHTML = `<section class="page daily-shop">
     <header class="section-header">${back("home", "В пещеру")}<button class="shop-collection" type="button" data-go="wardrobe">Инвентарь ›</button></header>
-    <div class="section-header daily-shop-title"><h1>Лавка</h1><div class="daily-balances" aria-label="Баланс">
-      <span aria-label="${profile.stars} звёзд">${uiIcon("stars")}${profile.stars}</span>
-      <span aria-label="${profile.crystals} кристалликов">${uiIcon("crystals")}${profile.crystals}</span></div></div>
+    <div class="section-header daily-shop-title"><h1>Лавка</h1></div>
     <button class="crystal-placeholder" type="button" data-crystal-packs>${uiIcon("crystals")}<span><strong>Купить кристаллики</strong>
       <small>Для наборов и редких предметов</small></span><span class="crystal-soon">Скоро ›</span></button>
     ${Object.values(bundles).map(bundleBanner).join("")}
@@ -1765,7 +1773,6 @@ function profilePage() {
         <p>${outfit.label}</p><small>${outfit.rarity}</small></div>
       <button class="profile-level" type="button" data-go="levels" aria-label="Уровень ${profile.level}, открыть награды"><span>Уровень</span><strong>${profile.level}</strong></button>
     </div>
-    ${walletButtons(false)}
     <button class="profile-chat" type="button" data-go="chat">${uiIcon("postcard")} Чат с сурикатом <span aria-hidden="true">›</span></button>
     <button class="profile-album" type="button" data-go="album">${uiIcon("album")}
       <span><strong>Альбом пещеры</strong><small>${profile.memoryKeys.length} из ${memories.length} воспоминаний</small></span><span aria-hidden="true">›</span></button>
@@ -1917,6 +1924,7 @@ function render() {
   }
   screen.scrollTop = 0;
   document.querySelector('meta[name="theme-color"]').content = ["welcome", "tutorial", "dig", "levels"].includes(route) ? "#221830" : "#f7f0fb";
+  updatePlayerBar();
   const previousTab = tabs.querySelector("[aria-current]")?.dataset.go;
   tabs.hidden = !areas.some(([id]) => id === route);
   caveReturn.hidden = !tabs.hidden || route === "welcome" || route === "tutorial";
