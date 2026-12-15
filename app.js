@@ -1,4 +1,4 @@
-import { sparkle, revealCards } from "./effects.js?v=1";
+import { sparkle, revealCards } from "./effects.js?v=2";
 import {
   affirmationOn, allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
   canAddMaterial, claimDailyGift, collectibleItems, craftItem, craftOf, craftPreview, craftStars, currencies, courses as courseCatalog,

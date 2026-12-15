@@ -1,0 +1,231 @@
+/* Светлая фаска, цветная грань и тёмный силуэт кнопки. */
+:is(#app,#dialog) :is(.wishes-button,.welcome-button,.dig-door,.primary,.secondary,.chest-action,
+  .adventure-gold,.adventure-quiet,.mission-collect,.mission-task button,.companion-action,.level-jump,
+  .intro-skip,.back,.shop-collection,.text-button,.equipment-upgrade,.shop-filters button,#cave-return button) {
+  --face: #ffe754;
+  --foot: #ffbf09;
+  --side: #c16a08;
+  --lip: #fff3a0;
+  --depth: 4px;
+  --edge: #28182a;
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse 13px 3px at 14px 5px, #ffffffe8 25%, transparent 82%),
+    radial-gradient(ellipse 3px 2px at 28px 5px, #fffd 30%, transparent 88%),
+    linear-gradient(168deg, #fff2 0 42%, transparent 43%),
+    linear-gradient(var(--face), var(--foot) 90%);
+  box-shadow: inset 0 0 0 2px var(--lip), inset 0 4px #fff7, inset 0 -4px #71310c18,
+    0 var(--depth) var(--side), 0 var(--depth) 0 2px var(--edge), 0 calc(var(--depth) + 4px) 5px #16082355;
+  color: #fffef2;
+  font-family: Jost, var(--serif);
+  font-weight: 900;
+  -webkit-text-stroke: max(2px,.13em) var(--edge);
+  paint-order: stroke fill;
+  text-shadow: 0 .11em var(--edge), 0 .16em .08em #16052177;
+  touch-action: manipulation;
+  transition: translate .18s cubic-bezier(.16,1.8,.45,1), scale .17s ease-out, filter .15s, box-shadow .12s;
+  &:where(.secondary,.back,.intro-skip,.shop-collection,.text-button,.adventure-quiet,.mission-go,
+    .level-jump,.shop-filters button,#cave-return button) {
+    --face: #71ecff; --foot: #3595ef; --side: #20579a; --lip: #9efaff;
+  }
+  &:where(.mission-collect,.mission-task button:not(.mission-go),.equipment-upgrade,[data-reveal-chest],
+    [data-claim-rewards],[data-daily-gift],[data-confirm-purchase],[data-finish],.shop-filters [aria-pressed=true]) {
+    --face: #c4f941; --foot: #69c21e; --side: #347b16; --lip: #e5ffa1;
+  }
+  &:where(.wishes-button,.welcome-button,.chest-action) {
+    --depth: 6px;
+    border-radius: 15px;
+    border-width: 3px;
+  }
+  &:where(.back,.text-button,.shop-collection,.intro-skip,.companion-action,.shop-filters button,
+    .equipment-upgrade,.mission-task button,.mission-collect,.level-jump) {
+    --depth: 2px;
+    padding-inline: 8px;
+    border-radius: 9px;
+  }
+  &:disabled {
+    --face: #ccd1d9; --foot: #949bb1; --side: #646880; --lip: #e2e8eb; --edge: #474457;
+    --depth: 2px;
+    opacity: .8;
+  }
+  &:enabled:is(:active,.is-pressed) {
+    --depth: 1px;
+    translate: 0 3px;
+    transform: none;
+    scale: .975;
+    filter: brightness(1.1) saturate(1.22);
+    transition-duration: .045s;
+    transition-timing-function: ease-out;
+  }
+}
+#app .wishes-button { margin-bottom: 10px; }
+#app .home .dig-door { bottom: 17px; }
+#app .shop-filters { gap: 7px; padding: 6px 6px 9px; }
+#app .shop-filters button { padding-inline: 2px; }
+#app .mission-panel-body { padding-bottom: 9px; }
+#app .mission-task { padding-block: 8px 10px; }
+#app .mission-tasks, #app .mission-stash { gap: 10px; }
+#app .companion-action { margin: 3px 2px 6px; }
+#dialog .dialog-actions { gap: 10px; }
+#dialog .chest-controls { padding-bottom: 3px; }
+
+/* Обрамление игровых плашек. */
+#app :is(.stats,.bubble,.wallet-card,.mission-panel-body,.level-chest,.level-extra,.profile-hero,
+  .shop-feature,.contract-launch,.legendary-promo,.course-tile,.dig-cover,.trail-map,.story-scene,
+  .mission-task,.inventory-cell,.shop-card,.profile-chat,.profile-album,.profile-progress,
+  .profile-collection,.speech,.memory-card,.course-card,.mission-stash button,.shop-filters,.lesson-steps),
+#dialog :is(.reward-total,.loot-lines li,.chest-preview-loot li,.product-art,.contract-material) {
+  --rim-light: #fffdf5;
+  --rim-base: #9985aa;
+  border: 2px solid #34203a;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1.5px var(--rim-light), inset 0 4px #fff3, inset 0 -4px #34183714,
+    0 2px var(--rim-base), 0 3px 0 1px #34203a, 0 6px 7px #1e0f3733;
+}
+#app :is(.profile-hero,.shop-feature,.contract-launch,.legendary-promo,.course-tile,
+  .dig-cover,.trail-map,.story-scene,.level-ready .level-chest,.level-extra),
+#dialog .chest-preview-loot li {
+  --rim-light: #ffdb79;
+  --rim-base: #a45b25;
+}
+#app :is(.stats,.bubble,.level-chest,.shop-filters) {
+  --rim-light: #69b5e5;
+  --rim-base: #193958;
+  background: linear-gradient(160deg,#2c5681,#192f55 64%,#1d3764);
+}
+#app .stats { padding: 4px 10px; border-radius: 12px; }
+#app .stats .meter, #app .mission-scale .adventure-meter { box-shadow: 0 0 0 1.5px #171126,0 2px #cdefff75; }
+#app .room-balances .bubble { border-radius: 11px; --rim-light: #ffdc80; }
+#app .room-balances .crystal-bubble { --rim-light: #de99ff; }
+#app .inventory-cell {
+  --rim-light: #56dcff; --rim-base: #1675c8;
+  color: #fff;
+  background: linear-gradient(155deg,#205987,#122742);
+  padding: 5px 4px 8px;
+  text-shadow: 0 1px 2px #071326;
+  box-shadow: inset 0 0 0 3px var(--rim-light),inset 0 0 0 5px var(--rim-base),0 3px #061427;
+}
+#app .inventory-cell strong { font-size: clamp(11px,3.2vw,13px); }
+#app .inventory-cell > small { color: #cceeff; }
+#app .inventory-cell.equipped > small { color: #a4ff99; font-weight: 900; }
+#app .inventory-art {
+  background: radial-gradient(ellipse at 50% 66%,#fffc,#fff3 43%,transparent 75%),linear-gradient(145deg,var(--rim-light),var(--rim-base));
+  box-shadow: inset 0 2px 3px #0006,0 1px #fff3;
+}
+#app .inventory-qty { background: #0c1932; font: 900 11px Jost, var(--serif); }
+#app .inventory-cell.grade-1 { --rim-light: #ffc661; --rim-base: #a55222; }
+#app .inventory-cell.grade-3 { --rim-light: #ff84ae; --rim-base: #b54878; }
+#app .inventory-cell.grade-2 { --rim-light: #be8bff; --rim-base: #8251b9; }
+#app :is(.inventory-cell.equipped,.is-done) { --rim-light: #59ffc2; --rim-base: #138469; }
+#app .mission-panel-body {
+  --rim-light: #80eaff; --rim-base: #154e85;
+  background: linear-gradient(165deg,#187499,#123765 75%);
+  color: white;
+  padding-top: 6px;
+}
+#app .weekly .mission-panel-body {
+  --rim-light: #d6a5ff; --rim-base: #563788;
+  background: linear-gradient(165deg,#67489c,#332359 75%);
+}
+#app .mission-scale .adventure-meter { background: #101932; }
+#app .mission-scale .milestone-text { color: white; text-shadow: 0 1px #100b26; }
+#app .mission-scale .milestone-art b { background: #101831; color: #fff3b3; padding: 1px 3px; border-radius: 4px; }
+#app .mission-scale .is-ready .milestone-text { color: #d3ff6a; }
+#app .mission-scale .milestone-art img { width: 20px; height: 20px; filter: drop-shadow(0 0 2px #fff9) brightness(1.25); }
+#app .mission-milestone .loot-chest { --box: 28px; }
+#app .mission-milestones { height: 46px; }
+#app .mission-milestone { grid-template-rows: 27px 12px; }
+#app .mission-claimed {
+  padding: 1px; min-width: 29px; text-align: center;
+  border: 2px solid #142927; border-radius: 9px;
+  color: white; text-shadow: 0 2px #185027;
+  background: linear-gradient(#abeb40,#44ad27); box-shadow: inset 0 2px #e0ffab,0 2px #204a23;
+}
+#app .level-ready .level-chest { background: linear-gradient(#34877e,#174252); --rim-light: #ffe975; }
+#app :is(.price,.task-crowns,.free-badge,.level-ready .level-chest > span:last-child,.legendary-price,.inventory-qty) {
+  border-radius: 7px;
+  box-shadow: inset 0 1px 0 #fffa, 0 0 0 1.5px #351a29, 0 2px 0 1px #351a29;
+}
+#app .free-badge { background: linear-gradient(#eaff86,#8ae02a); color: #213213; }
+#dialog:not(:has(.chest-reveal)) {
+  border: 3px solid #311c31;
+  box-shadow: inset 0 0 0 3px #ffd879,inset 0 0 0 5px #9a552d,0 5px #743c2b,0 8px #20112a,0 18px 34px #0f09297a;
+}
+#dialog .loot-lines { gap: 10px; }
+
+/* Рельефные секции нижнего меню. */
+#tabs, #cave-return {
+  background: linear-gradient(#49271e,#25121c);
+  border-top: 3px solid #28131e;
+  box-shadow: 0 -2px #f0ad55, 0 -6px 14px #15092248;
+}
+#tabs { gap: 2px; padding: 0 2px max(3px,var(--safe-bottom)); }
+#tabs .tab {
+  padding: 5px 0 7px;
+  background: linear-gradient(#915332,#65351f 57%,#52261d 59%,#69331f);
+  border-radius: 5px 5px 8px 8px;
+  box-shadow: inset 0 2px #e6a054, inset 0 0 0 1px #c7814466, inset 0 -4px #391c18;
+  color: #fff2d6;
+  text-shadow: 0 2px #23111a;
+  transition: translate .16s, filter .2s;
+}
+#tabs .tab[aria-current] {
+  background: radial-gradient(ellipse at 50% 40%,#ffe783,#da7627 65%,#983d1a);
+  box-shadow: inset 0 0 0 2px #ffda7c, inset 0 -5px #913b1a,0 -3px #ffe6a1,0 -5px #301b26;
+  color: white;
+  border-radius: 7px;
+}
+#tabs .tab-icon { background: transparent; border: 0; box-shadow: none; }
+#tabs .tab[aria-current] img { scale: 1.18; filter: drop-shadow(0 2px 1px #311622); }
+#tabs .tab:is(:active,.is-pressed) { translate: 0 2px; filter: brightness(1.28); }
+
+#app :is(.profile-level,.feature-link,.market-timer), #dialog .chest-wallet {
+  border-radius: 10px;
+  border: 2px solid #251529;
+  background: linear-gradient(#484172,#221d43);
+  color: #ffecab;
+  box-shadow: inset 0 0 0 1.5px #ffd471,0 3px #201329;
+}
+#dialog .sheet-close {
+  background: linear-gradient(#ff9271,#eb3540);
+  border: 2px solid #331731;
+  box-shadow: inset 0 0 0 2px #ffae83,0 3px #7f1e2d,0 5px #281325;
+  color: white;
+  text-shadow: 0 2px #751524;
+}
+#app .inventory-group {
+  border: 2px solid #112043;
+  background: linear-gradient(165deg,#176992,#153660);
+  box-shadow: inset 0 2px #68cce9,0 3px #0e2043;
+}
+#app .inventory-group > header h2 { color: #fff; text-shadow: 0 2px #0c1531; }
+#app .inventory-group > header small { background: #091c38; color: #b7f4ff; }
+#app .inventory-group .inventory-grid { row-gap: 11px; }
+#app .mission-panel .mission-collect { margin-top: 3px; }
+#app .mission-panel .milestone-art { filter: drop-shadow(0 1px 1px #35101955); }
+#app .mission-panel .is-ready .milestone-art { filter: drop-shadow(0 0 6px #ffc84d); }
+#cave-return { padding-bottom: max(10px,var(--safe-bottom)); }
+@media (prefers-reduced-motion: no-preference) {
+  #app :is(.back,.shop-collection,.text-button,.companion-action,.shop-filters button,#cave-return button) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(113deg,transparent 42%,#fff9 47%,transparent 49% 51%,#fff6 52%,transparent 54%) 110% 0 / 280% 100% no-repeat;
+      animation: plaque-gloss 6s -2s infinite;
+    }
+  }
+  :is(#app,#dialog) :is(.level-chest,.inventory-cell,.wallet-card,.shop-card,.shop-feature,
+    .contract-launch,.legendary-promo,.profile-chat,.profile-album,.course-card,.course-tile,
+    .memory-card,.contract-material,.profile-level,.bubble,.sheet-close,.mission-stash button):enabled {
+    transition: scale .2s cubic-bezier(.14,1.8,.37,1), translate .16s ease, filter .16s;
+    &:is(:active,.is-pressed) { translate: 0 2px; scale: .96; transform: none; filter: brightness(1.13); transition-duration: .04s; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#app,#dialog) button:enabled:active:not(.room-pet,.chest-prop,.bowl,.foam-bubble,[data-furnishing]) { transition: none; scale: 1; translate: none; transform: none; }
+}

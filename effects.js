@@ -41,10 +41,23 @@ export function sparkle(source, color = "#ffb52e", radius = 70, delay = 0, touch
   }
 }
 
+let pressed;
+function release(event) {
+  if (event.type !== "blur" && !event.isPrimary) return;
+  pressed?.classList.remove("is-pressed");
+  pressed = null;
+}
+window.addEventListener("pointerup", release, true);
+window.addEventListener("pointercancel", release, true);
+window.addEventListener("blur", release);
+
 document.addEventListener("pointerdown", event => {
   if (!event.isPrimary || event.button !== 0 || quiet.matches) return;
   const button = event.target.closest("button:enabled:not(.room-pet,.chest-prop,[data-furnishing],.dig-cell)");
   if (!button) return;
+  release(event);
+  pressed = button;
+  button.classList.add("is-pressed");
   sparkle(button, "#ffda77", 33, 0, event);
 }, true);
 
