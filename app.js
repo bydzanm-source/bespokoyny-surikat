@@ -1915,7 +1915,7 @@ function render() {
   const previousTab = tabs.querySelector("[aria-current]")?.dataset.go;
   tabs.hidden = !areas.some(([id]) => id === route);
   caveReturn.hidden = !tabs.hidden || route === "welcome" || route === "tutorial";
-  tabs.innerHTML = areas.map(([id, label]) => `<button class="tab" type="button" data-go="${id}" ${route === id ? 'aria-current="page"' : ""}><span class="tab-icon">${uiIcon(id)}</span>${label}</button>`).join("");
+  tabs.innerHTML = areas.map(([id, label]) => `<button class="tab" type="button" aria-label="${label}" data-go="${id}" ${route === id ? 'aria-current="page"' : ""}><span class="tab-icon">${uiIcon(id)}</span>${route === id ? label : ""}</button>`).join("");
   if (!tabs.hidden && previousTab && previousTab !== route && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const current = tabs.querySelector("[aria-current]");
     const from = tabs.querySelector(`[data-go="${previousTab}"]`).offsetLeft - current.offsetLeft;
