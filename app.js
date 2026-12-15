@@ -388,10 +388,16 @@ const furnishingReactions = {
   equipment: "Лопата готова к новой вылазке!"
 };
 
+const statPaths = {
+  vitality: "M14 2 4 14h6l-1 8 11-13h-7z",
+  happiness: "M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z",
+  craft: "M2 9l5-6h10l5 6-10 12zM2 9h20M8 9l4 12 4-12-4-6z",
+  faith: "M10 3Q11 12 19 13 11 14 10 22 9 14 1 13 9 12 10 3ZM19 1v6m-3-3h6"
+};
 function statControl(id, percent) {
-  const [icon, title, tint, value] = details[id];
+  const [, title, tint, value] = details[id];
   return `<button type="button" class="stat" data-stat="${id}" style="--tint:${tint};--track:${tint}30">
-    <span class="stat-label"><span class="glyph" aria-hidden="true">${icon}</span>${title}<strong>${value()}</strong></span>
+    <span class="stat-label"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${statPaths[id]}"/></svg>${title}<strong>${value()}</strong></span>
     ${percent == null ? "" : `<span class="meter" aria-hidden="true"><span style="width:${percent}%"></span></span>`}
   </button>`;
 }
@@ -953,7 +959,7 @@ function wardrobe() {
       <header><h2>${category.title}</h2><small>${items.length}</small></header>
       ${slot === "equipment" && upgrade ? `<button type="button" class="equipment-upgrade" data-purchase="equipment" data-purchase-id="${upgrade.item.id}">
         <span><b>Улучшить снаряжение</b><small>${upgrade.item.label} · ${itemBonus(upgrade.item)}</small></span><strong>${upgrade.price} ★</strong></button>` : ""}
-      <div class="inventory-grid">${items.map((item) => `<button class="inventory-cell grade-${item.tier ?? 0}" type="button"
+      <div class="inventory-grid">${items.map((item) => `<button class="inventory-cell grade-${item.tier ?? 0}${profile[slot] === item.id ? " equipped" : ""}" type="button"
         data-inventory-item="${item.id}" data-item-slot="${slot}">
         <span class="inventory-art">${itemArt(slot, item)}${item.tier ? `<small class="inventory-qty">×${quantityOf(profile, item.id)}</small>` : ""}</span>
         <strong>${item.label}</strong><small>${profile[slot] === item.id ? "Установлено" : itemGrade(item)}</small>

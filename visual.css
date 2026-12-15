@@ -1,24 +1,45 @@
-:root {
-  --paper: #fff5e7;
-  --panel: #f4e5d4;
-  --ink: #302235;
-  --muted: #715950;
-  --purple: #694672;
-  --night: #24182e;
-  --gold: #ffdd99;
-  --parchment: linear-gradient(150deg, #fffdf5, #f4e6d6 75%, #ebd7c1);
-  --brass: radial-gradient(ellipse at 15% 0%, #fff8d9 0, transparent 45%),
-    linear-gradient(#ffeeb4, #ffd784 48%, #eeb255);
-  --violet: linear-gradient(160deg, #8b658f, #54365e 70%, #432e52);
-  --rim: #dfc6aa;
-  --press-base: #a7652d;
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 400 1000;
+  font-display: swap;
+  src: url(./assets/nunito-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
-body { background: radial-gradient(ellipse at 50% 18%, #4f343c, #201620 76%); }
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 400 1000;
+  font-display: swap;
+  src: url(./assets/nunito-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --serif: Nunito, system-ui, sans-serif;
+  --paper: #fffcff;
+  --panel: #e8e4fa;
+  --ink: #271f4d;
+  --muted: #60577c;
+  --purple: #6042a7;
+  --night: #15143a;
+  --gold: #ffe18f;
+  --parchment: linear-gradient(155deg, #fff 10%, #fcf8ff 68%, #f0ebff);
+  --brass: radial-gradient(ellipse at 30% 0, #fffde0a8, transparent 56%),
+    linear-gradient(#ffe698, #ffcb55 49%, #ffb638 50%, #ffcf5a);
+  --violet: linear-gradient(115deg, #271d58 5%, #482873db 45%, #27264f40),
+    url("./assets/shop_aurora.jpg") center 44% / cover;
+  --rim: #d3cbef;
+  --press-base: #ac5420;
+}
+
+body { font-family: var(--serif); font-weight: 600; background: radial-gradient(ellipse at top, #3c3068, #100f26 80%); }
 #app {
-  background: radial-gradient(ellipse at 0% 0%, #fff7df, transparent 64%),
-    radial-gradient(ellipse at 94% 46%, #e6d1e5, transparent 69%), #f3e6d6;
-  box-shadow: 0 0 42px #100911b8;
+  background: radial-gradient(ellipse at 98% 0, #bcf6f7a8, transparent 47%),
+    radial-gradient(ellipse at 0 40%, #ffe1ec99, transparent 62%),
+    linear-gradient(#eeeaff, #d9dbfc);
+  box-shadow: 0 0 70px #08041d99;
 }
 .starfield i { opacity: .35; }
 #app:has(.home) { background: #32231e; }
@@ -268,3 +289,199 @@ body { background: radial-gradient(ellipse at 50% 18%, #4f343c, #201620 76%); }
   .home .dig-door { right: 9px; }
   .wishes-button .red-bell { right: 10px; }
 }
+
+/* Сияние над пещерой */
+:is(h1, h2, h3), .page h1, .intro-copy h1, .welcome-title h1,
+.course-tile strong, .profile-name, .contract-launch strong, .legendary-copy > strong,
+.shop-feature strong, .chest-card-spot h2, .dig-cover-copy strong { font-weight: 1000; letter-spacing: -.025em; }
+:is(.profile-name span, .reward-total small, .chest-wallet, .course-piece-row i) { font-family: var(--serif); }
+.page:not(.level-page,.dig-page,.story-page) h1 { color: #382267; text-shadow: 0 2px #fff; }
+.page :is(h2,h3) { font-weight: 900; }
+.intro-copy h1, .intro-count { color: #ffdf97; }
+.intro-progress [aria-current] span { background: #89ffeb; box-shadow: 0 0 10px #72ebe9; }
+#tabs, #cave-return {
+  background: radial-gradient(ellipse at 50% 0, #533c88, transparent 74%), linear-gradient(#272052, #151434);
+  border-top: 1px solid #c8b3ff;
+  box-shadow: 0 -3px 16px #21163d42;
+}
+.tab { color: #dddafa; font-weight: 800; line-height: 1.15; align-content: start; }
+.tab[aria-current] { color: #ffe08a; }
+.tab[aria-current] .tab-icon {
+  background: linear-gradient(155deg, #ac76e8, #6345c5 53%, #4440aa);
+  box-shadow: 0 0 15px #8f6df68a, inset 0 1px 0 #fff4ad, inset 0 -2px 0 #452176;
+  border: 1px solid #facc7d;
+}
+.tab[aria-current] img { scale: 1.07; translate: 0 -3px; }
+#cave-return button { border: 1px solid #d5cdff4d; background: #9990ff23; font-weight: 900; }
+#cave-return img { width: 30px; height: 30px; }
+
+.home {
+  background: radial-gradient(ellipse at 50% 87%, #533073, transparent 50%), #181532;
+}
+.home .room::after {
+  background: linear-gradient(#18133180, transparent 22% 78%, #1c1738);
+}
+.home .room::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  inset: 18% 0 8%;
+  background: radial-gradient(circle at 17% 72%, #ffeda0 1px, #ffac375c 2px, transparent 6px),
+    radial-gradient(circle at 82% 40%, #fff8cc 1px, #ffd37377 2px, transparent 5px),
+    radial-gradient(circle at 44% 17%, #fff8cf 1px, #ffc35166 2px, transparent 4px);
+  background-size: 198px 219px, 261px 246px, 156px 194px;
+}
+.room-balances .bubble {
+  background: linear-gradient(#463061f5, #221b43fa);
+  color: #ffe599;
+  border: 1px solid #ffdc80;
+  box-shadow: inset 0 2px #ffffff30, 0 3px #24152db3, 0 6px 12px #16082455;
+  font-weight: 950;
+}
+.room-balances .crystal-bubble { color: #f7d9ff; border-color: #e2a1ff; }
+.room-balances .level-meter { background: linear-gradient(145deg, #51348a, #212048); }
+.level-meter .level-line { color: white; }
+.level-meter .level-line small { color: #ffe599; font-size: 10px; }
+.level-meter .level-track { background: #110d33; }
+.level-track > span { background: linear-gradient(90deg, #faac36, #ffe594); }
+.home .walk-ring { border-color: #ffe2a1; box-shadow: 0 3px #44234299; }
+.free-badge, .home .dig-door { font-weight: 950; }
+.home .stats {
+  color: #fffaff;
+  border-color: #af9be8;
+  background: radial-gradient(ellipse at 0 0, #64459299, transparent 70%), linear-gradient(135deg,#352963,#23214d);
+  box-shadow: inset 0 2px 1px #ffffff24, 0 3px #100f2a, 0 5px 15px #0f092c66;
+  padding: 3px 10px;
+}
+.stat-row + .stat-row { border-color: #cabbff38; }
+.stat-row { gap: 14px; }
+.stat { padding-inline: 0; }
+.stat-label { font-size: clamp(10px, 2.85vw, 13px); font-weight: 800; line-height: 1.1; }
+.stat-label strong { color: var(--stat); font-size: clamp(11px,3.3vw,14px); font-weight: 1000; }
+.stat-label .glyph {
+  flex: 0 0 17px; width: 17px; height: 17px; fill: var(--stat);
+  stroke: var(--stat); stroke-linejoin: round; stroke-width: 1.5;
+  filter: drop-shadow(0 1px 2px #171135);
+}
+[data-stat="vitality"] { --stat: #73ebff; }
+[data-stat="happiness"] { --stat: #ff98c1; }
+[data-stat="craft"] { --stat: #77f8ca; }
+[data-stat="craft"] .glyph { stroke: #b7ffe7; fill: #18af92; }
+[data-stat="faith"] { --stat: #ffdf84; }
+.stats .meter { height: 8px; background: #120e33; box-shadow: 0 1px #ffffff38; }
+.stats .meter > span { background: linear-gradient(90deg,#467fff, #44edff); box-shadow: inset 0 2px #ffffff59; }
+.stats [data-stat="happiness"] .meter > span { background: linear-gradient(90deg,#e93994,#ff99a7); }
+.wishes-button {
+  font-weight: 1000;
+  font-size: clamp(21px,6.1vw,28px);
+  width: min(81%, 370px);
+  letter-spacing: .02em;
+  text-shadow: 0 1px #ffefac;
+  border: 2px solid #fff2aa;
+  box-shadow: inset 0 2px 0 #ffffff8c, 0 5px #be581e, 0 7px #652541, 0 0 22px #ffa33055;
+}
+.wishes-button .red-bell { top: 14px; transform-origin: 50% 0; }
+.primary, .adventure-gold, .chest-action { font-weight: 950; }
+
+/* Коллекции, приключения и магазин */
+.profile-hero, .shop-feature, .contract-launch, .course-tile, .crystal-placeholder {
+  border: 1px solid #fff0b9;
+  box-shadow: inset 0 1px 2px #ffffff42, 0 3px #453076, 0 7px 14px #2b125433;
+  text-shadow: 0 1px 3px #201442;
+}
+.profile-level { background: #281958d6; border-color: #ffe192; color: #ffeaad; }
+.profile-portrait { box-shadow: 0 0 0 2px #fff3a7, 0 0 14px #ffd8799e; }
+.course-tile:nth-child(even) { background-position: center, center 78%; }
+.course-tile img { box-shadow: 0 0 0 2px #ffe4a6; }
+.course-tile small, .profile-pet small, .contract-launch small { color: #f9f0ff; }
+.course-tile .course-count { color: #ffde8a; }
+.legendary-copy > strong { max-width: 100%; font-size: clamp(20px,5.5vw,28px); line-height: 1.03; }
+.promo-coach { background: linear-gradient(110deg, #15275a 20%, #2c437c75), url("./assets/shop_aurora.jpg") center 66% / cover; }
+.legendary-promo { text-shadow: 0 1px 3px #17082477; }
+.legendary-price { text-shadow: none; }
+.inventory .inventory-group, .shop-filters, .lesson-steps, .course-meter {
+  background: #ffffff65; border-color: #fff;
+}
+.inventory-cell, .shop-card, .mission-task, .profile-chat, .profile-album, .profile-progress,
+.profile-collection, .memory-card, .course-card, .lesson-body section, .wallet-card, .mission-panel-body {
+  box-shadow: inset 0 1px white, 0 2px #bcb2e0, 0 5px 10px #38257514;
+}
+.inventory .inventory-cell { border-color: var(--item-edge, #d2c8ef); }
+.inventory-cell.equipped { background: linear-gradient(#ffffff,#d6fff1); border-color: #50c2ae; box-shadow: 0 2px #3d9b93; }
+.inventory-cell.equipped small:not(.inventory-qty) { color: #176253; font-weight: 900; }
+.inventory-cell .inventory-qty { background: #433071; color: white; }
+.item-art, .inventory-art { box-shadow: inset 0 2px 6px #57399823; }
+.shop-filters [aria-pressed="true"], .lesson-steps [aria-current] {
+  background: linear-gradient(#8358da, #563bb4); color: white; box-shadow: inset 0 1px #fff7, 0 2px #342877;
+}
+.price.stars, .task-crowns { background: linear-gradient(#fff4bd,#ffdd88); color: #69390e; }
+.price.crystals { background: linear-gradient(#f5ebff,#e6c6ff); }
+.mission-panel { margin-bottom: 14px; }
+.mission-panel-body { background: linear-gradient(120deg,#fffbff,#eedbff); border-color: #c499ee; }
+.mission-panel.daily .mission-panel-body { background: linear-gradient(120deg,#f6ffff,#c9fbef); border-color: #94dad4; }
+.mission-panel-head small, .milestone-text { font-size: 10px; font-weight: 800; }
+.mission-panel.daily .adventure-meter i { background: linear-gradient(90deg, #108caa, #3ad2aa); }
+.mission-task button:not(.mission-go,:disabled), .mission-collect:not(:disabled) {
+  background: var(--brass); box-shadow: inset 0 1px white, 0 2px #bc6a32; color: #532600; font-weight: 950;
+}
+.mission-task button.mission-go { background: #ece5ff; color: #613ab7; }
+.mission-task h3 { font-weight: 950; }
+.mission-wish-art { box-shadow: 0 1px 3px #32154647; }
+.level-ready .level-chest { background: linear-gradient(#247d88,#184562); box-shadow: 0 0 16px #41ffe245, inset 0 2px #abffe877; }
+.level-row[aria-current] .level-marker { background: var(--brass); color: #522a19; box-shadow: 0 0 22px #ffc95799; }
+.trail-map, .dig-cover, .dig-chamber, .story-scene { box-shadow: 0 3px #392758, 0 6px 16px #1c154944; }
+.chat { background: linear-gradient(165deg, #e0faff, #e7deff 55%, #f5eafa); }
+.chat-header { box-shadow: 0 2px 8px #2b145b17; }
+#dialog::backdrop { background: #161034ad; backdrop-filter: blur(4px); }
+
+/* Блики двигаются внутри границ плашки и не перекрывают нажатия. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.level-meter, .room-wallet .bubble, .wallet-card, .profile-hero, .contract-launch,
+    .course-tile, .tab[aria-current] .tab-icon, .mission-collect, .level-ready .level-chest,
+    .primary, .adventure-gold, .chest-action, .stats .meter > span, .market-timer,
+    .mission-panel-body, .inventory-cell.equipped, .welcome-button) {
+    position: relative;
+  }
+  :is(.wishes-button, .home .dig-door, .level-meter, .room-wallet .bubble, .wallet-card,
+    .profile-hero, .shop-feature, .contract-launch, .course-tile, .tab[aria-current] .tab-icon,
+    .mission-collect:enabled, .level-ready .level-chest, .primary:enabled, .adventure-gold:enabled,
+    .chest-action, .legendary-promo, .stats .meter > span, .market-timer,
+    .mission-panel-body, .inventory-cell.equipped, .welcome-button)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(116deg, transparent 39%, #b4ffff24 44%, #fff8 47%, #fff1 51%, #ffe1fd50 53%, transparent 58%) 110% 0 / 300% 100% no-repeat;
+    animation: plaque-gloss 6s var(--gloss-delay, 0s) ease-in-out infinite;
+  }
+  .room-wallet, .profile-hero, .shop-feature, .course-tile, .legendary-promo { --gloss-delay: -3.2s; }
+  .room-wallet .crystal-bubble, .wallet-card.crystals, .course-tile:nth-child(even), .promo-coach { --gloss-delay: -2.7s; }
+  .level-meter, .home .dig-door, .contract-launch, .mission-panel.weekly, .market-timer { --gloss-delay: -1.7s; }
+  .wishes-button, .chest-action, .primary { --gloss-delay: .45s; }
+  .tab[aria-current] .tab-icon, .stats .meter > span { --gloss-delay: -4.6s; }
+  .wishes-button .red-bell { animation: ring-bell 6s 1.1s infinite; }
+  .home .room::before { animation: fireflies 8s ease-in-out alternate infinite; }
+  .starfield i { animation: twinkle 4s infinite alternate; }
+  .starfield i:nth-child(odd) { animation-delay: -3s; }
+  .page h1, .intro-copy h1 { animation: title-arrive .3s ease-out; }
+  .tab[aria-current] img { animation: tab-pop .43s ease-out; }
+  .intro-hero img { animation: story-pan 12s ease-in-out infinite alternate; }
+  .stats .meter > span { transform-origin: left; animation: stat-fill .65s ease-out; }
+  #dialog[open]:not(:has(.chest-reveal)) { animation: panel-open .24s cubic-bezier(.22,.86,.37,1.22); }
+  .free-badge { animation: gift-nudge 5s 2s infinite; }
+  .trail-track { animation: path-flow 4s linear infinite; }
+  :is(.shop-card,.inventory-cell,.mission-task button,.tab,.wallet-card,.wishes-button):active { scale: .97; }
+}
+@keyframes plaque-gloss { 0% { background-position: 110% 0; } 23%,100% { background-position: -10% 0; } }
+@keyframes fireflies { from { opacity: .24; translate: -5px 24px; } to { opacity: .85; translate: 6px -20px; } }
+@keyframes ring-bell { 0%,12%,100% { rotate: 0deg; } 3%,9% { rotate: 17deg; } 6% { rotate: -18deg; } }
+@keyframes twinkle { from { opacity: .14; scale: .78; } to { opacity: .75; scale: 1.12; } }
+@keyframes tab-pop { 0% { scale: .86; } 55% { scale: 1.24; } }
+@keyframes stat-fill { from { transform: scaleX(0); } }
+@keyframes story-pan { to { scale: 1.055; } }
+@keyframes panel-open { from { opacity: .35; scale: .93; } }
+@keyframes gift-nudge { 0%,18%,100% { translate: 0 0; } 9% { translate: 0 -4px; } }
+@keyframes path-flow { to { stroke-dashoffset: -28; } }
+@keyframes title-arrive { from { opacity: .35; translate: 0 7px; } }
