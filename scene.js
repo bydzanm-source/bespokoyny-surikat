@@ -1,4 +1,4 @@
-import { caveLight } from "./cave-light.js?v=1";
+import { caveLight } from "./cave-light.js?v=2";
 import { itemById, toAsset } from "./game.js?v=18";
 import { mountMeerkat, stepLength } from "./meerkat.js?v=4";
 
@@ -321,7 +321,7 @@ function placeBed(ctx, bed, id) {
   ctx.drawImage(bed, x, y, width, height);
 }
 
-export async function paintBurrow(canvas, profile) {
+export async function paintBurrow(canvas, profile, pieces) {
   const pictureFile = { postcard: "story_postcard.jpg", lantern: "memory_lantern.jpg" }[profile.picture]
     || itemById(profile.picture)?.image
     || `decor_${profile.picture}.jpg`;
@@ -359,25 +359,38 @@ export async function paintBurrow(canvas, profile) {
     pictureArt(ctx, picture);
     ctx.restore();
   }
+  // Keep the shadows painted on the floor while movable objects have their own pivots.
+  function prop(slot, art, x, y, w, h, bottom = false) {
+    if (!pieces) return fitted(ctx, art, x, y, w, h, bottom);
+    if (!art) return;
+    const image = art.cloneNode();
+    image.alt = "";
+    const anchor = bottom ? "bottom" : "center";
+    image.style.cssText = `position:absolute;pointer-events:none;left:${x / 8.5}%;top:${y / 5}%;
+      width:${w / 8.5}%;height:${h / 5}%;object-fit:contain;object-position:center ${anchor};
+      transform-origin:center ${slot === "charm" ? "top" : anchor}`;
+    canvas.parentElement.insertBefore(image, canvas.parentElement.querySelector(".cave-light"));
+    pieces[slot] = image;
+  }
   fitted(ctx, shelves, 108, 109, 125, 113);
-  fitted(ctx, shelf, 185, 152, 48, 48, true);
-  fitted(ctx, clock, 238, 121, 55, 79);
-  fitted(ctx, charm, 549, 110, 65, 125);
+  prop("shelf", shelf, 185, 152, 48, 48, true);
+  prop("clock", clock, 238, 121, 55, 79);
+  prop("charm", charm, 549, 110, 65, 125);
   if (rug) ctx.drawImage(rug, 239, 386, 421, 112);
   placeBed(ctx, bed, profile.bed);
   floorShadow(ctx, 707, 406, 197, 52, .66);
   fitted(ctx, table, 608, 269, 198, 140, true);
-  fitted(ctx, ornament, 663, 226, 80, 76, true);
+  prop("desk", ornament, 663, 226, 80, 76, true);
   if (cushion) {
     oval(ctx, "#21130d65", 516, 404, 112, 19);
-    fitted(ctx, cushion, 506, 334, 132, 82, true);
+    prop("cushion", cushion, 506, 334, 132, 82, true);
   }
   if (plant) {
     oval(ctx, "#21130d65", 269, 391, 59, 15);
-    fitted(ctx, plant, 252, 311, 86, 90, true);
+    prop("plant", plant, 252, 311, 86, 90, true);
   }
   oval(ctx, "#21130d65", 749, 411, 74, 16);
-  fitted(ctx, equipment, 737, 327, 92, 94, true);
+  prop("equipment", equipment, 737, 327, 92, 94, true);
   ctx.restore();
 }
 
@@ -388,7 +401,8 @@ export function mountBurrow(stage, profile, mood, {
   const avatar = stage.querySelector(".room-pet");
   const shadow = stage.querySelector(".pet-shadow");
   const character = mountMeerkat(avatar.querySelector(".meerkat-rig"), mood);
-  paintBurrow(world.querySelector("canvas"), profile);
+  const pieces = {};
+  paintBurrow(world.querySelector("canvas"), profile, onInteract ? pieces : null);
 
   const illuminate = caveLight(world, profile);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -414,7 +428,11 @@ export function mountBurrow(stage, profile, mood, {
   // Object bounds in panorama pixels. Stand a little to the side to keep the item in view.
   const places = [
     ["window", "Посмотреть в окно", 621, 270, 255, 310, "watch"],
-    ["shelf", "Рассмотреть телескоп", 188, 240, 224, 159, "watch"],
+    ["telescope", "Заглянуть в телескоп", 190, 226, 220, 90, "watch"],
+    ["shelf", "Рассмотреть предмет на нижней полке", 190, 316, 220, 95, profile.shelf === "musicbox" ? "listen" : "watch"],
+    ["lantern", "Зажечь гирлянду слева", 64, 259, 100, 146, "watch"],
+    ["lantern", "Зажечь гирлянду у окна", 896, 183, 91, 135, "watch"],
+    ["lantern", "Зажечь гирлянду справа", 1340, 259, 100, 146, "watch"],
     ["bed", "Отдохнуть у кровати", 175, 565, 302, 252, "nap"],
     ["rug", "Устроиться на коврике", 490, 815, 590, 150, "nest"],
     ["desk", profile.desk === "lamp" ? "Погреться у лампы" : "Рассмотреть предмет на столе", 1100, 450, 289, 211, profile.desk === "lamp" ? "warm" : "inspect"],
@@ -423,7 +441,22 @@ export function mountBurrow(stage, profile, mood, {
   ];
   if (profile.plant !== "empty") places.push(["plant", "Понюхать листочки", 447, 630, 133, 149, "sniff"]);
   if (profile.cushion !== "empty") places.push(["cushion", "Отдохнуть у подушки", 897, 675, 202, 138, "nap"]);
-  let goal, visiting, lastVisit;
+  if (profile.clock !== "empty") places.push(["clock", "Посмотреть на часы", 420, 242, 98, 158, "watch"]);
+  if (profile.charm !== "empty") places.push(["charm", "Раскачать подвес", 968, 220, 116, 250, "watch"]);
+  let goal, visiting, lastVisit, tapped, tappedAt;
+  function touch(item) {
+    tapped = item;
+    tappedAt = time;
+    const piece = pieces[item.id];
+    if (!piece || (item.id === "desk" && profile.desk === "lamp")) return;
+    const swing = item.id === "charm" ? 19 : item.id === "plant" ? 8 : 5;
+    const frames = item.id === "cushion"
+      ? ["none", "scale(1.09,.75)", "scale(.96,1.1)", "scale(1.03,.96)", "none"]
+      : [0, 1, -.73, .47, -.25, .1, 0].map(n => `rotate(${n * swing}deg)`);
+    piece.getAnimations().forEach(animation => animation.cancel());
+    piece.animate(frames.map(transform => ({ transform, easing: "ease-in-out" })),
+      item.id === "charm" ? 2050 : item.id === "cushion" ? 660 : 1030);
+  }
   const objects = [];
   if (onInteract) {
     for (const [id, label, left, top, width, height, gesture] of places) {
@@ -438,6 +471,7 @@ export function mountBurrow(stage, profile, mood, {
           onObserve(id, true);
           return;
         }
+        onObserve(id, false);
         goal = item;
         seat = false;
         stopUntil = time;
@@ -450,7 +484,7 @@ export function mountBurrow(stage, profile, mood, {
           actionBegan = actionUntil - (visiting.gesture === "nap" || visiting.gesture === "nest" ? 4.2 : 2.65);
           stopUntil = actionUntil;
         } else if (action) stopUntil = actionUntil;
-        button.animate([{ background: "#fff2ac55" }, { background: "transparent" }], 360);
+        touch(item);
       });
       world.append(button);
       objects.push(item);
@@ -538,7 +572,7 @@ export function mountBurrow(stage, profile, mood, {
             const nearby = objects.find(item => {
               const ahead = (item.x / 1500 - x) * facing;
               const minimum = item.gesture === "nap" || item.gesture === "sniff" ? .048 : .012;
-              return item !== lastVisit && ahead > minimum && ahead < .1;
+              return item.id !== "lantern" && item !== lastVisit && ahead > minimum && ahead < .1;
             });
             if (nearby) visit(nearby);
           }
@@ -566,7 +600,8 @@ export function mountBurrow(stage, profile, mood, {
     }
     const turn = turning < 0 ? 0 : Math.sin(Math.PI * Math.min(1, (time - turning) / .48));
     const elapsed = time - actionBegan;
-    illuminate(time, visiting, elapsed);
+    if (tapped && time - tappedAt >= 2.4) tapped = null;
+    illuminate(time, visiting, elapsed, tapped, time - tappedAt);
     const airborne = action === "hop" ? Math.sin(Math.PI * Math.max(0, Math.min(1, (elapsed - .12) / .42))) : 0;
     shadow.style.setProperty("--shadow-scale", 1 - airborne * .28);
     shadow.style.opacity = 1 - airborne * .31;
@@ -590,7 +625,8 @@ export function mountBurrow(stage, profile, mood, {
     if (motion.matches) {
       walkEnds = 0;
       walkPhase = null;
-      goal = visiting = null;
+      tapped = goal = visiting = null;
+      for (const piece of Object.values(pieces)) piece.getAnimations().forEach(animation => animation.cancel());
       turning = -1;
       delete avatar.dataset.furnishing;
       delete avatar.dataset.reaction;

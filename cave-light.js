@@ -113,6 +113,130 @@ function lamp(ctx, t, boost) {
   ctx.restore();
 }
 
+// Short, tap-driven vignettes share the panorama's light layer and clock.
+function respond(ctx, profile, item, t) {
+  const { id } = item;
+  const kind = profile[id];
+  const p = t / 2.4;
+  const fade = Math.min(1, t * 9, (1 - p) * 3);
+  const x = id === "shelf" ? (kind === "empty" ? 350 : 368) : id === "rug" ? 790 : item.x;
+  const y = id === "desk" ? 510 : item.y;
+  const cool = ["window","clock","rug","picture"].includes(id) || ["amethyst","orrery","nightlight","excavationlamp"].includes(kind);
+  const hue = cool ? "#89eaff" : "#ffbd55";
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = cool ? "#aefaff" : "#ffebaa";
+  ctx.lineWidth = 3;
+  glow(ctx, 0, 0, 157, hue, .42 * fade);
+  if (id === "rug") {
+    // Trace the pattern in perspective, then send a ripple to the edge of the weave.
+    ctx.scale(1, .26);
+    for (let i = 0; i < 2; i++) {
+      const r = Math.max(0, Math.min(1, t - i * .55));
+      ctx.globalAlpha = .85 * sin(PI * r);
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 355 * Math.sqrt(r), 0, 2 * PI);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = fade;
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const a = i * PI / 12;
+      const r = (i % 2 ? 155 : 280) * Math.min(1, t * 2);
+      ctx.lineTo(r * cos(a), r * sin(a));
+    }
+    ctx.stroke();
+    for (let i = 0; i < 12; i++) sparkle(ctx, 280 * cos(i * PI / 6), 280 * sin(i * PI / 6), 17, fade);
+  } else if (id === "clock" || id === "charm") {
+    for (let i = 0; i < 12; i++) {
+      const a = PI * i / 6;
+      const r = 65 + 40 * p;
+      const intensity = .5 + .5 * cos(a - t * 4);
+      sparkle(ctx, r * sin(a), -r * cos(a), 5 + 12 * intensity, fade * (.3 + .7 * intensity));
+    }
+    if (id === "clock") {
+      ctx.globalAlpha = fade;
+      ctx.beginPath();
+      ctx.arc(0, 0, 54, -PI / 2, -PI / 2 + 2 * PI * Math.min(1, t));
+      ctx.stroke();
+    }
+  } else if (id === "bed" || id === "cushion") {
+    ctx.translate(0, -60 - p * 105);
+    glow(ctx, 0, 0, 98, "#ffd460", .6 * fade);
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = "#fff2af";
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, .35, 4.65);
+    ctx.bezierCurveTo(-15, -3, 10, 19, 32, 12);
+    ctx.fill();
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4 + t * .45;
+      sparkle(ctx, 90 * cos(a), 55 * sin(a), 9 + 5 * sin(i + t * 4), fade);
+    }
+  } else if (id === "plant" || kind === "jade") {
+    for (let i = 0; i < 15; i++) {
+      const u = Math.max(0, (p - i * .017) * 1.3);
+      ctx.save();
+      ctx.translate((i % 2 ? 1 : -1) * (27 + i * 9) * Math.sqrt(u) + 10 * sin(i + t * 4), -38 - 350 * u + 440 * u * u);
+      ctx.rotate(i + 5 * u);
+      ctx.globalAlpha = Math.max(0, sin(PI * u));
+      ctx.fillStyle = kind === "orchid" || kind === "bonsai" ? (i % 2 ? "#ffb3da" : "#fff3f9") : (i % 2 ? "#dbff8b" : "#7bec93");
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5, 11, 0, 0, 2 * PI);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === "teacup") {
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      for (let j = 0; j < 65; j++) ctx.lineTo((i - 1) * 23 + 9 * sin(j * .14 - t * 4 + i), 31 - j * 2);
+      ctx.globalAlpha = fade * (.47 + .22 * sin(t * 4 + i));
+      ctx.strokeStyle = "#fff6da";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+  } else if (kind === "musicbox") {
+    ctx.font = "bold 38px serif";
+    ctx.fillStyle = "#fff1ab";
+    for (let i = 0; i < 5; i++) {
+      const u = Math.max(0, p - i * .125);
+      ctx.globalAlpha = fade * Math.min(1, u * 10);
+      ctx.fillText(i % 2 ? "♪" : "♫", 62 * sin(7 * u) - 13, -235 * u);
+    }
+  } else if (id === "window" || id === "shelf" || id === "telescope" || id === "picture" || ["telescope","orrery","amethyst"].includes(kind)) {
+    const stars = [[-104,-20],[-70,-66],[-23,-51],[8,-13],[57,-31],[86,18],[29,40],[8,-13]];
+    const count = Math.min(7, t * 6);
+    ctx.globalAlpha = fade * .88;
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const [a,b] = stars[i], [c,d] = stars[i+1];
+      const v = Math.min(1, count - i);
+      ctx.lineTo(a,b);
+      ctx.lineTo(a + (c-a)*v,b + (d-b)*v);
+    }
+    ctx.stroke();
+    for (let i = 0; i <= count; i++) {
+      const [a,b] = stars[i];
+      glow(ctx,a,b,28,hue,fade);
+      sparkle(ctx,a,b,11 + 5 * sin(i + t * 5),fade);
+    }
+  } else {
+    const tools = id === "equipment";
+    for (let i = 0; i < 21; i++) {
+      const u = Math.max(0, (p - i * .015) * 1.4);
+      const a = sin(i * 4) * (tools ? 145 * u : 22 + 48 * u);
+      const b = tools ? 40 - (380 + i * 9) * u + 510 * u * u : -215 * u + 12 * cos(i + t * 4);
+      const alpha = Math.max(0, sin(PI * u));
+      glow(ctx, a, b, 21, hue, alpha * .7);
+      sparkle(ctx, a, b, 4 + i % 8, alpha);
+    }
+  }
+  ctx.restore();
+}
+
 export function caveLight(world, profile) {
   const layer = document.createElement("canvas");
   layer.className = "cave-light";
@@ -125,7 +249,7 @@ export function caveLight(world, profile) {
   const winter = ["sunrise", "aurora"].includes(profile.window);
   const ray = winter ? rayTexture() : null;
   let previous = -1;
-  return (time, target, elapsed) => {
+  return (time, target, elapsed, tapped, age) => {
     if (time - previous < 1 / 30 && time !== 0) return;
     previous = time;
     ctx.clearRect(0, 0, 1500, 1000);
@@ -134,18 +258,23 @@ export function caveLight(world, profile) {
       sky(ctx, ray, time, profile.window === "sunrise", target?.id === "window" ? elapsed - .35 : -1);
       glow(ctx, 749, 482, 235, "#5adfff", .065 + .035 * sin(time * .81));
     }
+    const wave = x => tapped?.id === "lantern"
+      ? Math.max(0, 1 - Math.abs(age * 820 - Math.abs(tapped.x - x) - 120) / 210) : 0;
     lights.forEach(([x, y, size], i) => {
       const phase = .5 + .5 * sin(time * 2.2 - i * .86 + .58 * sin(time * 1.13 + i));
       glow(ctx, x, y, size * (3 + phase * 2), "#ffad32", .14 + phase * .63);
-      sparkle(ctx, x, y, size * (.5 + phase), .14 + phase ** 3 * .86);
+      const flash = wave(x);
+      if (flash) glow(ctx, x, y, 92, "#ffda57", flash);
+      sparkle(ctx, x, y, size * (.5 + phase + flash), Math.min(1, .14 + phase ** 3 * .86 + flash));
     });
     for (const [x, y] of [[114,339],[949,266],[1391,339]]) {
       const flicker = .05 * sin(time * 7 + x) + .06 * sin(time * 3.1 + y);
-      glow(ctx, x, y, 142, "#ff9b32", .23 + flicker);
+      glow(ctx, x, y, 142, "#ff9b32", .23 + flicker + wave(x) * .58);
       glow(ctx, x, y, 42, "#fffbb3", .44 + flicker * 2);
     }
     if (profile.desk === "lamp") lamp(ctx, time, target?.id === "desk" ? pulse : 0);
-    if (target && pulse) {
+    if (tapped) respond(ctx, profile, tapped, age);
+    if (target && pulse && target !== tapped) {
       const { x, y } = target;
       glow(ctx, x, y, 105, "#ffe497", pulse * .32);
       for (let i = 0; i < 5; i++) {

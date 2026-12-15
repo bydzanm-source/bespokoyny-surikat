@@ -8,7 +8,7 @@ import {
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
 } from "./game.js?v=18";
-import { mountBurrow, paintItemPreview } from "./scene.js?v=22";
+import { mountBurrow, paintItemPreview } from "./scene.js?v=23";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=4";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
@@ -375,6 +375,8 @@ function companionMarkup({ line, label, action }) {
 }
 
 const furnishingReactions = {
+  telescope: "Вижу звезду! Давай придумаем ей имя?",
+  lantern: "Смотри, как светятся звёздочки на гирлянде!",
   outfit: "Вот это да! Посмотри, как мне идёт.",
   bed: "Я уже присмотрел себе место на новой кровати.",
   rug: "Какой мягкий коврик. Можно я тут посижу?",
