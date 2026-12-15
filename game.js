@@ -214,7 +214,7 @@ function defaults() {
     window: "sunrise", desk: "lamp", shelf: "empty", charm: "empty", cushion: "empty", plant: "empty", clock: "empty", equipment: "basictools",
     petName: "Сурикат", userName: null, messages: [], postcard: false,
     storyDates: [], lastVisitDay: null, greetedDay: null, craftedStars: 0, exerciseDays: {}, lessonProgress: {},
-    fireflyDays: {}, memoryKeys: [],
+    fireflyDays: {}, memoryKeys: [], discoveries: {},
     activityDays: {}, missionClaims: {}, levelClaims: {}, chestCounts: {}, courseFragments: {}, unlockedCourses: {}, expedition: null
   };
 }
@@ -229,6 +229,10 @@ export function loadProfile() {
     for (const key of ["activityDays", "missionClaims", "levelClaims", "chestCounts", "courseFragments"]) {
       if (!profile[key] || typeof profile[key] !== "object" || Array.isArray(profile[key])) profile[key] = {};
     }
+    profile.discoveries = Object.fromEntries(["window", "telescope", "rug"].flatMap(id => {
+      const count = stored.discoveries?.[id];
+      return [1, 2, 3].includes(count) ? [[id, count]] : [];
+    }));
     const owned = Array.isArray(profile.owned) ? profile.owned : [];
     profile.owned = [...new Set(owned.filter((id) => itemById(id)?.currency))];
     const counts = stored.inventory ?? { ...initial.inventory, ...Object.fromEntries(profile.owned.map((id) => [id, 1])) };

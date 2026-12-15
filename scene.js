@@ -1,6 +1,6 @@
-import { caveLight } from "./cave-light.js?v=5";
-import { itemById, toAsset } from "./game.js?v=18";
-import { mountMeerkat, stepLength } from "./meerkat.js?v=6";
+import { caveLight, drawDiscovery } from "./cave-light.js?v=6";
+import { itemById, toAsset } from "./game.js?v=19";
+import { mountMeerkat, stepLength } from "./meerkat.js?v=7";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -394,8 +394,27 @@ export async function paintBurrow(canvas, profile, pieces) {
   ctx.restore();
 }
 
+export async function paintDiscoveries(container, profile) {
+  const room = document.createElement("canvas");
+  room.width = 1500;
+  room.height = 1000;
+  await paintBurrow(room, profile);
+  const frames = { window: [500, 273, 496], telescope: [135, 95, 445], rug: [390, 550, 780] };
+  for (const canvas of container.querySelectorAll("[data-postcard]")) {
+    const id = canvas.dataset.postcard;
+    const [x, y, width] = frames[id];
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.scale(canvas.width / width, canvas.width / width);
+    ctx.translate(-x, -y);
+    ctx.drawImage(room, 0, 0);
+    drawDiscovery(ctx, profile, id, profile.discoveries[id] || 2);
+    ctx.restore();
+  }
+}
+
 export function mountBurrow(stage, profile, mood, {
-  celebrate = false, focusSlot = "", settle = false, greet = false, onInteract, onObserve
+  celebrate = false, focusSlot = "", settle = false, greet = false, replay, onDiscover, onInteract, onObserve
 } = {}) {
   const world = stage.querySelector(".room-world");
   const avatar = stage.querySelector(".room-pet");
@@ -406,7 +425,7 @@ export function mountBurrow(stage, profile, mood, {
 
   const illuminate = caveLight(world, profile);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const focusPositions = { bed: .2, rug: .54, window: .46, desk: .76, picture: .76, shelf: .20, charm: .64, cushion: .67, plant: .42, clock: .32, equipment: .87 };
+  const focusPositions = { bed: .2, telescope: .34, rug: replay ? .47 : .54, window: replay ? .405 : .46, desk: .76, picture: .76, shelf: .20, charm: .64, cushion: .67, plant: .42, clock: .32, equipment: .87 };
   const measure = () => Math.max(1, stage.clientHeight * 1.5 / Math.max(1, stage.clientWidth));
   let ratio = measure();
   const cameraFor = x => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
@@ -415,7 +434,7 @@ export function mountBurrow(stage, profile, mood, {
   const start = performance.now();
   let last = start, frame, time = 0;
   let x = Math.max(margin(), Math.min(1 - margin(), focusPositions[focusSlot] ?? (profile.plant === "empty" ? .335 : .42)));
-  let facing = x >= .76 ? -1 : 1;
+  let facing = replay === "telescope" || x >= .76 ? -1 : 1;
   let camera = cameraFor(x);
   let stopUntil = settle ? 5 : greet ? 3.8 : focusSlot ? 2 : 1.45;
   let stride = .054;
@@ -452,6 +471,7 @@ export function mountBurrow(stage, profile, mood, {
     item.count = repeat ? item.count + 1 : 1;
     lastTap = item.count === 3 ? null : item;
     lastTapAt = now;
+    item.approaching = item.discovery && visiting !== item;
     taps.set(item, time);
     const piece = pieces[item.id];
     if (!piece || (item.id === "desk" && ["lamp", "telescope"].includes(profile.desk))) return;
@@ -483,7 +503,8 @@ export function mountBurrow(stage, profile, mood, {
       button.dataset.furnishing = id;
       button.setAttribute("aria-label", label);
       button.style.cssText = `left:${left / 15}%;top:${top / 10}%;width:${width / 15}%;height:${height / 10}%`;
-      const item = { id, gesture, x: left + width / 2, y: top + height / 2, button };
+      const discovery = ["window", "telescope", "rug"].includes(id);
+      const item = { id, gesture, discovery, x: left + width / 2, y: top + height / 2, button };
       // Hold the original target even if the camera pans before release.
       let pressed = false;
       button.addEventListener("pointerdown", event => {
@@ -498,13 +519,16 @@ export function mountBurrow(stage, profile, mood, {
           button.style.background = "radial-gradient(#ffeb9777, transparent 70%)";
           clearTimeout(item.highlight);
           item.highlight = setTimeout(() => button.style.background = "", 650);
-          onObserve(id, true);
+          if (discovery) onDiscover(id, 3, true);
+          else onObserve(id, true);
           return;
         }
         if (!pressed) touch(item);
         pressed = false;
         onObserve(id, false);
-        if (item.count > 1 && (goal === item || visiting === item)) return;
+        if (item.count > 1 && goal === item) return;
+        if (visiting === item && discovery) { visit(item, true); return; }
+        if (item.count > 1 && visiting === item) return;
         goal = item;
         seat = false;
         stopUntil = time;
@@ -513,8 +537,9 @@ export function mountBurrow(stage, profile, mood, {
           const nextContact = Math.ceil(2 * distance / stride) * stride / 2;
           walkEnds = Math.min(walkEnds, nextContact);
         } else if (visiting) {
+          const previousEnd = actionUntil;
           actionUntil = time + .35;
-          actionBegan = actionUntil - (visiting.gesture === "nap" || visiting.gesture === "nest" ? 4.2 : 2.65);
+          actionBegan += actionUntil - previousEnd;
           stopUntil = actionUntil;
         } else if (action) stopUntil = actionUntil;
       });
@@ -523,19 +548,36 @@ export function mountBurrow(stage, profile, mood, {
     }
   }
 
-  function visit(item) {
+  if (replay) {
+    const item = objects.find(item => item.id === replay);
+    if (motion.matches) onDiscover(replay, 3, true);
+    else {
+      goal = item;
+      item.count = profile.discoveries[replay] || 1;
+      stopUntil = .22;
+    }
+  }
+
+  function visit(item, requested = goal === item) {
     goal = null;
     visiting = lastVisit = item;
-    onObserve(item.id, false);
     seat = item.gesture === "nap" || item.gesture === "nest";
     avatar.dataset.furnishing = item.id;
-    react(item.gesture, seat ? 4.2 : 2.65);
+    const scene = requested && item.discovery;
+    if (scene) {
+      item.approaching = false;
+      item.contact = x * 1500 + facing * 48;
+      avatar.dataset.discovery = item.id;
+      taps.set(item, time);
+      onDiscover(item.id, item.count, false);
+    }
+    react(scene ? item.id : item.gesture, seat ? 4.2 : scene ? 3.65 : 2.65);
     stopUntil = actionUntil + .3;
   }
 
   function approach() {
     const delta = goal.x / 1500 - x;
-    const gap = goal.id === "rug" ? .02 : .083;
+    const gap = goal.id === "rug" ? .02 : goal.id === "telescope" ? .14 : .083;
     const steps = Math.round((Math.abs(delta) - gap) / stride);
     const side = Math.sign(delta) || (x < .5 ? -1 : 1);
     // When the pet obscures an item, step away first and turn to look back at it.
@@ -594,7 +636,7 @@ export function mountBurrow(stage, profile, mood, {
       walkPhase = null;
       if (walkEnds && sitProgress === 0) {
         const ease = Math.min(1, .24 + 3.2 * Math.min(distance, walkEnds - distance) / stride);
-        distance = Math.min(walkEnds, distance + dt * stride / cycle * ease);
+        distance = Math.min(walkEnds, distance + dt * stride / cycle * ease * (goal ? 1.24 : 1));
         x = walkStart + Math.sign(destination - walkStart) * distance;
         if (distance < walkEnds) walkPhase = distance / stride;
         else {
@@ -627,13 +669,14 @@ export function mountBurrow(stage, profile, mood, {
     if (action && time >= actionUntil) {
       action = "";
       visiting = null;
+      delete avatar.dataset.discovery;
       delete avatar.dataset.furnishing;
       delete avatar.dataset.reaction;
     }
     const turn = turning < 0 ? 0 : Math.sin(Math.PI * Math.min(1, (time - turning) / .48));
     const elapsed = time - actionBegan;
     for (const [item, began] of taps) {
-      if (time - began >= (item.count === 3 ? 3.6 : 2.4)) taps.delete(item);
+      if (time - began >= (item.id === "rug" ? 4.2 : item.count === 3 ? 3.6 : 2.4)) taps.delete(item);
     }
     illuminate(time, visiting, elapsed, taps);
     const jumpTime = action === "crystal" ? elapsed - 2.02 : action === "hop" ? elapsed : 0;
@@ -665,6 +708,7 @@ export function mountBurrow(stage, profile, mood, {
       goal = visiting = null;
       for (const piece of Object.values(pieces)) piece.getAnimations().forEach(animation => animation.cancel());
       turning = -1;
+      delete avatar.dataset.discovery;
       delete avatar.dataset.furnishing;
       delete avatar.dataset.reaction;
       action = "";
@@ -682,6 +726,7 @@ export function mountBurrow(stage, profile, mood, {
   avatar.addEventListener("celebrate", () => react("hop", 1.05));
   avatar.addEventListener("click", () => {
     lastTap = goal = visiting = null;
+    delete avatar.dataset.discovery;
     delete avatar.dataset.furnishing;
     const visit = interaction++;
     onInteract?.(visit);

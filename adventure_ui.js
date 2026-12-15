@@ -1,9 +1,9 @@
-import { meerkatArt } from "./meerkat.js?v=6";
-import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=18";
+import { meerkatArt } from "./meerkat.js?v=7";
+import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=19";
 import {
   activitiesOn, chestCount, chestTypes, digCapacity, digCost, digLayers, digLimit, digRepairOffers,
   digSize, digTaskGoal, digTaskProgress, levelRewards, levelRewardState, missionBoard, stepsOn, walkChestOn
-} from "./adventure.js?v=18";
+} from "./adventure.js?v=19";
 
 const numberFormat = new Intl.NumberFormat("ru");
 export const prettyCount = (value) => numberFormat.format(value);
@@ -118,6 +118,16 @@ function digRepairOptions(profile) {
     <p class="dig-repair-balance">На счету ${prettyCount(profile.stars)} ★ · ${prettyCount(profile.crystals)} ◆</p>`;
 }
 
+function clueChoice() {
+  return `<fieldset class="clue-choice">
+    <legend>Подсказка на глубине</legend>
+    <label><input type="radio" name="clue" value="fireflies" checked>
+      <span class="fireflies" aria-hidden="true"></span><b>Светлячки</b><small>Покажут ряд</small></label>
+    <label><input type="radio" name="clue" value="silhouettes">
+      ${chestArt("common")}<b>Силуэты</b><small>Покажут столбец</small></label>
+  </fieldset>`;
+}
+
 export function digView(profile, day, hit) {
   const run = profile.expedition;
   const layer = run?.depth ?? 0;
@@ -131,15 +141,21 @@ export function digView(profile, day, hit) {
       <div class="dig-cover-copy"><strong>Что скрывается в глубине?</strong><span>Ищи тайники по искрам в породе.</span></div>
     </div>
     <div class="dig-entry"><span>${uiIcon("vitality")} <b>${profile.vitality}%</b> сил</span><button type="button" data-equipment-inventory>${capacity} ударов · Снаряжение ›</button></div>
+    ${completed >= digTaskGoal ? clueChoice() : ""}
     ${completed < digTaskGoal
       ? `<button class="adventure-gold wide" type="button" data-go="missions">Выполнить 5 заданий · ${completed}/${digTaskGoal}</button>`
       : `<button class="adventure-gold wide" type="button" data-dig-start ${profile.vitality < digCost ? "disabled" : ""}>${profile.vitality < digCost ? "Нужно 10 жизненных сил" : "Открыть люк · ϟ −10"}</button>`}`;
   } else {
     const cellMarks = { hot: "Тайник в соседней клетке", warm: "След тайника", cold: "Тайник далеко", found: "Тайник найден" };
+    const row = run.clue === "fireflies";
+    const line = i => row ? Math.floor(i / digSize) : i % digSize;
     const board = Array.from({ length: digSize ** 2 }, (_, index) => {
       const mark = run.marks[index];
-      return `<button type="button" class="dig-cell ${mark ?? ""} ${index === hit ? "just-dug" : ""}" data-dig-cell="${index}"
-        aria-label="Клетка ${index + 1}${mark ? `, ${cellMarks[mark]}` : ""}" ${mark || run.find || !run.swings ? "disabled" : ""}>
+      const hint = run.clue && !mark && !run.find && line(index) === line(run.target);
+      const symbol = row ? '<i class="fireflies" aria-hidden="true"></i>' : chestArt("common");
+      return `<button type="button" class="dig-cell ${hint ? "with-clue" : ""} ${mark ?? ""} ${index === hit ? "just-dug" : ""}" data-dig-cell="${index}"
+        aria-label="Клетка ${index + 1}${mark ? `, ${cellMarks[mark]}` : hint ? ", в зоне поиска" : ""}" ${mark || run.find || !run.swings ? "disabled" : ""}>
+        ${hint ? symbol : ""}
         <span aria-hidden="true">${mark === "found" ? "◆" : mark === "hot" ? "✦" : mark === "warm" ? "·" : ""}</span>
         ${index === hit ? `<span class="dig-dust">${rewardSparks(6)}</span>` : ""}</button>`;
     }).join("");
@@ -147,12 +163,13 @@ export function digView(profile, day, hit) {
       ${layer < digLayers.length - 1 && run.swings ? '<p>Ниже выше шанс на редкую находку. Если спустишься, этот тайник останется здесь.</p>' : ""}
       ${layer < digLayers.length - 1 && !run.swings ? `<p>Лопата сломалась.${run.repaired ? "" : " Почини её, чтобы спуститься ниже."}</p>${digRepairOptions(profile)}` : ""}
       <button class="adventure-gold wide" type="button" data-dig-finish>Забрать и выйти</button>
-      ${layer < digLayers.length - 1 && run.swings ? '<button class="adventure-quiet wide" type="button" data-dig-down>↓ Оставить и спуститься ниже</button>' : ""}</div>`
+      ${layer < digLayers.length - 1 && run.swings ? `${clueChoice()}<button class="adventure-quiet wide" type="button" data-dig-down>↓ Оставить и спуститься ниже</button>` : ""}</div>`
       : run.swings ? "" : `<div class="dig-verdict"><h2>Лопата сломалась</h2>${digRepairOptions(profile)}
         <button class="adventure-quiet wide" type="button" data-dig-finish>Забрать звёзды и выйти</button></div>`;
     content = `<div class="dig-status"><span>Глубина ${layer + 1} из ${digLayers.length}<strong>${digLayers[layer]}</strong></span>
       <span class="dig-swings"><b>${run.swings} / ${capacity} ударов</b><span aria-hidden="true">${Array.from({ length: capacity }, (_, n) =>
         `<i class="${n < run.swings ? "has-swing" : ""}"></i>`).join("")}</span></span></div>
+      ${run.clue && !run.find && run.swings ? `<p class="clue-text">${row ? "Тайник в ряду со светлячками" : "Ищи в столбце с силуэтами сундуков"}</p>` : ""}
       <div class="dig-chamber ${hit == null ? "dig-enter" : ""}">
         <div class="dig-board" role="group" aria-label="Поле раскопок">${board}</div>
       </div>

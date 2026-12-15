@@ -7,18 +7,18 @@ import {
   courseAvailable, coursePrice, fragmentsNeeded, fragmentsOf, lessonAvailable, marketItemBought, marketOffers, marketSeconds, marketWindow, nextEquipment, planDailyLesson,
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile as persistProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
-} from "./game.js?v=18";
-import { mountBurrow, paintItemPreview } from "./scene.js?v=28";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=6";
+} from "./game.js?v=19";
+import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=29";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=7";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=18";
+} from "./adventure.js?v=19";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=27";
+} from "./adventure_ui.js?v=28";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -56,6 +56,8 @@ let chatError = "";
 let draft = "";
 let celebrateAtHome = false;
 let focusRoomSlot = "";
+let replayScene = "";
+let hintedScene;
 let roomComment = null;
 let lastWish = "";
 let miraclePending = false;
@@ -81,7 +83,12 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) =>
 const back = (where, label, emphasized = false) => `<button class="back ${where === "missions" ? "back-wish" : ""} ${emphasized ? "back-finished" : ""}"
   data-go="${where}" type="button"><span aria-hidden="true">‹</span> ${label}</button>`;
 const progressBar = (current, total) => `<div class="stage-progress" aria-hidden="true"><span style="width:${current / total * 100}%"></span></div>`;
-dialog.addEventListener("close", () => { pendingPurchase = null; });
+let previewActor;
+function stopPreview() {
+  previewActor?.stop();
+  previewActor = null;
+}
+dialog.addEventListener("close", () => { pendingPurchase = null; stopPreview(); });
 
 function navigate(next, filter = "all") {
   if (!routes.has(next) || next === route) return;
@@ -127,6 +134,7 @@ const details = {
 };
 
 function showDialog(title, content, confirmation = "Понятно", afterward) {
+  stopPreview();
   dialog.innerHTML = `<h2 id="dialog-title">${escapeHtml(title)}</h2>${content}
     <form class="dialog-actions" method="dialog"><button class="primary">${confirmation}</button></form>`;
   if (afterward) dialog.addEventListener("close", afterward, { once: true });
@@ -368,6 +376,27 @@ function companionLine(mask) {
   return { line: "Я рад, что ты заглянул. Как у тебя день?", label: "Поговорить", action: "chat" };
 }
 
+const discoveries = {
+  window: { title: "Звездопад", hint: "Коснись окна", story: "Мы проводили глазами самую яркую звезду. Я успел загадать желание!" },
+  telescope: { title: "Карманный космос", hint: "Загляни в телескоп на полке", story: "Луч из телескопа развернул прямо над полкой целый кусочек неба." },
+  rug: { title: "Светящиеся следы", hint: "Коснись коврика", story: "Я прижал лапу к последнему следу, и по коврику разбежались волны света." }
+};
+
+function nextActivity(mask) {
+  const next = wishesOn(profile, day).find(wish => !(wish.bit & mask));
+  if (!next) return { line: "На сегодня всё! Посмотрим наши открытия?", label: "В альбом", action: "album" };
+  const [line, label] = {
+    affirmation: ["Повторим вместе пару добрых слов?", "Начать"],
+    treat: ["Слышишь, как у меня урчит живот?", "К миске"],
+    wash: ["Ванна готова. Кто поймает больше пузырей?", "К ванне"],
+    music: ["Я нашёл мелодию для тихой паузы.", "Послушать"],
+    gratitude: ["Что хорошего случилось сегодня?", "Вспомнить"],
+    postcard: ["У окна лежит моё письмо для тебя.", "Прочитать"],
+    lesson: ["Узнаем сегодня что-нибудь новое?", "К уроку"]
+  }[next.id];
+  return { line, label, action: next.id };
+}
+
 function companionMarkup({ line, label, action }) {
   return `<div class="speech companion-speech"><button class="companion-close" type="button" data-hide-speech aria-label="Скрыть реплику">×</button>
     <strong>${escapeHtml(profile.petName)}</strong><p>${escapeHtml(line)}</p>
@@ -403,7 +432,9 @@ function home() {
   const mask = maskOn(profile, day);
   const mood = moodOf(profile.happiness);
   const celebrate = celebrateAtHome;
-  const focusSlot = focusRoomSlot;
+  const replay = replayScene;
+  replayScene = "";
+  const focusSlot = replay || focusRoomSlot;
   const reaction = roomComment;
   celebrateAtHome = false;
   focusRoomSlot = "";
@@ -450,22 +481,64 @@ function home() {
   const room = screen.querySelector(".room");
   updateWalkRing(room.querySelector(".walk-ring"), stepsOn(profile, day));
   const dialogue = room.querySelector(".room-dialogue");
-  const stop = mountBurrow(room, profile, mood, { celebrate, focusSlot, settle: focusSlot === "rug", greet: Boolean(comment),
+  const missing = () => Object.keys(discoveries).find(id => !profile.discoveries[id]);
+  let newScene;
+  dialogue.addEventListener("click", event => {
+    if (event.target.closest('[data-companion="discover"]')) {
+      dialogue.replaceChildren();
+      const target = room.querySelector(`.room-world [data-furnishing="${missing()}"]`);
+      target?.click();
+    }
+  });
+  let notice;
+  if (missing() && missing() !== hintedScene && !comment && !celebrate && !replay) {
+    notice = setTimeout(() => {
+      hintedScene = missing();
+      dialogue.innerHTML = companionMarkup({ line: discoveries[missing()].hint + ". Покажу тебе секрет!", label: "Показать", action: "discover" });
+    }, 4200);
+  }
+  const stop = mountBurrow(room, profile, mood, { celebrate, focusSlot, replay, settle: !replay && focusSlot === "rug", greet: Boolean(comment),
+    onDiscover: (id, count, reduced) => {
+      const known = profile.discoveries[id] || 0;
+      if (count > known) {
+        profile.discoveries[id] = count;
+        saveProfile(profile);
+      }
+      if (reduced) {
+        clearTimeout(notice);
+        dialogue.replaceChildren();
+        showDiscovery(id);
+        return;
+      }
+      if (!known) newScene = id;
+      if (id !== newScene && replay !== id) return;
+      clearTimeout(notice);
+      notice = setTimeout(() => {
+        dialogue.innerHTML = `<button class="scene-saved" type="button" data-go="album">${uiIcon("album")}
+          <span>${discoveries[id].title}<small>${newScene !== id ? "Вернуться в альбом" : "В альбом"} ›</small></span></button>`;
+        newScene = null;
+        sparkle(dialogue.firstElementChild, "#ffe492", 58);
+        notice = setTimeout(() => dialogue.querySelector(".scene-saved:not(:focus)")?.remove(), 7600);
+      }, 2400);
+    },
     onObserve: (id, reduced) => {
+      clearTimeout(notice);
       if (reduced) dialogue.innerHTML = companionMarkup({ line: furnishingReactions[id] });
-      else if (!dialogue.contains(document.activeElement)) dialogue.replaceChildren();
+      else dialogue.replaceChildren();
     },
     onInteract: (visit) => {
+      clearTimeout(notice);
       const lines = [
+        nextActivity(mask),
         { line: "Я здесь. Расскажешь, как у тебя дела?", label: "Поговорить", action: "chat" },
-        companionLine(mask),
-        { line: "Хорошо, когда можно просто немного посидеть вместе.", label: "Поговорить", action: "chat" }
+        missing() ? { line: "Попробуй три быстрых касания. " + discoveries[missing()].hint + "!", label: "Показать", action: "discover" }
+          : { line: "Помнишь наш первый звездопад?", label: "В альбом", action: "album" }
       ];
       dialogue.innerHTML = companionMarkup(lines[visit % lines.length]);
     }
   });
   const hideSpeech = celebrate ? setTimeout(() => dialogue.querySelector(".companion-speech")?.remove(), 4400) : null;
-  clean = () => { clearTimeout(hideSpeech); stop(); };
+  clean = () => { clearTimeout(notice); clearTimeout(hideSpeech); stop(); };
 }
 
 const wishReplies = {
@@ -909,11 +982,35 @@ function fillBowl(count) {
   }).join("");
 }
 
+function postcardArt(id) {
+  return `<canvas width="600" height="360" data-postcard="${id}" aria-hidden="true"></canvas>`;
+}
+
+function showDiscovery(id) {
+  const scene = discoveries[id];
+  showDialog(scene.title, `<div class="still-scene">${postcardArt(id)}</div><p>${scene.story}</p>
+    ${route === "home" ? '<button class="primary wide" type="button" data-sheet-go="album">В альбом</button>' : ""}`, "Закрыть");
+  if (route === "home") dialog.querySelector(".dialog-actions button").className = "secondary";
+  paintDiscoveries(dialog, profile);
+}
+
 function albumPage() {
   const count = profile.memoryKeys.length;
   screen.innerHTML = `<section class="page album">
     ${back("profile", "В профиль")}
     <header class="album-head"><div><h1>Альбом пещеры</h1><p>${count} из ${memories.length} воспоминаний</p></div>${uiIcon("album")}</header>
+    <section class="scene-book">
+      <h2>Открытия пещеры <small>${Object.keys(profile.discoveries).length} / 3</small></h2>
+      ${Object.entries(discoveries).map(([id, scene]) => {
+        const known = profile.discoveries[id];
+        return `<button class="scene-card ${known ? "collected" : ""}" type="button" data-scene="${id}">
+          ${postcardArt(id)}
+          <span><strong>${scene.title}</strong><small>${known ? "Посмотреть" : scene.hint}</small></span>
+          <i aria-hidden="true">${known ? "▶" : "›"}</i></button>`;
+      }).join("")}
+      <p>Коснись предмета три раза подряд, чтобы увидеть особую анимацию.</p>
+    </section>
+    <h2>Воспоминания</h2>
     ${progressBar(count, memories.length)}
     <div class="album-grid">${memories.map((memory) => {
       const earned = profile.memoryKeys.includes(memory.id);
@@ -923,6 +1020,7 @@ function albumPage() {
       </button>`;
     }).join("")}</div>
   </section>`;
+  paintDiscoveries(screen, profile);
 }
 
 function showMemory(id) {
@@ -982,6 +1080,58 @@ function refreshInventory() {
   screen.scrollTop = scroll;
 }
 
+function fittingRoom(items) {
+  if (items.every(item => profile[item.slot] === item.id)) return;
+  const slot = items.length > 1 ? "bundle" : items[0].slot;
+  // Crop the same painted room on both sides so even small shelf items line up.
+  const [x, y, width] = {
+    outfit: [368, 325, 850], bundle: [0, 130, 1500], bed: [0, 465, 870],
+    window: [424, 236, 650], rug: [350, 515, 870], shelf: [155, 188, 395],
+    charm: [803, 166, 434], clock: [245, 180, 455], desk: [972, 322, 528],
+    equipment: [1050, 566, 450], cushion: [733, 571, 413], plant: [296, 525, 427], picture: [984, 230, 483]
+  }[slot];
+  const preview = document.createElement("div");
+  preview.className = "fitting";
+  preview.innerHTML = `<div class="fitting-view"></div>
+    <div class="compare" role="group" aria-label="Сравнить в пещере">
+      <button type="button" aria-pressed="false">Сейчас</button>
+      <button type="button" aria-pressed="true">Примерка</button>
+    </div>`;
+  const art = dialog.querySelector(".product-art");
+  if (art) art.replaceWith(preview);
+  else dialog.querySelector(".bundle-items").before(preview);
+  const view = preview.firstElementChild;
+  const buttons = preview.querySelectorAll("button");
+  const candidate = { ...profile };
+  for (const item of items) candidate[item.slot] = item.id;
+  const room = document.createElement("canvas");
+  room.width = 1500;
+  room.height = 1000;
+  async function display(after) {
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === Number(after))));
+    const state = after ? candidate : profile;
+    const frame = document.createElement("canvas");
+    frame.width = 720;
+    frame.height = 400;
+    frame.setAttribute("aria-hidden", "true");
+    await paintBurrow(room, state);
+    if (!view.isConnected || !dialog.open || buttons[Number(after)].getAttribute("aria-pressed") !== "true") return;
+    stopPreview();
+    view.replaceChildren(frame);
+    frame.getContext("2d").drawImage(room, x, y, width, width * 5 / 9, 0, 0, 720, 400);
+    if (slot === "outfit" || slot === "bundle") {
+      view.classList.toggle("whole-room", slot === "bundle");
+      view.insertAdjacentHTML("beforeend", meerkatArt(state.outfit));
+      previewActor = animateMeerkat(view.querySelector(".meerkat-rig"), { action: "perk" });
+      if (state.outfit === "heisenberg") previewActor.play("crystal", 3250);
+    }
+  }
+  buttons.forEach((button, i) => button.onclick = () => {
+    if (button.getAttribute("aria-pressed") !== "true") display(Boolean(i));
+  });
+  display(true);
+}
+
 function showInventoryItem(slot, id) {
   const item = availableOptions(profile, slot).find((entry) => entry.id === id);
   if (!item) return;
@@ -996,6 +1146,8 @@ function showInventoryItem(slot, id) {
         ${id !== wardrobeSlots[slot].options[0].id ? `<button class="secondary" type="button" data-item-slot="${slot}" data-clear-item="${id}">Снять</button>` : ""}`
       : `<button class="primary" type="button" ${attributes}>Использовать</button>`}</div>`, "Закрыть");
   dialog.scrollTop = 0;
+  fittingRoom([{ slot, id }]);
+  if (!active) dialog.querySelector(".dialog-actions button").className = "secondary";
   drawItemArt(dialog);
 }
 
@@ -1101,7 +1253,10 @@ function refreshAdventure(hit, focus = false) {
     updateTrailMap(screen, profile, day, { init: true });
     updateMotionNote();
   }
-  screen.scrollTop = scroll;
+  screen.scrollTop = route === "dig" && hit == null ? 0 : scroll;
+  if (route === "dig") {
+    screen.querySelector(".dig-verdict")?.scrollIntoView({ block: "nearest" });
+  }
   if (route === "missions") animateTaskCrowns();
   if (hit != null) {
     const cell = screen.querySelector(".just-dug");
@@ -1499,16 +1654,28 @@ function updatePlayerBar() {
   const bar = document.querySelector("#player-bar");
   bar.hidden = route === "home";
   if (bar.hidden) return;
-  const level = `<span aria-label="Уровень ${profile.level}">Ур. ${profile.level}</span>`;
+  const interactive = route !== "welcome" && route !== "tutorial";
+  const level = interactive && route !== "levels"
+    ? `<button type="button" data-go="levels" aria-label="Уровень ${profile.level}, открыть награды">Ур. ${profile.level}</button>`
+    : `<span aria-label="Уровень ${profile.level}">Ур. ${profile.level}</span>`;
   const balances = Object.entries(currencies).map(([id, { label }]) => {
     const action = route === "shop" ? (id === "stars" ? 'data-stat="stars"' : "data-crystal-info")
-      : route === "profile" ? `data-go="shop" data-filter="${id}"` : "";
+      : interactive ? `data-go="shop" data-filter="${id}"` : "";
     const tag = action ? "button" : "span";
     const mark = route === "shop" ? (id === "stars" ? "ⓘ" : "+") : "›";
     const value = prettyCount(profile[id]);
     return `<${tag} ${action} aria-label="${label}: ${value}">${uiIcon(id)}<b>${value}</b>${action ? mark : ""}</${tag}>`;
   });
+  const amount = node => node.querySelector("b")?.textContent ?? node.textContent;
+  const previous = [...bar.children].map(amount);
   bar.innerHTML = level + balances.join("");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    [...bar.children].forEach((node, i) => {
+      if (previous[i] && previous[i] !== amount(node)) {
+        node.animate([{}, { scale: "1.1", filter: "brightness(1.7)", offset: .36 }, {}], { duration: 440 });
+      }
+    });
+  }
 }
 
 function shopCard(item, daily = false) {
@@ -1616,6 +1783,8 @@ function showBundle(key) {
       <span class="inventory-art">${itemArt(item.slot, item)}</span><strong>${item.label}</strong><small>${tierLabel(item.tier)}</small></div>`).join("")}</div>
     ${bought ? `<p class="purchase-status">Набор в инвентаре</p><button class="primary wide" type="button" data-equip-bundle="${key}">Надеть и расставить</button>`
       : `<button class="primary wide" type="button" data-purchase="bundle" data-purchase-id="${key}">Купить набор за ${bundle.price} ${uiIcon("crystals")}</button>`}`, "Закрыть");
+  fittingRoom(bundle.items);
+  dialog.querySelector(".dialog-actions button").className = "secondary";
 }
 
 function showCrystalPacks() {
@@ -1652,9 +1821,12 @@ function showProduct(id) {
         : `<button class="secondary" type="button" data-equip-product="${id}">${item.slot === "outfit" ? "Надеть" : "Установить"}</button>`) : ""}
       ${!daily && !locked && !enough && currency === "crystals" ? '<button class="secondary" type="button" data-crystal-info>Получить кристаллики</button>' : ""}
     </div>`;
+  stopPreview();
+  fittingRoom([item]);
   drawItemArt(dialog);
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector("[autofocus]").focus();
+  dialog.scrollTop = 0;
 }
 
 function purchaseOffer(kind, id, period) {
@@ -1775,7 +1947,7 @@ function profilePage() {
     </div>
     <button class="profile-chat" type="button" data-go="chat">${uiIcon("postcard")} Чат с сурикатом <span aria-hidden="true">›</span></button>
     <button class="profile-album" type="button" data-go="album">${uiIcon("album")}
-      <span><strong>Альбом пещеры</strong><small>${profile.memoryKeys.length} из ${memories.length} воспоминаний</small></span><span aria-hidden="true">›</span></button>
+      <span><strong>Альбом пещеры</strong><small>${profile.memoryKeys.length}/${memories.length} воспоминаний · ${Object.keys(profile.discoveries).length}/3 открытий</small></span><span aria-hidden="true">›</span></button>
     <button class="profile-chat" type="button" data-go="tutorial">${uiIcon("courses")} Обучение <span aria-hidden="true">›</span></button>
     <section class="profile-progress">
       <header class="section-header"><h2>Хотелки</h2></header>
@@ -1976,7 +2148,7 @@ function adventureClick(button, keyboard) {
     refreshAdventure();
     if (reward) showLoot("Награды за задания", reward);
   } else if (button.hasAttribute("data-dig-start")) {
-    if (startDig(profile, day)) saveProfile(profile);
+    if (startDig(profile, day, screen.querySelector("[name=clue]:checked").value)) saveProfile(profile);
     refreshAdventure();
     if (keyboard) screen.querySelector("[data-dig-cell]")?.focus({ preventScroll: true });
   } else if (cell != null) {
@@ -1989,7 +2161,7 @@ function adventureClick(button, keyboard) {
     refreshAdventure();
     if (repaired && keyboard) screen.querySelector("[data-dig-down], [data-dig-cell]:not(:disabled)")?.focus({ preventScroll: true });
   } else if (button.hasAttribute("data-dig-down")) {
-    if (descendDig(profile)) saveProfile(profile);
+    if (descendDig(profile, screen.querySelector("[name=clue]:checked").value)) saveProfile(profile);
     refreshAdventure();
     if (keyboard) screen.querySelector("[data-dig-cell]")?.focus({ preventScroll: true });
   } else if (button.hasAttribute("data-dig-finish")) {
@@ -2020,6 +2192,16 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return;
   }
   if (button.dataset.purchase) { requestPurchase(button); return; }
+  if (button.dataset.scene) {
+    const id = button.dataset.scene;
+    if (profile.discoveries[id] && matchMedia("(prefers-reduced-motion: reduce)").matches) showDiscovery(id);
+    else {
+      replayScene = id;
+      navigate("home");
+    }
+    return;
+  }
+  if (button.dataset.companion === "discover") return;
   if (button.dataset.companion === "rename") renamePet();
   else if (button.dataset.companion) navigate(button.dataset.companion);
   if (button.dataset.read) {

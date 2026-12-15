@@ -1,0 +1,152 @@
+/* Зарисовки из пещеры */
+.scene-saved, .scene-card, .fitting-view, .still-scene {
+  position: relative; overflow: hidden; border-radius: 15px; border: 2px solid #21132d;
+  background: #281e48; box-shadow: 0 3px #241430, 0 7px 9px #15092250;
+}
+.scene-saved, .scene-card {
+  display: flex; align-items: center; gap: 9px; text-align: left; color: #fff4d1;
+  background: linear-gradient(160deg,#493975,#211636); isolation: isolate;
+}
+:is(.scene-saved,.scene-card,.fitting-view,.still-scene)::after {
+  content: ""; position: absolute; inset: 0; border-radius: 13px; pointer-events: none;
+  box-shadow: inset 0 0 0 2px #ffc854, inset 0 4px #fff3af, inset 0 -4px #ac5824;
+}
+.scene-saved {
+  pointer-events: auto; position: absolute; top: 10px; right: 12px; max-width: calc(100% - 86px);
+  padding: 8px 15px 9px 10px; line-height: 1.12; font-weight: 900; font-size: 15px;
+}
+.scene-saved img { width: 36px; height: 36px; }
+.scene-saved small, .scene-card small { display: block; color: #88faff; font-size: 13px; font-weight: 800; margin-top: 3px; }
+.album h2 { color: #fff2d6; font-size: 21px; text-shadow: 0 2px #211534; }
+.scene-book { display: grid; gap: 10px; margin: 18px 0 22px; }
+.scene-book h2 { display: flex; align-items: center; justify-content: space-between; }
+.scene-book h2 small { color: #ffde84; }
+.scene-book p { color: #f9eaff; line-height: 1.3; font-size: 13px; }
+.scene-card { min-height: 89px; width: 100%; padding: 9px 12px 9px 41%; }
+.scene-card canvas {
+  position: absolute; left: 0; top: 0; height: 100%; width: 44%; object-fit: cover; z-index: -1;
+  mask-image: linear-gradient(to right, black 68%, transparent);
+}
+.scene-card strong { display: block; font: 900 clamp(15px,4.6vw,19px)/1.07 Jost, sans-serif; text-shadow: 0 2px #170e2f; }
+.scene-card i {
+  margin-left: auto; font: 900 17px/1 sans-serif; color: #fff9d1; text-align: center;
+  border-radius: 50%; padding: 7px 0; width: 31px; flex: none;
+}
+.scene-card.collected i {
+  padding-left: 3px; background: linear-gradient(#46edbd,#008183); box-shadow: inset 0 0 0 2px #9effeb, 0 3px #163759;
+}
+.scene-card:not(.collected) canvas { filter: grayscale(.85) brightness(.66); }
+.scene-card:not(.collected)::after { box-shadow: inset 0 0 0 2px #ad98c4, inset 0 4px #e6d3ff40; }
+.scene-card:not(.collected) small { color: #e7d6ef; }
+.album > .stage-progress { margin: 8px 0 14px; }
+.still-scene { margin-bottom: 14px; }
+.still-scene canvas, .fitting-view > canvas { display: block; width: 100%; }
+
+/* Примерка */
+#dialog:has(.fitting) { width: min(94%, 394px); padding: 14px; }
+#dialog .sheet-close { z-index: 3; }
+.fitting { margin-bottom: 13px; }
+.fitting-view { aspect-ratio: 9 / 5; }
+.fitting-view .meerkat-rig {
+  position: absolute; width: 55%; left: 22.5%; bottom: 3%;
+  filter: drop-shadow(0 4px 3px #210e1f70);
+}
+.fitting-view.whole-room .meerkat-rig { width: 30%; left: 30%; bottom: 11%; }
+.compare {
+  display: flex; padding: 4px; background: #241534; border-radius: 13px; margin-top: 9px;
+  box-shadow: inset 0 2px 6px #10071e, 0 2px #97769c;
+}
+.compare button { flex: 1; min-height: 38px; font: 900 16px Jost, sans-serif; color: #f6e5ff; border-radius: 9px; }
+.compare button[aria-pressed=true] {
+  background: linear-gradient(#fff179,#ffa92a); box-shadow: inset 0 0 0 2px #ffdf57, inset 0 4px #fff7c0,0 2px #9d5017;
+  color: #402039;
+}
+.compare button:focus-visible, .scene-card:focus-visible, .scene-saved:focus-visible { outline: 3px solid #83ffff; }
+
+/* Подсказка на одну глубину */
+.clue-choice {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px;
+  border: none; padding: 7px 0 0; margin: 10px 0 15px; text-align: center; min-width: 0;
+}
+.clue-choice legend { margin: auto; color: #ffebaf; font-weight: 900; font-size: 15px; }
+.clue-choice label {
+  position: relative; display: grid; justify-items: center; cursor: pointer; border: 2px solid #776988;
+  padding: 8px 2px 7px; color: #fff2dc; border-radius: 13px; background: linear-gradient(#463659,#271b39);
+  box-shadow: 0 3px #140b21; font-size: 14px;
+}
+.clue-choice label:has(:checked) {
+  border-color: #ffdb74; background: linear-gradient(#17636e,#252543);
+  box-shadow: inset 0 0 13px #66ffdc57, 0 3px #a45424, 0 0 14px #f4a13644;
+}
+.clue-choice input { position: absolute; top: 7px; right: 7px; accent-color: #ffbf37; width: 17px; height: 17px; }
+.clue-choice label:focus-within { outline: 2px solid #b1ffff; outline-offset: 2px; }
+.clue-choice small { font-size: 12px; color: #ebe2ff; }
+.clue-text { text-align: center; font-size: 14px; margin-bottom: 9px; color: #ffedc8; }
+.dig-cell.with-clue { border-color: #ffe193; box-shadow: inset 0 0 12px #fff4a452,0 2px #211935; }
+.with-clue .loot-chest, .clue-choice .loot-chest {
+  --box: 32px; filter: brightness(.22) sepia(1) drop-shadow(0 0 1px #fff8cc) drop-shadow(0 0 4px #ffd385);
+}
+.with-clue :is(.loot-chest,.fireflies) { position: absolute; inset: 0; margin: auto; }
+.fireflies {
+  display: block; position: relative; width: 32px; height: 32px;
+  background: radial-gradient(ellipse at 50% 50%, #fff 0 7%, #ffff8c 9%, #ddff4790 18%, transparent 55%);
+}
+.fireflies::before,.fireflies::after {
+  content: ""; position: absolute; top: 7px; left: 4px; width: 5px; height: 5px; background: #fffaca;
+  border-radius: 50%; box-shadow: 0 0 5px 2px #bcff6b;
+}
+.fireflies::after { top: 22px; left: 24px; }
+@media (prefers-reduced-motion:no-preference) {
+  .scene-saved { animation: scene-rise .48s cubic-bezier(.2,.82,.32,1.3) both; }
+  .scene-saved img { animation: page-flick .64s ease-out; }
+  .scene-card { animation: scene-rise .38s ease-out backwards; }
+  .scene-card:nth-of-type(2) { animation-delay: .075s; }
+  .scene-card:nth-of-type(3) { animation-delay: .15s; }
+  .fitting-view > canvas { animation: fitting-in .42s ease-out; }
+  .compare button[aria-pressed=true] { animation: scene-rise .2s ease-out; }
+  .fireflies { animation: glow-flight 2.4s ease-in-out infinite alternate; }
+  .dig-cell:nth-child(even) .fireflies { animation-delay: -1.35s; }
+  .dig-cell:nth-child(3n) .fireflies { animation-delay: -.72s; }
+  .with-clue .loot-chest { animation: echo 2s ease-in-out infinite alternate; }
+  @keyframes echo { to { opacity: .6; scale: .88; } }
+  @keyframes glow-flight {
+    from { transform: translate(-3px,3px) rotate(-35deg); opacity: .76; }
+    52% { transform: translate(2px,-4px) rotate(28deg); opacity: 1; }
+    to { transform: translate(5px,2px) rotate(74deg); opacity: .85; }
+  }
+  @keyframes scene-rise { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+  @keyframes page-flick { from { transform: rotate(-35deg) scale(.5); } 62% { transform: rotate(12deg) scale(1.1); } }
+  @keyframes fitting-in { from { filter: brightness(1.45); transform: scale(1.07); } }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .home .room:has([data-discovery="rug"])::after {
+    background: linear-gradient(#18133180, transparent 22% 87%, #1c1738b0);
+  }
+  .home .room-pet[data-discovery] .meerkat-rig {
+    animation: reflected-light 3.2s ease-out both;
+  }
+  .home .room-pet[data-discovery="rug"] .meerkat-rig {
+    animation-delay: .65s;
+    --reflected: #ffe398a6;
+  }
+  @keyframes reflected-light {
+    0%,100% { filter: brightness(1) drop-shadow(0 0 0 transparent); }
+    24% { filter: brightness(1.13) drop-shadow(0 -3px 6px var(--reflected,#a5ecff95)); }
+  }
+}
+@media (max-height: 770px) {
+  .dig-page:has(.clue-choice) .dig-cover { min-height: clamp(140px,calc(100dvh - 425px),320px); }
+  .dig-page:has(.clue-choice) .dig-cover-pet { width: clamp(92px,calc(100dvh - 510px),170px); top: 2%; }
+  .dig-page:has(.clue-choice) .dig-cover-copy { padding: 6px 4px; background: linear-gradient(transparent,#26112ae6); }
+  .dig-page:has(.clue-choice) .dig-cover-copy strong { font-size: 17px; }
+  #dialog:has(.fitting) { max-height: 93dvh; }
+  #dialog:has(.fitting) p { font-size: 14px; margin-block: 4px; }
+  #dialog:has(.fitting) .dialog-actions { margin-top: 9px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .home .room:has([data-discovery="rug"]) :is(.daily-shop-door,.dig-door):not(:focus) {
+    animation: rug-focus 4.1s ease-in-out both;
+  }
+  @keyframes rug-focus { 17%, 70% { opacity: .48; } }
+}

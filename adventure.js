@@ -1,7 +1,7 @@
 import {
   collectibleItems, courses, dayMarketProgress, fragmentsNeeded, fragmentsOf,
   hasDoubleStars, itemById, maskOn, quantityOf, walkGoal, wishCount
-} from "./game.js?v=18";
+} from "./game.js?v=19";
 
 export const chestTypes = {
   common: { title: "Походный сундук", rarity: "Обычный", glyph: "✦", stars: 25, fragment: .25, price: 2 },
@@ -202,13 +202,13 @@ export const digRepairOffers = {
 };
 export const digSize = 5;
 export const digLayers = ["Тёплый грунт", "Лиловый грот", "Хрустальная жила"];
-const nextLayer = () => ({ target: Math.floor(Math.random() * digSize ** 2), marks: {}, find: null });
+const nextLayer = (clue) => ({ clue, target: Math.floor(Math.random() * digSize ** 2), marks: {}, find: null });
 
-export function startDig(profile, day) {
+export function startDig(profile, day, clue = "fireflies") {
   if (profile.expedition || digTaskProgress(profile, day) < digTaskGoal || profile.vitality < digCost) return false;
   profile.vitality -= digCost;
   const maxSwings = digCapacity(profile);
-  profile.expedition = { depth: 0, swings: maxSwings, maxSwings, ...nextLayer() };
+  profile.expedition = { depth: 0, swings: maxSwings, maxSwings, ...nextLayer(clue) };
   return true;
 }
 
@@ -235,10 +235,10 @@ export function digCell(profile, index) {
   return mark;
 }
 
-export function descendDig(profile) {
+export function descendDig(profile, clue = "fireflies") {
   const run = profile.expedition;
   if (!run?.find || !run.swings || run.depth >= digLayers.length - 1) return false;
-  profile.expedition = { ...run, depth: run.depth + 1, ...nextLayer() };
+  profile.expedition = { ...run, depth: run.depth + 1, ...nextLayer(clue) };
   return true;
 }
 

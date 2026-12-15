@@ -267,12 +267,14 @@ function porcelainPet(ctx, count, t, fade) {
 }
 
 function meteorShower(ctx, item, t, fade) {
-  ctx.lineWidth = 3;
   ctx.clip(panes);
-  for (let i = 0; i < (item.count === 3 ? 12 : 8); i++) {
+  for (let i = 0; i < (item.approaching ? 1 : item.count === 3 ? 12 : 8); i++) {
     const u = (t - i * (item.count === 3 ? .21 : .18)) / .95;
     if (u < 0 || u > 1) continue;
     const x = 875 - 266 * u + 30 * sin(i * 5), y = 276 + i % 4 * 39 + u * 150;
+    const bright = i % 4 === 0;
+    if (bright) glow(ctx,x,y,40,"#9cffff",fade * .8 * sin(PI*u));
+    ctx.lineWidth = bright ? 5 : 2.5;
     const tail = ctx.createLinearGradient(x,y,x+105,y-59);
     tail.addColorStop(0, "#fffbea");
     tail.addColorStop(1, i % 2 ? "#96ffff00" : "#ffbc6500");
@@ -282,7 +284,7 @@ function meteorShower(ctx, item, t, fade) {
     ctx.moveTo(x,y);
     ctx.lineTo(x+105,y-59);
     ctx.stroke();
-    sparkle(ctx,x,y,12,fade * sin(PI*u));
+    sparkle(ctx,x,y,bright ? 17 : 10,fade * sin(PI*u));
   }
 }
 
@@ -291,22 +293,7 @@ function thirdTap(ctx, item, kind, t, fade) {
   const { id } = item;
   const p = t / 3.6;
   ctx.globalAlpha = fade;
-  if (id === "rug") {
-    for (let i = 0; i < 11; i++) {
-      const u = t - i * .19;
-      if (u < 0) continue;
-      ctx.save();
-      const x = i * 54 - 268, y = 26 * sin(i * .7) + (i % 2 ? 18 : -18);
-      const alpha = fade * Math.min(1, u * 9) * Math.max(0, 1 - u / 1.8);
-      glow(ctx,x,y,43,"#70faff",alpha);
-      ctx.translate(x,y);
-      ctx.rotate(PI / 2 + .45 * cos(i * .7));
-      ctx.globalAlpha = alpha;
-      oval(ctx,0,6,14,10,"#fff2b0");
-      for (let j = -1; j <= 1; j++) oval(ctx,j*11,-10+4*j*j,4.7,6,"#fffbe5",j*.42);
-      ctx.restore();
-    }
-  } else if (id === "bed") {
+  if (id === "bed") {
     ctx.translate(0,-120 - 86*p);
     for (let i = 0; i < 3; i++) oval(ctx,-35+i*12,105-i*22,5+i*3,5+i*3,"#fff8ddcc");
     for (let i = 0; i < 12; i++) oval(ctx,75*cos(i*PI/6),39*sin(i*PI/6),33,29,"#fff4d5");
@@ -396,24 +383,86 @@ function thirdTap(ctx, item, kind, t, fade) {
   }
 }
 
+function rugTrail(ctx, item, t) {
+  const count = 4 + 2 * item.count;
+  const contact = item.contact ?? 790;
+  const fade = Math.min(1, (4.2 - t) * 1.8);
+  ctx.save();
+  ctx.translate(790, 886);
+  for (let i = 0; i < count; i++) {
+    const u = t - i * .12;
+    if (u < 0) continue;
+    const p = i / (count - 1);
+    const x = (1-p) * (contact < 790 ? 264 : -264) + p * (contact - 790);
+    const y = 28 * sin(p * PI) - 33 * p + (i % 2 ? 11 : -11);
+    const alpha = fade * Math.min(1, u * 9) * Math.max(0, 1 - u / 2.2);
+    ctx.save();
+    glow(ctx,x,y,43,"#70faff",alpha);
+    ctx.translate(x,y);
+    ctx.scale(1,.82);
+    ctx.rotate((contact < 790 ? -1 : 1) * (PI / 2 + .44 * cos(p * PI)));
+    ctx.globalAlpha = alpha;
+    oval(ctx,0,6,14,10,"#fff2b0");
+    for (let j = -1; j <= 1; j++) oval(ctx,j*11,-10+4*j*j,4.7,6,"#fffbe5",j*.42);
+    ctx.restore();
+  }
+  if (!item.approaching) {
+    ctx.beginPath();
+    ctx.ellipse(0,0,351,99,0,0,2*PI);
+    ctx.clip();
+    glow(ctx,contact-790,-23,98,"#ffdf75",Math.max(0,1-Math.abs(t-1.04)*2));
+    for (let i = 0; i <= item.count; i++) {
+      const p = (t - .95 - i * .44) / 1.8;
+      if (p < 0 || p > 1) continue;
+      const r = 440 * (1 - (1 - p) ** 2);
+      const x = contact - 790;
+      ctx.strokeStyle = i % 2 ? "#fff8a4" : "#71fff9";
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 12;
+      ctx.globalAlpha = (1 - p) * fade;
+      ctx.lineWidth = 6 - 4 * p;
+      ctx.beginPath();
+      ctx.ellipse(x,-23,r,r * .29,0,0,2*PI);
+      ctx.stroke();
+      for (let j=0; j<14; j++) {
+        const a = j * PI / 7 + p;
+        sparkle(ctx,x + r*cos(a),-23 + r*.29*sin(a),10,(1-p)*fade);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+export function drawDiscovery(ctx, profile, id, count) {
+  if (id === "window" && ["sunrise", "aurora"].includes(profile.window)) {
+    sky(ctx, rayTexture(), 2, profile.window === "sunrise", .38);
+  }
+  respond(ctx, profile, { id, count }, id === "rug" ? 1.53 : 1.06);
+}
+
 // Short, tap-driven vignettes share the panorama's light layer and clock.
 function respond(ctx, profile, item, t) {
   const { id } = item;
   const kind = profile[id];
+  if (id === "rug") return rugTrail(ctx, item, t);
   const special = item.count === 3;
   const p = t / (special ? 3.6 : 2.4);
   const fade = Math.min(1, t * 9, (1 - p) * 3);
   if (id === "window" || id === "telescope" || kind === "telescope" || kind === "ceramicfox") {
     ctx.save();
-    if (id === "window") meteorShower(ctx, item, t, fade);
+    if (item.approaching && id === "telescope") {
+      const pulse = fade * (.7 + .28 * cos(t * 11));
+      glow(ctx,395,262,74,"#77eaff",pulse);
+      sparkle(ctx,395,262,28,pulse);
+    } else if (id === "window") meteorShower(ctx, item, t, fade);
     else if (kind === "ceramicfox") porcelainPet(ctx, item.count, t, fade);
     else lookingGlass(ctx, item, t, fade);
     ctx.restore();
     return;
   }
-  const x = id === "shelf" ? (kind === "empty" ? 350 : 368) : id === "rug" ? 790 : item.x;
+  const x = id === "shelf" ? (kind === "empty" ? 350 : 368) : item.x;
   const y = id === "desk" ? 510 : item.y;
-  const cool = ["clock","rug","picture"].includes(id) || ["amethyst","orrery","nightlight","excavationlamp"].includes(kind);
+  const cool = ["clock","picture"].includes(id) || ["amethyst","orrery","nightlight","excavationlamp"].includes(kind);
   const hue = cool ? "#89eaff" : "#ffbd55";
   ctx.save();
   ctx.translate(x, y);
@@ -427,32 +476,12 @@ function respond(ctx, profile, item, t) {
       const u = Math.min(1, Math.max(0, t * 1.65 - i * .32));
       ctx.globalAlpha = .8 * sin(PI*u);
       ctx.beginPath();
-      ctx.ellipse(0,0,115*u,(id === "rug" ? 33 : 99)*u,0,0,2*PI);
+      ctx.ellipse(0,0,115*u,99*u,0,0,2*PI);
       ctx.stroke();
     }
   }
   if (special) {
     thirdTap(ctx,item,kind,t,fade);
-  } else if (id === "rug") {
-    // Trace the pattern in perspective, then send a ripple to the edge of the weave.
-    ctx.scale(1, .26);
-    for (let i = 0; i < 2; i++) {
-      const r = Math.max(0, Math.min(1, t - i * .55));
-      ctx.globalAlpha = .85 * sin(PI * r);
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.arc(0, 0, 355 * Math.sqrt(r), 0, 2 * PI);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = fade;
-    ctx.beginPath();
-    for (let i = 0; i <= 24; i++) {
-      const a = i * PI / 12;
-      const r = (i % 2 ? 155 : 280) * Math.min(1, t * 2);
-      ctx.lineTo(r * cos(a), r * sin(a));
-    }
-    ctx.stroke();
-    for (let i = 0; i < 12; i++) sparkle(ctx, 280 * cos(i * PI / 6), 280 * sin(i * PI / 6), 17, fade);
   } else if (id === "clock" || id === "charm") {
     for (let i = 0; i < 12; i++) {
       const a = PI * i / 6;
