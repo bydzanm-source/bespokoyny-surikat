@@ -1,7 +1,7 @@
 import {
   collectibleItems, courses, dayMarketProgress, fragmentsNeeded, fragmentsOf,
   hasDoubleStars, itemById, maskOn, quantityOf, walkGoal, wishCount
-} from "./game.js?v=19";
+} from "./game.js?v=20";
 
 export const chestTypes = {
   common: { title: "Походный сундук", rarity: "Обычный", glyph: "✦", stars: 25, fragment: .25, price: 2 },

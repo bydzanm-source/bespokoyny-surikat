@@ -1,3 +1,4 @@
+import { discoveries } from "./discoveries.js?v=1";
 export const outfits = [
   { id: "plain", label: "В белой майке", rarity: "Обычный" },
   { id: "meerkat", label: "Зомбик", rarity: "Редкий" },
@@ -229,7 +230,7 @@ export function loadProfile() {
     for (const key of ["activityDays", "missionClaims", "levelClaims", "chestCounts", "courseFragments"]) {
       if (!profile[key] || typeof profile[key] !== "object" || Array.isArray(profile[key])) profile[key] = {};
     }
-    profile.discoveries = Object.fromEntries(["window", "telescope", "rug"].flatMap(id => {
+    profile.discoveries = Object.fromEntries(Object.keys(discoveries).flatMap(id => {
       const count = stored.discoveries?.[id];
       return [1, 2, 3].includes(count) ? [[id, count]] : [];
     }));

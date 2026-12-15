@@ -1,3 +1,4 @@
+import { vignette, weave } from "./vignettes.js?v=1";
 // Coordinates match the 1500 × 1000 painted panorama, before camera translation.
 const panes = new Path2D("M629 388Q645 282 742 273V391H630ZM758 273Q851 282 869 391H758ZM625 406H742V578H625ZM758 406H873V578H758Z");
 const lights = [
@@ -173,6 +174,23 @@ function lookingGlass(ctx, item, t, fade) {
   sparkle(ctx,0,0,14,fade);
   ctx.translate(x,y);
   ctx.scale(reach,reach);
+  if (!shelf) {
+    // The brass desk telescope tracks a second body on a tilted orbit.
+    ctx.save();
+    ctx.rotate(.58 + .23*sin(t*2));
+    ctx.strokeStyle = "#ffda8b88";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0,0,102,40,0,0,2*PI);
+    ctx.stroke();
+    for (let i=0; i<item.count; i++) {
+      const a = t*2.7 + 2*PI*i/item.count;
+      const dx = 102*cos(a), dy = 40*sin(a);
+      glow(ctx,dx,dy,27,"#ffb835",fade);
+      sparkle(ctx,dx,dy,10,fade);
+    }
+    ctx.restore();
+  }
   glow(ctx,0,0,105,"#70caff",fade);
   ctx.globalAlpha = fade;
   if (item.count === 3) {
@@ -268,21 +286,30 @@ function porcelainPet(ctx, count, t, fade) {
 
 function meteorShower(ctx, item, t, fade) {
   ctx.clip(panes);
+  const style = item.scene.motif;
+  const color = { mint:"#76fff1", amber:"#ffd45d", silver:"#f2faff", rain:"#82cfff", autumn:"#ff9953", violet:"#d596ff" }[style] || "#fffbea";
   for (let i = 0; i < (item.approaching ? 1 : item.count === 3 ? 12 : 8); i++) {
     const u = (t - i * (item.count === 3 ? .21 : .18)) / .95;
     if (u < 0 || u > 1) continue;
-    const x = 875 - 266 * u + 30 * sin(i * 5), y = 276 + i % 4 * 39 + u * 150;
+    const dx = style === "rain" ? 61 : style === "violet" ? 120 + 36 * (i % 5) : style === "mint" ? 330 : 266;
+    const x = (style === "rain" ? 780+88*sin(5*i) : 875) - dx*u + 30*sin(i*5);
+    const y = 276 + i%4*39 + u*(style === "rain" ? 240 : 150);
     const bright = i % 4 === 0;
     if (bright) glow(ctx,x,y,40,"#9cffff",fade * .8 * sin(PI*u));
-    ctx.lineWidth = bright ? 5 : 2.5;
-    const tail = ctx.createLinearGradient(x,y,x+105,y-59);
-    tail.addColorStop(0, "#fffbea");
+    ctx.lineWidth = style === "silver" ? 1.8 : bright ? 5 : 2.5;
+    const length = dx * .4, rise = style === "rain" ? 96 : 60;
+    const tail = ctx.createLinearGradient(x,y,x+length,y-rise);
+    tail.addColorStop(0, color);
     tail.addColorStop(1, i % 2 ? "#96ffff00" : "#ffbc6500");
     ctx.globalAlpha = fade * sin(PI*u);
     ctx.strokeStyle = tail;
     ctx.beginPath();
     ctx.moveTo(x,y);
-    ctx.lineTo(x+105,y-59);
+    ctx.lineTo(x+length,y-rise);
+    if (style === "autumn" || style === "amber") {
+      ctx.moveTo(x, y+(style === "autumn" ? 19 : 0));
+      ctx.lineTo(x+length*.8,y-27);
+    }
     ctx.stroke();
     sparkle(ctx,x,y,bright ? 17 : 10,fade * sin(PI*u));
   }
@@ -407,6 +434,7 @@ function rugTrail(ctx, item, t) {
     ctx.restore();
   }
   if (!item.approaching) {
+    weave(ctx,item.scene.motif,t,fade);
     ctx.beginPath();
     ctx.ellipse(0,0,351,99,0,0,2*PI);
     ctx.clip();
@@ -433,11 +461,18 @@ function rugTrail(ctx, item, t) {
   ctx.restore();
 }
 
-export function drawDiscovery(ctx, profile, id, count) {
+export function drawDiscovery(ctx, profile, scene, count) {
+  const id = scene.slot;
+  const [x,y] = {
+    desk:[1240,510], picture:[1240,365], bed:[332,701], plant:[513,704], equipment:[1383,755],
+    charm:[1026,345], clock:[469,321], shelf:[368,356], books:[241,267], cushion:[998,744],
+    lantern: { left:[114,339], middle:[949,266], right:[1391,339] }[scene.kind]
+  }[id] || [790,886];
   if (id === "window" && ["sunrise", "aurora"].includes(profile.window)) {
     sky(ctx, rayTexture(), 2, profile.window === "sunrise", .38);
   }
-  respond(ctx, profile, { id, count }, id === "rug" ? 1.53 : 1.06);
+  respond(ctx, profile, { id, count, scene, x, y, contact: id === "rug" ? 790 : x+(x<750?114:-114), hand:y+65 },
+    id === "rug" ? 1.53 : scene.motif === "cup" ? 1.8 : 1.06);
 }
 
 // Short, tap-driven vignettes share the panorama's light layer and clock.
@@ -445,8 +480,11 @@ function respond(ctx, profile, item, t) {
   const { id } = item;
   const kind = profile[id];
   if (id === "rug") return rugTrail(ctx, item, t);
+  if (!item.approaching && id !== "window" && item.scene.motif !== "lens") {
+    return vignette(ctx, item, t);
+  }
   const special = item.count === 3;
-  const p = t / (special ? 3.6 : 2.4);
+  const p = t / (item.approaching ? special ? 3.6 : 2.4 : 4.2);
   const fade = Math.min(1, t * 9, (1 - p) * 3);
   if (id === "window" || id === "telescope" || kind === "telescope" || kind === "ceramicfox") {
     ctx.save();
@@ -680,7 +718,7 @@ export function caveLight(world, profile) {
     for (const light of lanterns) {
       let { x, y } = light;
       for (const [item, start] of taps) {
-        if (item.id === "lantern" && Math.abs(item.x - x) < 20) {
+        if (item.id === "lantern" && time - start < 2.4 && Math.abs(item.x - x) < 20) {
           [x, y] = swingLantern(ctx, scene, light, time - start);
         }
       }

@@ -1,3 +1,4 @@
+import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { sparkle, revealCards } from "./effects.js?v=2";
 import {
   affirmationOn, allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
@@ -7,18 +8,18 @@ import {
   courseAvailable, coursePrice, fragmentsNeeded, fragmentsOf, lessonAvailable, marketItemBought, marketOffers, marketSeconds, marketWindow, nextEquipment, planDailyLesson,
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile as persistProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
-} from "./game.js?v=19";
-import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=29";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=7";
+} from "./game.js?v=20";
+import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=30";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=8";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=19";
+} from "./adventure.js?v=20";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=28";
+} from "./adventure_ui.js?v=29";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -376,11 +377,27 @@ function companionLine(mask) {
   return { line: "Я рад, что ты заглянул. Как у тебя день?", label: "Поговорить", action: "chat" };
 }
 
-const discoveries = {
-  window: { title: "Звездопад", hint: "Коснись окна", story: "Мы проводили глазами самую яркую звезду. Я успел загадать желание!" },
-  telescope: { title: "Карманный космос", hint: "Загляни в телескоп на полке", story: "Луч из телескопа развернул прямо над полкой целый кусочек неба." },
-  rug: { title: "Светящиеся следы", hint: "Коснись коврика", story: "Я прижал лапу к последнему следу, и по коврику разбежались волны света." }
-};
+const sceneList = Object.values(discoveries);
+let albumFocus;
+
+function sceneLabel(scene) {
+  const special = {
+    window: "Зимний вечер", rug: "Звёздный коврик", "bed-classic": "Медовая кровать", "bed-mint": "Мятная кровать",
+    "rug-moon": "Лунный коврик", "picture-tupac": "Портрет Tupac", "picture-girl": "Портрет Girl",
+    books: "Книги на полке", telescope: "Телескоп на полке", "shelf-empty": "Бутылочка на полке",
+    "lantern-left": "Левый фонарь", "lantern-middle": "Фонарь у окна", "lantern-right": "Правый фонарь",
+    "picture-postcard": "Открытка от суриката", "picture-lantern": "Фонарь светлячков"
+  };
+  return special[scene.key] ?? itemById(scene.kind)?.label ?? wardrobeSlots[scene.slot].options[0].label;
+}
+
+function sceneHint(scene) {
+  const hints = {
+    window: "Коснись окна", rug: "Коснись коврика", telescope: "Загляни в телескоп на полке",
+    bed: "Коснись кровати", picture: "Коснись картины", equipment: "Коснись снаряжения", books: "Коснись книг"
+  };
+  return hints[scene.slot] || "Найди в пещере «" + sceneLabel(scene) + "»";
+}
 
 function nextActivity(mask) {
   const next = wishesOn(profile, day).find(wish => !(wish.bit & mask));
@@ -434,7 +451,7 @@ function home() {
   const celebrate = celebrateAtHome;
   const replay = replayScene;
   replayScene = "";
-  const focusSlot = replay || focusRoomSlot;
+  const focusSlot = discoveries[replay]?.slot || focusRoomSlot;
   const reaction = roomComment;
   celebrateAtHome = false;
   focusRoomSlot = "";
@@ -481,12 +498,12 @@ function home() {
   const room = screen.querySelector(".room");
   updateWalkRing(room.querySelector(".walk-ring"), stepsOn(profile, day));
   const dialogue = room.querySelector(".room-dialogue");
-  const missing = () => Object.keys(discoveries).find(id => !profile.discoveries[id]);
+  const missing = () => sceneList.find(scene => !profile.discoveries[scene.key] && inRoom(scene, profile));
   let newScene;
   dialogue.addEventListener("click", event => {
     if (event.target.closest('[data-companion="discover"]')) {
       dialogue.replaceChildren();
-      const target = room.querySelector(`.room-world [data-furnishing="${missing()}"]`);
+      const target = room.querySelector(`.room-world [data-opening="${missing()?.key}"]`);
       target?.click();
     }
   });
@@ -494,7 +511,7 @@ function home() {
   if (missing() && missing() !== hintedScene && !comment && !celebrate && !replay) {
     notice = setTimeout(() => {
       hintedScene = missing();
-      dialogue.innerHTML = companionMarkup({ line: discoveries[missing()].hint + ". Покажу тебе секрет!", label: "Показать", action: "discover" });
+      dialogue.innerHTML = companionMarkup({ line: sceneHint(missing()) + ". Покажу тебе секрет!", label: "Показать", action: "discover" });
     }, 4200);
   }
   const stop = mountBurrow(room, profile, mood, { celebrate, focusSlot, replay, settle: !replay && focusSlot === "rug", greet: Boolean(comment),
@@ -510,28 +527,27 @@ function home() {
         showDiscovery(id);
         return;
       }
-      if (!known) newScene = id;
+      if (count > known) newScene = id;
       if (id !== newScene && replay !== id) return;
       clearTimeout(notice);
       notice = setTimeout(() => {
-        dialogue.innerHTML = `<button class="scene-saved" type="button" data-go="album">${uiIcon("album")}
+        dialogue.innerHTML = `<button class="scene-saved" type="button" data-go="album" data-focus-scene="${id}">${uiIcon("album")}
           <span>${discoveries[id].title}<small>${newScene !== id ? "Вернуться в альбом" : "В альбом"} ›</small></span></button>`;
         newScene = null;
         sparkle(dialogue.firstElementChild, "#ffe492", 58);
         notice = setTimeout(() => dialogue.querySelector(".scene-saved:not(:focus)")?.remove(), 7600);
-      }, 2400);
+      }, 3100);
     },
-    onObserve: (id, reduced) => {
+    onObserve: () => {
       clearTimeout(notice);
-      if (reduced) dialogue.innerHTML = companionMarkup({ line: furnishingReactions[id] });
-      else dialogue.replaceChildren();
+      dialogue.replaceChildren();
     },
     onInteract: (visit) => {
       clearTimeout(notice);
       const lines = [
         nextActivity(mask),
         { line: "Я здесь. Расскажешь, как у тебя дела?", label: "Поговорить", action: "chat" },
-        missing() ? { line: "Попробуй три быстрых касания. " + discoveries[missing()].hint + "!", label: "Показать", action: "discover" }
+        missing() ? { line: "Попробуй три быстрых касания. " + sceneHint(missing()) + "!", label: "Показать", action: "discover" }
           : { line: "Помнишь наш первый звездопад?", label: "В альбом", action: "album" }
       ];
       dialogue.innerHTML = companionMarkup(lines[visit % lines.length]);
@@ -982,8 +998,8 @@ function fillBowl(count) {
   }).join("");
 }
 
-function postcardArt(id) {
-  return `<canvas width="600" height="360" data-postcard="${id}" aria-hidden="true"></canvas>`;
+function postcardArt(id, width = 600) {
+  return `<canvas width="${width}" height="${width * .6}" data-postcard="${id}" aria-hidden="true"></canvas>`;
 }
 
 function showDiscovery(id) {
@@ -994,20 +1010,88 @@ function showDiscovery(id) {
   paintDiscoveries(dialog, profile);
 }
 
+function archivedScene(scene) {
+  // A replay of stored furniture uses a temporary room, never the saved inventory.
+  const room = sceneRoom(scene, profile);
+  const mood = moodOf(profile.happiness);
+  showDialog(scene.title, `<div class="home replay-room" inert><div class="room">${roomMarkup(mood)}</div></div>
+    <p>${scene.story}</p>`, "В альбом");
+  const stop = mountBurrow(dialog.querySelector(".room"), room, mood, { replay: scene.key, onDiscover() {} });
+  dialog.addEventListener("close", stop, { once: true });
+}
+
+function sceneRequirement(scene) {
+  const owned = availableOptions(profile, scene.slot).some(item => item.id === scene.kind);
+  const instruction = scene.kind === "empty" ? "Сними украшение с нижней полки."
+    : owned ? "Установи предмет в инвентаре, затем коснись его в пещере."
+    : scene.kind === "postcard" ? "Открой письмо от суриката на третий день."
+    : scene.kind === "lantern" ? "Заверши первые раскопки и повесь картину."
+    : scene.kind === "excavationlamp" ? "Ищи этот светильник на третьей глубине раскопок."
+    : "Получи этот предмет и установи его в пещере.";
+  showDialog(sceneLabel(scene), `<div class="still-scene">${postcardArt(scene.key)}</div><p>${instruction}</p>
+    ${owned ? '<button class="primary wide" data-sheet-go="wardrobe">В инвентарь</button>' : ""}`, "Закрыть");
+  paintDiscoveries(dialog, profile);
+}
+
+function albumScenes() {
+  const book = screen.querySelector(".scene-book");
+  const filter = book.querySelector("select");
+  const list = book.querySelector(".scene-pages");
+  const current = sceneList.filter(scene => inRoom(scene, profile));
+  const collected = sceneList.filter(scene => profile.discoveries[scene.key]);
+  const categories = { current: "В пещере", collected: "Собрано", lantern: "Фонари", books: "Книги", telescope: "Телескоп на полке" };
+  const sets = { current, collected, ...groups };
+  filter.innerHTML = Object.entries(sets).map(([id, entries]) => {
+    const title = categories[id] || wardrobeSlots[id].title;
+    const known = entries.filter(scene => profile.discoveries[scene.key]).length;
+    return `<option value="${id}">${title} · ${known}/${id === "collected" ? sceneList.length : entries.length}</option>`;
+  }).join("");
+  const focus = discoveries[albumFocus];
+  albumFocus = "";
+  if (focus) current.sort((a,b) => Number(b === focus) - Number(a === focus));
+  let page = 0;
+  function show() {
+    const entries = sets[filter.value];
+    const pages = Math.ceil(entries.length / 5);
+    list.innerHTML = entries.slice(page*5,page*5+5).map(scene => {
+      const known = profile.discoveries[scene.key];
+      const available = inRoom(scene, profile);
+      const caption = known ? "Посмотреть" : available ? "Открыть в пещере" : "Как открыть?";
+      return `<button class="scene-card ${known ? "collected" : ""}" type="button" data-scene="${scene.key}">
+        ${postcardArt(scene.key, 320)}
+        <span><strong>${scene.title}</strong><em>${sceneLabel(scene)}</em><small>${caption}</small></span>
+        <i aria-hidden="true">${known ? "▶" : available ? "›" : uiIcon("lock")}</i></button>`;
+    }).join("") || "<p>Коснись предмета в пещере, чтобы сохранить первую сцену.</p>";
+    book.querySelector(".scene-pager").hidden = pages <= 1;
+    book.querySelector("output").textContent = (page + 1) + " / " + pages;
+    paintDiscoveries(list, profile);
+  }
+  filter.onchange = () => { page = 0; show(); };
+  for (const button of book.querySelectorAll("[data-page-step]")) {
+    button.onclick = () => {
+      const pages = Math.ceil(sets[filter.value].length / 5);
+      page = (page + Number(button.dataset.pageStep) + pages) % pages;
+      show();
+      book.scrollIntoView({ block: "start" });
+    };
+  }
+  show();
+}
+
 function albumPage() {
   const count = profile.memoryKeys.length;
   screen.innerHTML = `<section class="page album">
     ${back("profile", "В профиль")}
     <header class="album-head"><div><h1>Альбом пещеры</h1><p>${count} из ${memories.length} воспоминаний</p></div>${uiIcon("album")}</header>
     <section class="scene-book">
-      <h2>Открытия пещеры <small>${Object.keys(profile.discoveries).length} / 3</small></h2>
-      ${Object.entries(discoveries).map(([id, scene]) => {
-        const known = profile.discoveries[id];
-        return `<button class="scene-card ${known ? "collected" : ""}" type="button" data-scene="${id}">
-          ${postcardArt(id)}
-          <span><strong>${scene.title}</strong><small>${known ? "Посмотреть" : scene.hint}</small></span>
-          <i aria-hidden="true">${known ? "▶" : "›"}</i></button>`;
-      }).join("")}
+      <h2>Открытия пещеры <small>${Object.keys(profile.discoveries).length} / ${sceneList.length}</small></h2>
+      <select aria-label="Предметы и открытия"></select>
+      <div class="scene-pages"></div>
+      <div class="scene-pager">
+        <button type="button" class="secondary" data-page-step="-1" aria-label="Предыдущая страница">‹</button>
+        <output></output>
+        <button type="button" class="secondary" data-page-step="1" aria-label="Следующая страница">›</button>
+      </div>
       <p>Коснись предмета три раза подряд, чтобы увидеть особую анимацию.</p>
     </section>
     <h2>Воспоминания</h2>
@@ -1020,7 +1104,7 @@ function albumPage() {
       </button>`;
     }).join("")}</div>
   </section>`;
-  paintDiscoveries(screen, profile);
+  albumScenes();
 }
 
 function showMemory(id) {
@@ -1947,7 +2031,7 @@ function profilePage() {
     </div>
     <button class="profile-chat" type="button" data-go="chat">${uiIcon("postcard")} Чат с сурикатом <span aria-hidden="true">›</span></button>
     <button class="profile-album" type="button" data-go="album">${uiIcon("album")}
-      <span><strong>Альбом пещеры</strong><small>${profile.memoryKeys.length}/${memories.length} воспоминаний · ${Object.keys(profile.discoveries).length}/3 открытий</small></span><span aria-hidden="true">›</span></button>
+      <span><strong>Альбом пещеры</strong><small>${profile.memoryKeys.length}/${memories.length} воспоминаний · ${Object.keys(profile.discoveries).length}/${sceneList.length} открытий</small></span><span aria-hidden="true">›</span></button>
     <button class="profile-chat" type="button" data-go="tutorial">${uiIcon("courses")} Обучение <span aria-hidden="true">›</span></button>
     <section class="profile-progress">
       <header class="section-header"><h2>Хотелки</h2></header>
@@ -2194,7 +2278,10 @@ document.querySelector("#app").addEventListener("click", (event) => {
   if (button.dataset.purchase) { requestPurchase(button); return; }
   if (button.dataset.scene) {
     const id = button.dataset.scene;
-    if (profile.discoveries[id] && matchMedia("(prefers-reduced-motion: reduce)").matches) showDiscovery(id);
+    const scene = discoveries[id];
+    if (!profile.discoveries[id] && !inRoom(scene, profile)) sceneRequirement(scene);
+    else if (profile.discoveries[id] && matchMedia("(prefers-reduced-motion: reduce)").matches) showDiscovery(id);
+    else if (!inRoom(scene, profile)) archivedScene(scene);
     else {
       replayScene = id;
       navigate("home");
@@ -2214,6 +2301,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
   }
   if (button.hasAttribute("data-hang-postcard")) mark("postcard", true);
   if (button.hasAttribute("data-celebrate")) celebrateAtHome = true;
+  if (button.dataset.focusScene) albumFocus = button.dataset.focusScene;
   if (button.dataset.go) navigate(button.dataset.go, button.dataset.filter);
   if (button.dataset.stat) showStat(button.dataset.stat);
   if (button.dataset.finish) mark(button.dataset.finish);

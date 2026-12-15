@@ -1,4 +1,4 @@
-import { sprite, toAsset } from "./game.js?v=19";
+import { sprite, toAsset } from "./game.js?v=20";
 
 // Each pose records the atlas cell and the x coordinate of its planted paw in the 256px frame.
 const mainSteps = [
@@ -383,25 +383,26 @@ function moveJoints(rig, state) {
   const scan = Math.sin(time * .82 + .8) * .45 + Math.sin(time * 1.47) * .17;
   const tired = mood === "tired";
   const pose = [...bind];
-  const hop = action === "hop" ? Math.sin(Math.PI * clamp((elapsed - .12) / .42, 0, 1)) : 0;
-  const crouch = action === "hop" ? Math.sin(Math.PI * clamp(elapsed / .15, 0, 1)) * 5
-    + Math.sin(Math.PI * clamp((elapsed - .52) / .15, 0, 1)) * 3 : 0;
+  const jump = action === "bounce" ? elapsed - .84 : action === "hop" ? elapsed : -1;
+  const hop = Math.sin(Math.PI * clamp((jump - .12) / .42, 0, 1));
+  const crouch = Math.sin(Math.PI * clamp(jump / .15, 0, 1)) * 5
+    + Math.sin(Math.PI * clamp((jump - .52) / .15, 0, 1)) * 3;
   const nibble = action === "nibble" ? Math.sin(Math.PI * clamp(elapsed / .42, 0, 1)) : 0;
   const perk = action === "perk" ? Math.sin(Math.PI * clamp(elapsed / .72, 0, 1)) : 0;
   const listen = action === "listen" ? Math.sin(time * 5.2) : 0;
-  const { attention = 0, tilt = 0 } = state;
+  const { attention = 0, tilt = 0, flinch = 0, dance = 0 } = state;
   const sniff = action === "sniff" ? attention * Math.sin(elapsed * 15) : 0;
   const warming = action === "warm" ? attention : 0;
   const peek = action === "telescope" ? attention * (12 * smooth(.48, 1.32, elapsed) - 6) : 0;
-  const press = action === "rug" ? smooth(.56, .96, elapsed) * (1 - smooth(1.11, 1.7, elapsed)) : 0;
-  const lean = peek + press * 5 + attention * (action === "nap" ? -3 : action === "watch" ? 1 : 5);
+  const press = action === "dig" ? smooth(.37, .82, elapsed) * (1 - smooth(.85, 1.28, elapsed)) : action === "rug" ? smooth(.56, .96, elapsed) * (1 - smooth(1.11, 1.7, elapsed)) : 0;
+  const lean = peek + dance * 5 + flinch * 8 + press * 7 + attention * (action === "nap" ? -3 : action === "watch" ? 1 : 5);
   const step = (state.walkPhase ?? 0) * 2;
   const end = (state.walkLength ?? 1) * 2;
   const weight = Math.sin(Math.PI * step);
   const stride = Math.sin(2 * Math.PI * step) * .5;
-  const shift = -sit * 5 + weight * 1.25;
+  const shift = -sit * 5 + weight * 1.25 + dance * 3;
   // Lower the pelvis at double support, then rise over the planted paw.
-  const rise = sit * 13 + crouch - hop * 23 + weight * weight * 2.3;
+  const rise = sit * 13 + crouch + 3 * Math.abs(dance) + press * 3 - hop * 23 + weight * weight * 2.3;
   pose[0] = add(bind[0], shift, rise);
   pose[1] = add(bind[1], shift + idle * .8 + lean * .55 - stride * 1.7, rise - idle * 1.1 + tired * 1.5);
   pose[2] = add(bind[2], shift - sit * 2 + look * 3 + nibble * 9 + listen * 1.1 + lean + sniff,
@@ -412,7 +413,7 @@ function moveJoints(rig, state) {
     const elbow = shoulder + 1, paw = shoulder + 2;
     pose[shoulder] = add(bind[shoulder], pose[1][0] - bind[1][0], pose[1][1] - bind[1][1]);
     const reach = direction === -1 ? state.raise ?? 0 : 0;
-    const swing = reach * -.32 + (weight * .18 - sit * .07) * direction - perk * .19 * direction - hop * .14 * direction
+    const swing = dance * .22 + reach * -.32 + (weight * .18 - sit * .07) * direction - perk * .19 * direction - hop * .14 * direction
       - warming * (.14 + .04 * Math.sin(elapsed * 8 + direction))
       - attention * (action === "inspect" && direction === -1 ? .21 : 0);
     const move = (index, rotation) => {
@@ -558,7 +559,7 @@ export function mountMeerkat(element, mood = "calm") {
     else {
       const { look = 0, time } = frameState;
       const beat = trick ? frameState.elapsed % 5.6 : 0;
-      const raise = smooth(.05, .73, beat) * (1 - smooth(1.91, 2.21, beat));
+      const tossReach = smooth(.05, .73, beat) * (1 - smooth(1.91, 2.21, beat));
       const toss = beat >= 2.02 && beat < 2.82;
       const action = toss ? "hop" : frameState.action;
       const elapsed = toss ? beat - 2.02 : frameState.elapsed ?? 0;
@@ -566,31 +567,48 @@ export function mountMeerkat(element, mood = "calm") {
       const chewing = action === "nibble" ? Math.abs(Math.sin(elapsed * 17)) * (1 - smooth(.28, .5, elapsed)) : 0;
       const rest = action === "nap" || action === "nest" || action === "rug";
       const sky = action === "window" || action === "telescope";
-      const end = rest ? 4.2 : sky ? 3.65 : 2.65;
+      const end = frameState.scene || rest ? 4.2 : 2.65;
       const attention = frameState.observing ? smooth(0, .54, elapsed) * (1 - smooth(end - .55, end, elapsed)) : 0;
-      const sleeping = action === "nap" ? attention : 0;
-      const tilt = raise * (.95 * smooth(.54, 1.52, beat) - .55) + attention * (action === "watch" ? 1 + .26 * Math.sin(elapsed * 3)
+      const dance = action === "dance" ? attention * Math.sin(elapsed * 5) : 0;
+      const sneeze = action === "sneeze" ? Math.exp(-(((elapsed - 1.21) * 7) ** 2)) : 0;
+      const flinch = sneeze - (action === "pop" ? Math.exp(-(((elapsed - 1.89) * 5) ** 2)) : 0);
+      const sleeping = action === "nap" ? attention : sneeze;
+      const hold = smooth(.62, 1.64, elapsed) * (1 - smooth(2.42, 3.46, elapsed));
+      const raise = tossReach + attention * (
+        action === "paint" ? .55 + .4 * Math.sin(elapsed * 6)
+        : action === "play" ? .56 - .41 * Math.cos(elapsed * 7)
+        : action === "dance" ? .46 + .32 * dance
+        : action === "release" ? smooth(.62, 2.32, elapsed)
+        : action === "dig" ? 1 - smooth(.24, .81, elapsed)
+        : ["catch","warm","read","sip","pop"].includes(action) ? hold : 0);
+      const high = ["books","lantern","clock","charm","shelf","picture"].includes(frameState.scene);
+      const track = high ? .94 - .86 * hold : -.42 + .83 * hold;
+      const tilt = .31 * dance - .94 * flinch + tossReach * (.95 * smooth(.54, 1.52, beat) - .55) + attention * (action === "watch" ? 1 + .26 * Math.sin(elapsed * 3)
         : action === "window" ? 1.3 - .5 * smooth(.38, 1.31, elapsed) + .2 * Math.sin(elapsed * 4)
         : action === "telescope" ? 1.36 - .5 * smooth(.55, 1.35, elapsed)
         : action === "rug" ? -.76 + .42 * smooth(1.16, 1.84, elapsed)
-        : action === "warm" ? .44 : action === "inspect" || action === "sniff" ? -.78 : 0)
+        : action === "follow" ? (high ? 1 : .35) + .28 * Math.sin(elapsed * 4)
+        : action === "dig" ? -.75 + .94 * smooth(.9, 1.78, elapsed)
+        : action === "read" || action === "sip" ? .32 - .92 * hold
+        : action === "release" ? .3 + .82 * smooth(1.7, 3, elapsed)
+        : action === "inspect" || action === "sniff" ? -.78 : track)
         - sleeping * (.78 + .23 * Math.sin(elapsed * 3.6));
       const idle = !action && frameState.walkPhase == null;
       const dt = Math.max(0, time - lastExpression);
       lastExpression = time;
       idleSmile = mix(idleSmile, idle ? 1 : 0, 1 - Math.exp(-dt * 10));
       const grin = idleSmile * Math.max(0, Math.sin(time * 1.11 - .55)) ** 4;
-      const wonder = sky || action === "watch" || action === "inspect" ? attention : 0;
-      const surprise = raise * .88 + wonder * (.7 + .3 * Math.sin(elapsed * 3));
-      const relax = rest || action === "warm" ? attention : 0;
+      const wonder = sky || ["watch","inspect","pop","follow","release"].includes(action) ? attention : 0;
+      const surprise = Math.max(tossReach * .88, Math.abs(flinch), wonder * (.7 + .3 * Math.sin(elapsed * 3)));
+      const relax = rest || ["warm","dance","play","catch","bounce","sniff","paint"].includes(action) ? attention : 0;
       const moodSmile = mood === "happy" ? .48 : mood === "tired" ? -.38 : .04;
       const smile = mix(moodSmile, .94, Math.max(grin * .85, joy, relax * .72)) - surprise * .25;
-      const opening = Math.max(joy, chewing * .68, surprise * .85, grin * .61,
+      const opening = Math.max(action === "sip" ? hold * .7 : 0, joy, chewing * .68, surprise * .85, grin * .61,
         action === "listen" ? .32 + .26 * Math.sin(time * 5.2) : 0);
       const blink = Math.max(blinkAt(time, mood === "tired"), sleeping);
-      const focus = action === "window" ? .31 + facing * (.64 - 1.28 * smooth(.4, 1.32, elapsed)) : .88;
+      const focus = action === "follow" || action === "paint" ? .73 * Math.sin(elapsed * 4) : action === "window" ? .31 + facing * (.64 - 1.28 * smooth(.4, 1.32, elapsed)) : .88;
       const gaze = mix(Math.sin(time * .82 + 1.1) * .63 + look * .67, focus, Math.max(raise, Math.abs(tilt) * .75));
-      const pose = moveJoints(rig, { mood, ...frameState, attention, tilt, action, elapsed, raise });
+      const pose = moveJoints(rig, { mood, ...frameState, attention, tilt, action, elapsed, raise, dance, flinch });
       // A tap can interrupt a step while a paw is still in the air.
       if (stoppingPose) {
         const t = smooth(0, .16, time - stoppedAt);

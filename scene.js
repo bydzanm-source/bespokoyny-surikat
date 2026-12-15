@@ -1,6 +1,7 @@
-import { caveLight, drawDiscovery } from "./cave-light.js?v=6";
-import { itemById, toAsset } from "./game.js?v=19";
-import { mountMeerkat, stepLength } from "./meerkat.js?v=7";
+import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
+import { caveLight, drawDiscovery } from "./cave-light.js?v=7";
+import { itemById, toAsset } from "./game.js?v=20";
+import { mountMeerkat, stepLength } from "./meerkat.js?v=8";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -398,17 +399,32 @@ export async function paintDiscoveries(container, profile) {
   const room = document.createElement("canvas");
   room.width = 1500;
   room.height = 1000;
-  await paintBurrow(room, profile);
-  const frames = { window: [500, 273, 496], telescope: [135, 95, 445], rug: [390, 550, 780] };
+  // Centre, height and width of the crop, in panorama pixels.
+  const frames = {
+    window:[750,424,496], telescope:[375,228,445], rug:[780,772,750], books:[278,235,436],
+    bed:[365,607,630], desk:[1214,448,565], picture:[1210,322,560], shelf:[355,307,498],
+    plant:[530,647,526], equipment:[1250,659,500], charm:[1020,305,520],
+    clock:[471,309,455], cushion:[995,629,575]
+  };
+  let painted;
   for (const canvas of container.querySelectorAll("[data-postcard]")) {
-    const id = canvas.dataset.postcard;
-    const [x, y, width] = frames[id];
+    if (!canvas.isConnected) break;
+    const scene = discoveries[canvas.dataset.postcard];
+    const state = sceneRoom(scene, profile);
+    if (painted !== state) {
+      await paintBurrow(room, state);
+      painted = state;
+    }
+    const [cx, cy, width] = scene.slot === "lantern"
+      ? { left:[192,282,384], middle:[949,222,464], right:[1304,308,392] }[scene.kind]
+      : frames[scene.slot];
+    const x = cx - width / 2, y = cy - width * .3;
     const ctx = canvas.getContext("2d");
     ctx.save();
     ctx.scale(canvas.width / width, canvas.width / width);
     ctx.translate(-x, -y);
     ctx.drawImage(room, 0, 0);
-    drawDiscovery(ctx, profile, id, profile.discoveries[id] || 2);
+    drawDiscovery(ctx, state, scene, profile.discoveries[scene.key] || 2);
     ctx.restore();
   }
 }
@@ -425,7 +441,7 @@ export function mountBurrow(stage, profile, mood, {
 
   const illuminate = caveLight(world, profile);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const focusPositions = { bed: .2, telescope: .34, rug: replay ? .47 : .54, window: replay ? .405 : .46, desk: .76, picture: .76, shelf: .20, charm: .64, cushion: .67, plant: .42, clock: .32, equipment: .87 };
+  const focusPositions = { bed: .2, telescope: .34, rug: .54, window: .46, desk: .76, picture: .76, shelf: .20, charm: .64, cushion: .67, plant: .42, clock: .32, equipment: .87 };
   const measure = () => Math.max(1, stage.clientHeight * 1.5 / Math.max(1, stage.clientWidth));
   let ratio = measure();
   const cameraFor = x => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
@@ -434,7 +450,7 @@ export function mountBurrow(stage, profile, mood, {
   const start = performance.now();
   let last = start, frame, time = 0;
   let x = Math.max(margin(), Math.min(1 - margin(), focusPositions[focusSlot] ?? (profile.plant === "empty" ? .335 : .42)));
-  let facing = replay === "telescope" || x >= .76 ? -1 : 1;
+  let facing = x >= .76 ? -1 : 1;
   let camera = cameraFor(x);
   let stopUntil = settle ? 5 : greet ? 3.8 : focusSlot ? 2 : 1.45;
   let stride = .054;
@@ -447,7 +463,8 @@ export function mountBurrow(stage, profile, mood, {
   // Object bounds in panorama pixels. Stand a little to the side to keep the item in view.
   const places = [
     ["window", "Посмотреть в окно", 621, 270, 255, 310, "watch"],
-    ["telescope", "Заглянуть в телескоп", 190, 226, 220, 90, "watch"],
+    ["books", "Раскрыть книги на верхней полке", 185, 218, 112, 98, "watch"],
+    ["telescope", "Заглянуть в телескоп", 297, 218, 115, 98, "watch"],
     ["shelf", "Рассмотреть предмет на нижней полке", 190, 316, 220, 95, profile.shelf === "musicbox" ? "listen" : "watch"],
     ["lantern", "Зажечь гирлянду слева", 64, 259, 100, 146, "watch"],
     ["lantern", "Зажечь гирлянду у окна", 896, 183, 91, 135, "watch"],
@@ -467,12 +484,17 @@ export function mountBurrow(stage, profile, mood, {
   let lastTap, lastTapAt;
   function touch(item) {
     const now = performance.now();
-    const repeat = item.id !== "lantern" && item === lastTap && now - lastTapAt <= 800;
+    const repeat = item === lastTap && now - lastTapAt <= 800;
     item.count = repeat ? item.count + 1 : 1;
     lastTap = item.count === 3 ? null : item;
     lastTapAt = now;
-    item.approaching = item.discovery && visiting !== item;
+    if (visiting && visiting !== item && visiting.id !== "lantern") taps.delete(visiting);
+    item.approaching = visiting !== item;
     taps.set(item, time);
+    animatePiece(item);
+  }
+
+  function animatePiece(item) {
     const piece = pieces[item.id];
     if (!piece || (item.id === "desk" && ["lamp", "telescope"].includes(profile.desk))) return;
     if (item.id === "shelf" && profile.shelf === "ceramicfox") {
@@ -496,15 +518,20 @@ export function mountBurrow(stage, profile, mood, {
       item.id === "charm" ? 2050 : item.id === "cushion" ? 660 : 1030);
   }
   const objects = [];
-  if (onInteract) {
+  let lanternIndex = 0;
+  if (onInteract || replay) {
     for (const [id, label, left, top, width, height, gesture] of places) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.furnishing = id;
       button.setAttribute("aria-label", label);
       button.style.cssText = `left:${left / 15}%;top:${top / 10}%;width:${width / 15}%;height:${height / 10}%`;
-      const discovery = ["window", "telescope", "rug"].includes(id);
-      const item = { id, gesture, discovery, x: left + width / 2, y: top + height / 2, button };
+      const scene = id === "lantern" ? groups.lantern[lanternIndex++] : groups[id].find(entry => inRoom(entry, profile));
+      button.dataset.opening = scene.key;
+      const item = { id, gesture, scene, x: left + width / 2, y: top + height / 2, button };
+      if (id === "shelf") item.x = profile.shelf === "empty" ? 350 : 368;
+      if (id === "desk") item.y = 510;
+      if (id === "lantern") [item.x, item.y] = [[114,339],[949,266],[1391,339]][lanternIndex-1];
       // Hold the original target even if the camera pans before release.
       let pressed = false;
       button.addEventListener("pointerdown", event => {
@@ -519,16 +546,14 @@ export function mountBurrow(stage, profile, mood, {
           button.style.background = "radial-gradient(#ffeb9777, transparent 70%)";
           clearTimeout(item.highlight);
           item.highlight = setTimeout(() => button.style.background = "", 650);
-          if (discovery) onDiscover(id, 3, true);
-          else onObserve(id, true);
+          onDiscover(scene.key, 3, true);
           return;
         }
         if (!pressed) touch(item);
         pressed = false;
-        onObserve(id, false);
+        onObserve();
         if (item.count > 1 && goal === item) return;
-        if (visiting === item && discovery) { visit(item, true); return; }
-        if (item.count > 1 && visiting === item) return;
+        if (visiting === item) { visit(item, true); return; }
         goal = item;
         seat = false;
         stopUntil = time;
@@ -549,7 +574,11 @@ export function mountBurrow(stage, profile, mood, {
   }
 
   if (replay) {
-    const item = objects.find(item => item.id === replay);
+    const item = objects.find(item => item.scene.key === replay);
+    const offset = item.id === "rug" ? .045 : item.id === "telescope" ? .14 : .099;
+    facing = item.x < 750 && item.id !== "window" ? -1 : 1;
+    x = Math.max(margin(), Math.min(1 - margin(), item.x / 1500 - facing * offset));
+    camera = cameraFor(x);
     if (motion.matches) onDiscover(replay, 3, true);
     else {
       goal = item;
@@ -561,23 +590,27 @@ export function mountBurrow(stage, profile, mood, {
   function visit(item, requested = goal === item) {
     goal = null;
     visiting = lastVisit = item;
-    seat = item.gesture === "nap" || item.gesture === "nest";
+    const pose = requested ? item.scene.action : item.gesture;
+    seat = ["nap","nest","rug"].includes(pose);
     avatar.dataset.furnishing = item.id;
-    const scene = requested && item.discovery;
-    if (scene) {
+    if (requested) {
+      const size = avatar.clientWidth / stage.clientHeight * 1000;
+      const approaching = item.approaching;
       item.approaching = false;
-      item.contact = x * 1500 + facing * 48;
+      item.contact = x * 1500 + facing * size * .29;
+      item.hand = 840 - size * .37;
       avatar.dataset.discovery = item.id;
+      if (approaching || replay) animatePiece(item);
       taps.set(item, time);
-      onDiscover(item.id, item.count, false);
+      onDiscover(item.scene.key, item.count, false);
     }
-    react(scene ? item.id : item.gesture, seat ? 4.2 : scene ? 3.65 : 2.65);
+    react(pose, requested || seat ? 4.2 : 2.65);
     stopUntil = actionUntil + .3;
   }
 
   function approach() {
     const delta = goal.x / 1500 - x;
-    const gap = goal.id === "rug" ? .02 : goal.id === "telescope" ? .14 : .083;
+    const gap = goal.id === "rug" ? .02 : goal.id === "telescope" ? .14 : .099;
     const steps = Math.round((Math.abs(delta) - gap) / stride);
     const side = Math.sign(delta) || (x < .5 ? -1 : 1);
     // When the pet obscures an item, step away first and turn to look back at it.
@@ -676,15 +709,16 @@ export function mountBurrow(stage, profile, mood, {
     const turn = turning < 0 ? 0 : Math.sin(Math.PI * Math.min(1, (time - turning) / .48));
     const elapsed = time - actionBegan;
     for (const [item, began] of taps) {
-      if (time - began >= (item.id === "rug" ? 4.2 : item.count === 3 ? 3.6 : 2.4)) taps.delete(item);
+      if (time - began >= (item.approaching ? item.count === 3 ? 3.6 : 2.4 : 4.2)) taps.delete(item);
     }
     illuminate(time, visiting, elapsed, taps);
-    const jumpTime = action === "crystal" ? elapsed - 2.02 : action === "hop" ? elapsed : 0;
+    const jumpTime = action === "bounce" ? elapsed - .84 : action === "crystal" ? elapsed - 2.02 : action === "hop" ? elapsed : 0;
     const airborne = Math.sin(Math.PI * Math.max(0, Math.min(1, (jumpTime - .12) / .42)));
     shadow.style.setProperty("--shadow-scale", 1 - airborne * .28);
     shadow.style.opacity = 1 - airborne * .31;
     const sit = sitProgress * sitProgress * (3 - 2 * sitProgress);
-    character.draw({ time, walkPhase, walkLength: walkEnds / stride, sit, look: turn, action, elapsed, observing: Boolean(visiting) }, facing);
+    character.draw({ time, walkPhase, walkLength: walkEnds / stride, sit, look: turn, action, elapsed,
+      scene: avatar.dataset.discovery, observing: Boolean(visiting) }, facing);
     if (!motion.matches) frame = requestAnimationFrame(draw);
   }
 
@@ -725,6 +759,7 @@ export function mountBurrow(stage, profile, mood, {
   if (celebrate) react("hop", 1.05);
   avatar.addEventListener("celebrate", () => react("hop", 1.05));
   avatar.addEventListener("click", () => {
+    if (visiting && visiting.id !== "lantern") taps.delete(visiting);
     lastTap = goal = visiting = null;
     delete avatar.dataset.discovery;
     delete avatar.dataset.furnishing;
