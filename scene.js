@@ -1,6 +1,6 @@
 import { caveLight } from "./cave-light.js?v=2";
 import { itemById, toAsset } from "./game.js?v=18";
-import { mountMeerkat, stepLength } from "./meerkat.js?v=4";
+import { mountMeerkat, stepLength } from "./meerkat.js?v=5";
 
 const imageCache = new Map();
 function loadArt(file) {

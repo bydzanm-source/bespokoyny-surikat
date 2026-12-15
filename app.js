@@ -8,8 +8,8 @@ import {
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
 } from "./game.js?v=18";
-import { mountBurrow, paintItemPreview } from "./scene.js?v=23";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=4";
+import { mountBurrow, paintItemPreview } from "./scene.js?v=24";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=5";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
@@ -18,7 +18,7 @@ import {
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=25";
+} from "./adventure_ui.js?v=26";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");

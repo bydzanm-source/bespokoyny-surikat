@@ -34,54 +34,74 @@ const base = {
   eyes: [[123, 86, 19, 16], [156, 77, 16, 16]]
 };
 const costumes = {
-  plain: {},
+  plain: {
+    mouth: [148, 109, 14, -0.16],
+    legSeam: Array(13).fill(136), tailEdge: 100
+  },
   astronomer: {
-    legSeam: 130,
+    mouth: [143, 97, 16, 0.01],
+    legSeam: Array(13).fill(130),
     neck: [133, 111], nearArm: [[101, 128], [96, 157], [100, 177]],
     farArm: [[162, 129], [169, 155], [173, 176]], nearLeg: [[116, 187], [108, 215], [111, 241]],
     farLeg: [[148, 186], [145, 215], [151, 240]], eyes: [[123, 73, 16, 15], [153, 72, 15, 15]]
   },
   forester: {
+    mouth: [144, 95, 16, -0.05],
+    legSeam: [134, 134, 133, 132, 131, 129, 127, 130, 136, 138, 138, 138, 138],
     neck: [132, 110], nearArm: [[97, 124], [86, 153], [83, 171]],
     farArm: [[160, 125], [172, 150], [179, 170]], nearLeg: [[122, 203], [111, 225], [118, 242]],
     farLeg: [[147, 195], [140, 223], [134, 239]], tail: [[99, 202], [74, 221], [54, 222]],
     eyes: [[121, 72, 16, 16], [154, 71, 15, 16]]
   },
   meerkat: {
+    mouth: [142, 100, 16, -0.02],
+    legSeam: [134, 134, 133, 132, 131, 130, 131, 134, 137, 138, 138, 138, 138],
     neck: [132, 115], nearArm: [[98, 134], [86, 163], [82, 181]],
     farArm: [[163, 135], [175, 161], [180, 174]], nearLeg: [[119, 190], [111, 221], [122, 241]],
     farLeg: [[148, 186], [150, 216], [144, 233]], tail: [[101, 198], [77, 216], [53, 219]],
     eyes: [[123, 77, 16, 15], [155, 75, 15, 15]]
   },
   raincoat: {
+    mouth: [144, 95, 16, -0.02],
+    legSeam: [135, 134, 132, 131, 131, 131, 131, 135, 138, 139, 140, 140, 140],
     neck: [132, 112], nearArm: [[99, 128], [86, 152], [81, 174]],
     farArm: [[161, 130], [171, 151], [182, 170]], nearLeg: [[118, 190], [116, 216], [124, 241]],
     farLeg: [[148, 188], [149, 215], [142, 236]], tail: [[101, 198], [74, 216], [55, 219]],
     eyes: [[123, 72, 16, 15], [154, 72, 15, 15]]
   },
   heisenberg: {
+    mouth: [144, 96, 16, 0.01],
+    legSeam: [136, 136, 135, 135, 134, 134, 133, 132, 136, 138, 139, 139, 139],
     neck: [133, 115], nearArm: [[100, 133], [88, 158], [83, 179]],
     farArm: [[161, 133], [175, 157], [181, 173]], nearLeg: [[119, 191], [116, 218], [124, 241]],
     farLeg: [[145, 188], [146, 215], [141, 236]], eyes: [[122, 73, 16, 15], [154, 73, 15, 15]]
   },
   golden: {
+    mouth: [142, 106, 16, 0.01],
+    legSeam: [133, 133, 132, 131, 130, 128, 127, 131, 135, 137, 137, 137, 137],
     neck: [132, 117], nearArm: [[105, 138], [92, 161], [85, 181]],
     farArm: [[159, 137], [172, 160], [178, 179]], nearLeg: [[122, 192], [115, 218], [124, 241]],
     farLeg: [[146, 190], [149, 215], [145, 234]], eyes: [[123, 83, 15, 14], [155, 82, 14, 14]]
   },
   coach: {
+    mouth: [143, 100, 16, -0.02],
+    legSeam: [134, 133, 132, 131, 131, 130, 130, 130, 134, 137, 138, 138, 138],
     neck: [131, 113], nearArm: [[99, 132], [86, 158], [83, 180]],
     farArm: [[159, 133], [173, 154], [180, 174]], nearLeg: [[120, 191], [114, 218], [121, 242]],
     farLeg: [[146, 188], [146, 215], [141, 237]], eyes: [[123, 76, 17, 15], [154, 75, 15, 15]]
   },
   hungry: {
+    tailEdge: 91,
+    legSeam: Array(13).fill(130),
     neck: [139, 119], pelvis: [132, 192], chest: [137, 152],
     nearArm: [[105, 127], [100, 146], [122, 161]], farArm: [[169, 127], [181, 145], [168, 161]],
     nearLeg: [[115, 194], [110, 221], [113, 242]], farLeg: [[151, 196], [152, 221], [156, 241]],
     tail: [[103, 209], [78, 223], [57, 224]], eyes: [[132, 79, 17, 15], [170, 83, 14, 15]],
-    mouth: [153, 107, 17, 9]
+    mouth: [152, 108, 13, .20]
   },
   devil: {
+    mouth: [140, 101, 16, 0],
+    legSeam: [132, 132, 131, 129, 127, 126, 125, 129, 134, 135, 135, 135, 135],
     neck: [132, 119], nearArm: [[103, 138], [90, 163], [83, 182]],
     farArm: [[159, 139], [170, 161], [179, 178]], nearLeg: [[121, 204], [116, 222], [122, 241]],
     farLeg: [[147, 201], [146, 219], [139, 236]], tail: [[104, 207], [80, 222], [57, 224]],
@@ -111,20 +131,20 @@ function bindPose(layout) {
 
 function weightVertex(x, y, joints, part) {
   const neck = joints[2][1], hip = joints[0][1];
-  const armHeight = smooth(neck + 9, neck + 29, y) * (1 - smooth(194, 212, y));
-  const nearArm = armHeight * (1 - smooth(joints[4][0] - 13, joints[4][0] + 12, x));
-  const farArm = armHeight * smooth(joints[7][0] - 11, joints[7][0] + 13, x);
+  const armHeight = smooth(neck + 9, neck + 29, y);
+  const nearArm = armHeight * (1 - smooth(joints[6][1] - 4, joints[6][1] + 11, y)) * (1 - smooth(joints[4][0] - 13, joints[4][0] + 12, x));
+  const farArm = armHeight * (1 - smooth(joints[9][1] - 4, joints[9][1] + 11, y)) * smooth(joints[7][0] - 11, joints[7][0] + 13, x);
   const head = 1 - smooth(neck - 8, neck + 12, y);
   const chest = 1 - smooth(joints[1][1] - 4, hip - 6, y);
   const nearElbow = smooth(joints[5][1] - 14, joints[5][1] + 12, y);
   const farElbow = smooth(joints[8][1] - 14, joints[8][1] + 12, y);
   // Match both strips at the hip seam, then assign each sole to just one foot.
-  const tail = part ? Number(part === "tail") : smooth(192, 212, y) * (1 - smooth(87, 105, x));
-  const right = mix(smooth(120, 146, x), Number(part === "far"), smooth(216, 228, y));
+  const tail = mix(smooth(192, 212, y) * (1 - smooth(87, 105, x)), Number(part === "tail"), smooth(208, 220, y));
+  const right = mix(smooth(120, 146, x), Number(part === "far"), smooth(208, 231, y));
   const tip = 1 - smooth(67, 99, x);
   const leg = smooth(hip - 5, 212, y);
-  const paw = smooth(207, 236, y);
-  const bend = .4 * Math.sin(Math.PI * smooth(199, 236, y));
+  const paw = smooth(201, 234, y);
+  const bend = .32 * Math.sin(Math.PI * smooth(195, 234, y));
   const body = (1 - tail) * (1 - nearArm) * (1 - farArm);
   const torso = body * (1 - leg);
   const left = body * leg * (1 - right), far = body * leg * right;
@@ -138,41 +158,33 @@ function weightVertex(x, y, joints, part) {
   ];
 }
 
-// The feet pass in front of one another. Keep the hem continuous and give
-// each paw a separate strip of triangles below it.
+// Follow the inner contour of the foreground leg every four pixels from y=208.
+// Both legs retain their own fur, cuffs and toes from the original illustration.
 function bodyMesh(layout) {
   const vertices = [], triangles = [];
-  const crossed = layout.farLeg[2][0] < 150;
-  const split = layout.legSeam ?? 135;
-  const tail = crossed ? 102 : 98;
-  function patch(left, right, top, bottom, part) {
-    const cols = Math.ceil((right - left) / 8);
-    for (let y = top; y <= bottom; y += part ? 4 : 8) {
+  const seam = layout.legSeam;
+  const overlap = layout.farLeg[2][0] < 150;
+  const tail = layout.tailEdge ?? 101;
+  for (const [part, cols] of [["body",32], ["tail",13], ["far",16], ["near",6]]) {
+    const body = part === "body";
+    const bottom = body ? 208 : 256;
+    for (let y = body ? 0 : 208; y <= bottom; y += body ? 8 : 4) {
+      const edge = seam[(y - 208) / 4] ?? 135;
+      const left = part === "far" ? edge : part === "near" ? tail : 0;
+      const right = part === "near" ? edge : part === "tail" ? tail : 256;
       for (let col = 0; col <= cols; col++) {
         const i = vertices.length;
-        const t = col / cols;
-        const x = mix(left, right, t);
-        let point = [x, y, part, x, y];
-        if (crossed && (part === "near" || part === "far")) {
-          // The rear toes are hidden under the nearer leg in the standing
-          // illustration. Sample the complete paw of the same costume.
-          const edge = [131, 131, 130, 130, 131, 134, 136, 135, 132, 130, 130][(y - 216) / 4];
-          const u = mix(tail, edge, t);
-          const back = part === "far";
-          const start = smooth(216, 240, y);
-          const offset = back ? mix(29, 17, smooth(216, 240, y)) : 0;
-          point = [u + offset, y - (back ? start * 3 : 0), part, u, y];
-        }
-        vertices.push(point);
+        const u = mix(left, right, col / cols);
+        // Keep the shaded heel behind the foreground toes as the feet separate.
+        const back = overlap && part === "far";
+        const heel = back ? (1 - smooth(0, 20, u - edge)) * smooth(208, 230, y) : 0;
+        const trim = heel * smooth(236, 244, y) * 4;
+        vertices.push([u - heel * 6, y, body ? null : part, u + trim, y]);
         if (y === bottom || col === cols) continue;
         triangles.push(i, i + cols + 1, i + 1, i + 1, i + cols + 1, i + cols + 2);
       }
     }
   }
-  patch(0, 256, 0, 216);
-  patch(0, tail, 216, 256, "tail");
-  patch(crossed ? 131 : split, crossed ? 163 : 256, 216, 256, "far");
-  patch(tail, split, 216, 256, "near");
   return { vertices, triangles };
 }
 
@@ -204,16 +216,20 @@ function drawSystem(canvas, image, layout, rig) {
     uniform vec3 face;
     uniform float blink;
     uniform float tilt;
+    uniform float surprise;
     vec2 eyelid(vec2 p, vec4 eye) {
       vec2 local = (p - eye.xy) / eye.zw;
       float amount = blink * (1.0 - smoothstep(0.35, 1.0, abs(local.x)));
       float soft = 1.0 - smoothstep(0.45, 1.0, abs(local.y));
       local.y = sign(local.y) * mix(abs(local.y), pow(abs(local.y), 0.16), amount * soft);
       float focus = 1.0 - smoothstep(0.38, 1.0, length(local));
-      float brow = (1.0 - smoothstep(0.30, 0.94, abs(local.x)))
-        * (1.0 - smoothstep(0.16, 0.54, abs(local.y + 0.79)));
+      float brow = (1.0 - smoothstep(.44, 1.18, abs(local.x)))
+        * (1.0 - smoothstep(.23, .79, abs(local.y + 1.19)));
+      float inside = local.x * sign(mouth.x - eye.x * 256.0);
+      float lift = .28 * surprise + face.y * (.12 - .15 * inside) + .09 * tilt;
+      local.y *= 1.0 + focus * (.11 * face.y - .11 * surprise);
       return vec2(p.x - face.x * focus * eye.z * .16,
-        eye.y + (local.y + brow * face.y * .13 + tilt * focus * .16) * eye.w);
+        eye.y + (local.y + brow * lift + tilt * focus * .16) * eye.w);
     }
     vec3 restingLid(vec3 fur, vec4 eye) {
       vec2 d = (uv - eye.xy) / eye.zw;
@@ -224,11 +240,27 @@ function drawSystem(canvas, image, layout, rig) {
     }
     void main() {
       vec2 p = eyelid(eyelid(uv, nearEye), farEye);
-      vec2 lip = (p - mouth.xy) / mouth.zw;
-      float lipMask = 1.0 - smoothstep(.44, 1.0, length(lip));
-      float corner = smoothstep(.08, .68, abs(lip.x));
-      p.y += (face.y * corner * .40 - lip.y * face.z * .38) * lipMask * mouth.w;
+      vec2 d = uv * 256.0 - mouth.xy;
+      float joy = max(0.0, face.y);
+      float cheek = 1.0 - smoothstep(3.0, 15.0, length(vec2(abs(d.x) - 19.0, d.y + 4.0)));
+      p.y += cheek * joy * .010;
+      float u = d.x / mouth.z;
+      float line = d.y - d.x * mouth.w + 3.6 * u * u;
+      float lipMask = (1.0 - smoothstep(.7, 1.35, abs(u))) * (1.0 - smoothstep(3.0, 9.0, abs(line)));
+      float curl = face.y * 3.6 * smoothstep(.06, .94, abs(u));
+      p.y += lipMask * (curl - face.z * 1.8) / 256.0;
       gl_FragColor = texture2D(skin, p);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.98,.36,.25), .23 * joy * cheek * gl_FragColor.a);
+      if (face.z > .01 && abs(u) < 1.1 && abs(d.y) < 13.0) {
+        float width = mix(.84, .39, surprise) * (.8 + .2 * face.z);
+        float x = u / width;
+        float y = (line + curl - 2.4 * face.z) / (5.5 * face.z + .2);
+        float edge = 1.0 - smoothstep(.84, 1.1, length(vec2(x,y)));
+        vec3 lip = mix(vec3(.12,.032,.025), vec3(.38,.115,.065), smoothstep(.5,1.0,length(vec2(x,y))));
+        float tongue = smoothstep(.18,.44,y - .58*x*x);
+        lip = mix(lip, vec3(.95,.44,.38), tongue * .88);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, lip, edge * smoothstep(.01,.28,face.z));
+      }
       if (blink > .64) gl_FragColor.rgb = restingLid(restingLid(gl_FragColor.rgb, nearEye), farEye);
     }`);
   const program = gl.createProgram();
@@ -269,9 +301,9 @@ function drawSystem(canvas, image, layout, rig) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.uniform4fv(gl.getUniformLocation(program, "nearEye"), layout.eyes[0].map(n => n / 256));
   gl.uniform4fv(gl.getUniformLocation(program, "farEye"), layout.eyes[1].map(n => n / 256));
-  const [leftEye, rightEye] = layout.eyes;
-  const mouth = layout.mouth ?? [rightEye[0] - 11, (leftEye[1] + rightEye[1]) / 2 + 23, 18, 9];
-  gl.uniform4fv(gl.getUniformLocation(program, "mouth"), mouth.map(n => n / 256));
+  // Lip centre, half-width and slope in the original portrait.
+  gl.uniform4fv(gl.getUniformLocation(program, "mouth"), layout.mouth);
+  const surpriseUniform = gl.getUniformLocation(program, "surprise");
   const tiltUniform = gl.getUniformLocation(program, "tilt");
   const faceUniform = gl.getUniformLocation(program, "face");
   const blinkUniform = gl.getUniformLocation(program, "blink");
@@ -279,21 +311,21 @@ function drawSystem(canvas, image, layout, rig) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const weights = vertices.map(([x, y, part]) => {
-    const values = weightVertex(x, y, rig.joints, y > 216 ? part : null);
+    const values = weightVertex(x, y, rig.joints, part);
     const total = values.reduce((sum, weight) => sum + weight, 0);
     return values.flatMap((weight, bone) => weight / total > .001 ? [[bone, weight / total]] : []);
   });
   const bindAngles = rig.bones.map(([i, j]) => angle(rig.joints[i], rig.joints[j]));
   gl.clearColor(0, 0, 0, 0);
   return {
-    render(pose, facing, blink, gaze = 0, smile = 0, talking = 0, tilt = 0) {
+    render(pose, facing, blink, gaze = 0, smile = 0, talking = 0, tilt = 0, surprise = 0) {
       if (gl.isContextLost()) return;
       const transforms = rig.bones.map(([i, j], k) => {
         const [x, y] = rig.joints[i];
         const [tx, ty] = pose[i];
         // Interpolate leg landmarks directly. Rotating adjacent bones in opposite
         // directions folds the texture at the knee in a deep crouch.
-        const turn = i >= 10 && i < 18 ? 0 : angle(pose[i], pose[j]) - bindAngles[k];
+        const turn = i >= 10 && i < 18 && i !== 12 && i !== 16 ? 0 : angle(pose[i], pose[j]) - bindAngles[k];
         const c = Math.cos(turn), s = Math.sin(turn);
         return [c, s, tx - x * c + y * s, ty - x * s - y * c];
       });
@@ -309,6 +341,7 @@ function drawSystem(canvas, image, layout, rig) {
         points[i * 2 + 1] = py;
       }
       gl.uniform1f(tiltUniform, tilt);
+      gl.uniform1f(surpriseUniform, surprise);
       gl.uniform1f(blinkUniform, blink);
       gl.uniform3f(faceUniform, gaze, smile, talking);
       gl.uniform1f(facingUniform, facing);
@@ -364,8 +397,9 @@ function moveJoints(rig, state) {
   const end = (state.walkLength ?? 1) * 2;
   const weight = Math.sin(Math.PI * step);
   const stride = Math.sin(2 * Math.PI * step) * .5;
-  const shift = -sit * 5 + weight * 1.8;
-  const rise = sit * 13 + crouch - hop * 23 - weight * weight * 3.4;
+  const shift = -sit * 5 + weight * 1.25;
+  // Lower the pelvis at double support, then rise over the planted paw.
+  const rise = sit * 13 + crouch - hop * 23 + weight * weight * 2.3;
   pose[0] = add(bind[0], shift, rise);
   pose[1] = add(bind[1], shift + idle * .8 + lean * .55 - stride * 1.7, rise - idle * 1.1 + tired * 1.5);
   pose[2] = add(bind[2], shift - sit * 2 + look * 3 + nibble * 9 + listen * 1.1 + lean + sniff,
@@ -376,7 +410,7 @@ function moveJoints(rig, state) {
     const elbow = shoulder + 1, paw = shoulder + 2;
     pose[shoulder] = add(bind[shoulder], pose[1][0] - bind[1][0], pose[1][1] - bind[1][1]);
     const swing = (weight * .18 - sit * .07) * direction - perk * .19 * direction - hop * .14 * direction
-      - warming * (.23 + .07 * Math.sin(elapsed * 8 + direction))
+      - warming * (.14 + .04 * Math.sin(elapsed * 8 + direction))
       - attention * (action === "inspect" && direction === -1 ? .21 : 0);
     const move = (index, rotation) => {
       const pivot = parent[index];
@@ -384,16 +418,18 @@ function moveJoints(rig, state) {
       return add(pose[pivot], offset[0] - bind[pivot][0], offset[1] - bind[pivot][1]);
     };
     pose[elbow] = move(elbow, swing);
-    pose[paw] = move(paw, swing + nibble * .2 - warming * .16);
+    pose[paw] = move(paw, swing + nibble * .2 - warming * .08);
   }
   for (const [hip, side] of [[10, 1], [14, -1]]) {
     const knee = hip + 1, foot = hip + 2, toe = hip + 3;
     pose[hip] = add(bind[hip], shift, rise);
     const [reach, lift] = footAt(step, end, side === 1 ? 0 : 1);
-    pose[foot] = add(bind[foot], reach - hop * 2, -lift * 10 - hop * 20);
-    pose[knee] = add(bind[knee], reach * .49 + 3 * lift + sit * (1 - side * 2),
-      rise * .49 - lift * 6 - hop * 10);
-    pose[toe] = from(pose[foot], 15, hop * .2);
+    pose[foot] = add(bind[foot], reach - hop * 2, -lift * 7.5 - hop * 20);
+    pose[knee] = add(bind[knee], reach * .46 + 2.2 * lift + sit * (1 - side * 2),
+      rise * .49 - lift * 4 - hop * 10);
+    // Roll through toe-off and lift the toes before landing.
+    const roll = -.17 * lift * Math.sin(2 * Math.PI * step);
+    pose[toe] = from(pose[foot], 15, roll + hop * .2);
   }
   pose[18] = add(bind[18], shift, rise * .50);
   pose[19] = from(pose[18], length(bind[18], bind[19]), angle(bind[18], bind[19]) + idle * .07 + weight * .11 + sit * .13);
@@ -425,6 +461,7 @@ export function mountMeerkat(element, mood = "calm") {
   let facing = 1;
   let frameState = { time: 0 };
   let lastPose, stoppingPose, stoppedAt;
+  let idleSmile = 0, lastExpression = 0;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const paint = () => {
     if (!renderer) return;
@@ -433,7 +470,6 @@ export function mountMeerkat(element, mood = "calm") {
       const { action, elapsed = 0, look = 0, time } = frameState;
       const joy = action === "perk" || action === "hop" ? Math.sin(Math.PI * clamp(elapsed / .8, 0, 1)) : 0;
       const chewing = action === "nibble" ? Math.abs(Math.sin(elapsed * 17)) * (1 - smooth(.28, .5, elapsed)) : 0;
-      const smile = (mood === "happy" ? .53 : mood === "tired" ? -.31 : .12) + joy * 1.05;
       const rest = action === "nap" || action === "nest";
       const end = rest ? 4.2 : 2.65;
       const attention = frameState.observing ? smooth(0, .54, elapsed) * (1 - smooth(end - .55, end, elapsed)) : 0;
@@ -441,7 +477,19 @@ export function mountMeerkat(element, mood = "calm") {
       const tilt = attention * (action === "watch" ? 1 + .26 * Math.sin(elapsed * 3)
         : action === "warm" ? .44 : action === "inspect" || action === "sniff" ? -.78 : 0)
         - sleeping * (.78 + .23 * Math.sin(elapsed * 3.6));
-      const blink = Math.max(blinkAt(time, mood === "tired"), chewing * .18, sleeping);
+      const idle = !action && frameState.walkPhase == null;
+      const dt = Math.max(0, time - lastExpression);
+      lastExpression = time;
+      idleSmile = mix(idleSmile, idle ? 1 : 0, 1 - Math.exp(-dt * 10));
+      const grin = idleSmile * Math.max(0, Math.sin(time * 1.11 - .55)) ** 4;
+      const wonder = action === "watch" || action === "inspect" ? attention : 0;
+      const surprise = wonder * (.7 + .3 * Math.sin(elapsed * 3));
+      const relax = rest || action === "warm" ? attention : 0;
+      const moodSmile = mood === "happy" ? .48 : mood === "tired" ? -.38 : .04;
+      const smile = mix(moodSmile, .94, Math.max(grin * .85, joy, relax * .72)) - surprise * .25;
+      const opening = Math.max(joy, chewing * .68, surprise * .85, grin * .61,
+        action === "listen" ? .32 + .26 * Math.sin(time * 5.2) : 0);
+      const blink = Math.max(blinkAt(time, mood === "tired"), sleeping);
       const gaze = mix(Math.sin(time * .82 + 1.1) * .63 + look * .67, .72, Math.abs(tilt) * .75);
       const pose = moveJoints(rig, { mood, ...frameState, attention, tilt });
       // A tap can interrupt a step while a paw is still in the air.
@@ -454,7 +502,7 @@ export function mountMeerkat(element, mood = "calm") {
         });
       }
       lastPose = pose;
-      renderer.render(pose, facing, blink, gaze, smile + (rest || action === "warm" ? attention * .42 : 0), chewing, tilt);
+      renderer.render(pose, facing, blink, gaze, smile, opening, tilt, surprise);
     }
   };
   image.onload = () => {
