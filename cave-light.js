@@ -237,7 +237,47 @@ function respond(ctx, profile, item, t) {
   ctx.restore();
 }
 
+// The three lights are painted into the panorama. Keep the chain fixed and
+// rotate the metal housing around its last link, including the pool of light.
+const lanterns = [
+  { x: 114, y: 339, pin: 266, width: 74, height: 112 },
+  { x: 949, y: 266, pin: 202, width: 69, height: 105 },
+  { x: 1391, y: 339, pin: 266, width: 74, height: 113 }
+];
+const housing = new Path2D("M-4 4L-4 10Q-13 12 -14 15L-37 43L-37 46L-31 47L-29 102L-33 104L-33 110L0 113L33 110L33 104L30 102L31 47L37 46L37 43L14 15Q10 10 4 10L4 4Z");
+
+function swingLantern(ctx, scene, light, age) {
+  const { x, y, pin, width, height } = light;
+  const angle = .34 * sin(age * 8.6) * Math.exp(-age * 1.15) * Math.min(1, (2.4 - age) * 3);
+  const reach = y - pin;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, age * 25, (2.4 - age) * 5);
+  ctx.translate(x, pin);
+  // A soft amber reflection covers only the original silhouette.
+  ctx.save();
+  ctx.scale((width + 3) / 74, (height + 2) / 113);
+  const wall = ctx.createLinearGradient(0, 0, 0, 113);
+  wall.addColorStop(0, "#925c32");
+  wall.addColorStop(.4, "#bd803f");
+  wall.addColorStop(1, "#cc8d4a");
+  ctx.shadowColor = "#d5914e";
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = wall;
+  ctx.fill(housing);
+  ctx.strokeStyle = wall;
+  ctx.lineWidth = 3;
+  ctx.stroke(housing);
+  ctx.restore();
+  ctx.rotate(angle);
+  ctx.scale(width / 74, height / 113);
+  ctx.clip(housing);
+  ctx.drawImage(scene, x - width / 2, pin, width, height, -37, 0, 74, 113);
+  ctx.restore();
+  return [x - reach * sin(angle), pin + reach * cos(angle)];
+}
+
 export function caveLight(world, profile) {
+  const scene = world.querySelector("canvas");
   const layer = document.createElement("canvas");
   layer.className = "cave-light";
   layer.setAttribute("aria-hidden", "true");
@@ -249,8 +289,8 @@ export function caveLight(world, profile) {
   const winter = ["sunrise", "aurora"].includes(profile.window);
   const ray = winter ? rayTexture() : null;
   let previous = -1;
-  return (time, target, elapsed, tapped, age) => {
-    if (time - previous < 1 / 30 && time !== 0) return;
+  return (time, target, elapsed, taps) => {
+    if (time > previous && time - previous < 1 / 30) return;
     previous = time;
     ctx.clearRect(0, 0, 1500, 1000);
     const pulse = elapsed >= 0 && elapsed < 1.6 ? sin(PI * elapsed / 1.6) : 0;
@@ -258,8 +298,15 @@ export function caveLight(world, profile) {
       sky(ctx, ray, time, profile.window === "sunrise", target?.id === "window" ? elapsed - .35 : -1);
       glow(ctx, 749, 482, 235, "#5adfff", .065 + .035 * sin(time * .81));
     }
-    const wave = x => tapped?.id === "lantern"
-      ? Math.max(0, 1 - Math.abs(age * 820 - Math.abs(tapped.x - x) - 120) / 210) : 0;
+    const wave = x => {
+      let strength = 0;
+      for (const [item, start] of taps) {
+        if (item.id !== "lantern") continue;
+        const distance = Math.abs(item.x - x);
+        strength = Math.max(strength, 1 - Math.abs((time - start) * 820 - distance - 120) / 210);
+      }
+      return strength;
+    };
     lights.forEach(([x, y, size], i) => {
       const phase = .5 + .5 * sin(time * 2.2 - i * .86 + .58 * sin(time * 1.13 + i));
       glow(ctx, x, y, size * (3 + phase * 2), "#ffad32", .14 + phase * .63);
@@ -267,14 +314,20 @@ export function caveLight(world, profile) {
       if (flash) glow(ctx, x, y, 92, "#ffda57", flash);
       sparkle(ctx, x, y, size * (.5 + phase + flash), Math.min(1, .14 + phase ** 3 * .86 + flash));
     });
-    for (const [x, y] of [[114,339],[949,266],[1391,339]]) {
+    for (const light of lanterns) {
+      let { x, y } = light;
+      for (const [item, start] of taps) {
+        if (item.id === "lantern" && Math.abs(item.x - x) < 20) {
+          [x, y] = swingLantern(ctx, scene, light, time - start);
+        }
+      }
       const flicker = .05 * sin(time * 7 + x) + .06 * sin(time * 3.1 + y);
       glow(ctx, x, y, 142, "#ff9b32", .23 + flicker + wave(x) * .58);
       glow(ctx, x, y, 42, "#fffbb3", .44 + flicker * 2);
     }
     if (profile.desk === "lamp") lamp(ctx, time, target?.id === "desk" ? pulse : 0);
-    if (tapped) respond(ctx, profile, tapped, age);
-    if (target && pulse && target !== tapped) {
+    for (const [item, start] of taps) respond(ctx, profile, item, time - start);
+    if (target && pulse && !taps.has(target)) {
       const { x, y } = target;
       glow(ctx, x, y, 105, "#ffe497", pulse * .32);
       for (let i = 0; i < 5; i++) {

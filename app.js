@@ -8,7 +8,7 @@ import {
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
 } from "./game.js?v=18";
-import { mountBurrow, paintItemPreview } from "./scene.js?v=25";
+import { mountBurrow, paintItemPreview } from "./scene.js?v=26";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=6";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
