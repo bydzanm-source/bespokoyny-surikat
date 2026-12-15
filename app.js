@@ -1,3 +1,4 @@
+import { sparkle, revealCards } from "./effects.js?v=1";
 import {
   affirmationOn, allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
   canAddMaterial, claimDailyGift, collectibleItems, craftItem, craftOf, craftPreview, craftStars, currencies, courses as courseCatalog,
@@ -131,6 +132,7 @@ function showDialog(title, content, confirmation = "Понятно", afterward) 
     <form class="dialog-actions" method="dialog"><button class="primary">${confirmation}</button></form>`;
   if (afterward) dialog.addEventListener("close", afterward, { once: true });
   if (!dialog.open) dialog.showModal();
+  sparkle(dialog.querySelector(".reward-total, .reward-burst, .craft-prize, .purchase-status, .chest-preview-art"), "#ffbc3d", 94, 135);
 }
 
 function showStat(id) {
@@ -557,6 +559,7 @@ function animateTaskCrowns() {
       meter.firstElementChild.style.width = `${value / max * 100}%`;
       number.textContent = `${value}/${max}`;
       target.classList.add("crown-arrival");
+      sparkle(target.firstElementChild, "#ffae25", 46);
     }, 600 + (fresh.length - 1) * 85);
   }
 }
@@ -1105,6 +1108,10 @@ function refreshAdventure(hit, focus = false) {
   }
   screen.scrollTop = scroll;
   if (route === "missions") animateTaskCrowns();
+  if (hit != null) {
+    const cell = screen.querySelector(".just-dug");
+    sparkle(cell, cell?.classList.contains("found") ? "#6ffffa" : "#ffbc61", cell?.classList.contains("found") ? 100 : 38);
+  }
 }
 
 function showLoot(title, reward) {
@@ -1264,6 +1271,7 @@ function collectCoins(stage, amount, balance) {
         chestChime(notes[Math.floor((landed - 1) * (notes.length - 1) / Math.max(1, total - 1))]);
         wallet.animate([{ scale: "1.12", filter: "brightness(1.7)" }, { scale: "1", filter: "none" }], 155);
       }
+      if (landed === 1 || landed === total) sparkle(wallet.querySelector("img"), "#ffe37d", landed === total ? 61 : 34);
       if (landed === total) {
         wallet.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 410, duration: 200, fill: "forwards" })
           .onfinish = () => { if (wallet.isConnected) dialog.close(); };
@@ -1302,6 +1310,8 @@ function playChest(key, reward, focusAfter) {
   spot.innerHTML = `<h2 id="dialog-title">${title}</h2><p>Коснись сундука, чтобы открыть</p>`;
 
   function summary() {
+    const start = prop.getBoundingClientRect();
+    stage.querySelectorAll(".loot-trail, .gold-piece").forEach(el => el.remove());
     stage.classList.remove("first-chest-draw");
     sparks.classList.remove("is-burst");
     stage.dataset.chestStage = "summary";
@@ -1312,6 +1322,7 @@ function playChest(key, reward, focusAfter) {
         ${cardArt(card)}<b>${escapeHtml(card.title)}</b><span class="chest-sr-only"> ${card.count}</span></li>`).join("")}</ul>`;
     if (reward.fragment?.ready) action.insertAdjacentHTML("beforebegin", '<button class="chest-link" type="button" data-sheet-go="courses">К курсам</button>');
     drawItemArt(spot);
+    revealCards(stage, start);
     action.textContent = "Забрать";
     action.focus({ preventScroll: true });
   }
@@ -1344,9 +1355,21 @@ function playChest(key, reward, focusAfter) {
     const target = art.getBoundingClientRect();
     art.style.setProperty("--flight-x", `${mouth.x - target.x - target.width / 2}px`);
     art.style.setProperty("--flight-y", `${mouth.y - target.y - target.height / 2}px`);
+    const trail = document.createElement("span");
+    trail.className = "loot-trail";
+    trail.setAttribute("aria-hidden", "true");
+    const dx = target.x + target.width / 2 - mouth.x;
+    const dy = target.y + target.height / 2 - mouth.y;
+    trail.style.height = Math.hypot(dx, dy) + "px";
+    trail.style.rotate = Math.atan2(dx, -dy) + "rad";
+    trail.addEventListener("animationend", () => trail.remove(), { once: true });
+    sparks.append(trail);
     art.classList.add("chest-in-flight");
     const flight = art.getAnimations().find(animation => animation.animationName === "chest-card-flight");
-    const finishFlight = () => art.classList.remove("chest-in-flight");
+    const finishFlight = () => {
+      art.classList.remove("chest-in-flight");
+      if (art.isConnected && dialog.open) sparkle(art, getComputedStyle(stage).getPropertyValue("--aura"), target.width * .85);
+    };
     if (flight) flight.finished.then(finishFlight, finishFlight);
     else finishFlight();
     sparks.classList.add("is-burst");

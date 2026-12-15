@@ -437,13 +437,13 @@ body { font-family: var(--serif); font-weight: 600; background: radial-gradient(
 
 /* Блики двигаются внутри границ плашки и не перекрывают нажатия. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.level-meter, .room-wallet .bubble, .wallet-card, .profile-hero, .contract-launch,
+  :is(.mission-task button, .secondary, .mission-stash button, .level-jump, .level-meter, .room-wallet .bubble, .wallet-card, .profile-hero, .contract-launch,
     .course-tile, .tab[aria-current] .tab-icon, .mission-collect, .level-ready .level-chest,
     .primary, .adventure-gold, .chest-action, .stats .meter > span, .market-timer,
     .mission-panel-body, .inventory-cell.equipped, .welcome-button) {
     position: relative;
   }
-  :is(.wishes-button, .home .dig-door, .level-meter, .room-wallet .bubble, .wallet-card,
+  :is(.mission-task button:enabled, .secondary:enabled, .mission-stash button, .level-jump, .wishes-button, .home .dig-door, .level-meter, .room-wallet .bubble, .wallet-card,
     .profile-hero, .shop-feature, .contract-launch, .course-tile, .tab[aria-current] .tab-icon,
     .mission-collect:enabled, .level-ready .level-chest, .primary:enabled, .adventure-gold:enabled,
     .chest-action, .legendary-promo, .stats .meter > span, .market-timer,
@@ -453,9 +453,11 @@ body { font-family: var(--serif); font-weight: 600; background: radial-gradient(
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(116deg, transparent 39%, #b4ffff24 44%, #fff8 47%, #fff1 51%, #ffe1fd50 53%, transparent 58%) 110% 0 / 300% 100% no-repeat;
-    animation: plaque-gloss 6s var(--gloss-delay, 0s) ease-in-out infinite;
+    background: linear-gradient(113deg, transparent 39%, #ffe8ad22 43%, #fff9 46%, #fff4 48%, transparent 49% 50%, #fff9 50.5%, transparent 52%) 110% 0 / 280% 100% no-repeat;
+    animation: plaque-gloss 5.2s var(--gloss-delay, 0s) ease-in-out infinite;
   }
+  .mission-task:nth-child(even), .secondary { --gloss-delay: -1s; }
+  .mission-task:nth-child(3n), .mission-stash { --gloss-delay: -2s; }
   .room-wallet, .profile-hero, .shop-feature, .course-tile, .legendary-promo { --gloss-delay: -3.2s; }
   .room-wallet .crystal-bubble, .wallet-card.crystals, .course-tile:nth-child(even), .promo-coach { --gloss-delay: -2.7s; }
   .level-meter, .home .dig-door, .contract-launch, .mission-panel.weekly, .market-timer { --gloss-delay: -1.7s; }
@@ -474,7 +476,7 @@ body { font-family: var(--serif); font-weight: 600; background: radial-gradient(
   .trail-track { animation: path-flow 4s linear infinite; }
   :is(.shop-card,.inventory-cell,.mission-task button,.tab,.wallet-card,.wishes-button):active { scale: .97; }
 }
-@keyframes plaque-gloss { 0% { background-position: 110% 0; } 23%,100% { background-position: -10% 0; } }
+@keyframes plaque-gloss { 0% { background-position: 110% 0; } 19%,100% { background-position: -10% 0; } }
 @keyframes fireflies { from { opacity: .24; translate: -5px 24px; } to { opacity: .85; translate: 6px -20px; } }
 @keyframes ring-bell { 0%,12%,100% { rotate: 0deg; } 3%,9% { rotate: 17deg; } 6% { rotate: -18deg; } }
 @keyframes twinkle { from { opacity: .14; scale: .78; } to { opacity: .75; scale: 1.12; } }
@@ -516,4 +518,73 @@ body { font-family: var(--serif); font-weight: 600; background: radial-gradient(
   inset: 3% 22% 0;
   pointer-events: auto;
   border-radius: 45%;
+}
+
+.spark-layer {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 9999;
+  contain: strict;
+}
+.spark-layer > i {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px;
+  background: radial-gradient(white 5%, currentColor 34%);
+  clip-path: polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 38%);
+}
+.spark-layer > i:nth-child(3n) { border-radius: 50%; clip-path: none; width: 5px; height: 5px; margin: -2.5px; }
+.spark-layer > i:first-child {
+  width: 42px;
+  height: 42px;
+  margin: -21px;
+  border-radius: 50%;
+  clip-path: none;
+  background: radial-gradient(transparent 59%, currentColor 65%, transparent 69%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.primary,.secondary,.wishes-button,.chest-action,.adventure-gold,.mission-task button,.mission-collect):enabled {
+    transition: scale .16s ease-out, filter .16s ease-out;
+  }
+  :is(.primary,.secondary,.wishes-button,.chest-action,.adventure-gold,.mission-task button,.mission-collect):enabled:active {
+    scale: .955;
+    filter: brightness(1.13) saturate(1.2);
+    transition-duration: .045s;
+  }
+  .reward-total, .purchase-status, .reward-memory { animation: prize-stamp .45s .08s both; }
+  :is(.chest-preview-loot, .loot-lines) > li { animation: prize-stamp .36s .13s both; }
+  :is(.chest-preview-loot, .loot-lines) > li:nth-child(2) { animation-delay: .2s; }
+  :is(.chest-preview-loot, .loot-lines) > li:nth-child(n+3) { animation-delay: .27s; }
+  .mission-task, .inventory-group, .shop-card { animation: deal-in .32s ease-out backwards; }
+  :is(.mission-task, .inventory-group, .shop-card):nth-child(2) { animation-delay: .05s; }
+  :is(.mission-task, .inventory-group, .shop-card):nth-child(3) { animation-delay: .1s; }
+  :is(.mission-task, .inventory-group, .shop-card):nth-child(n+4) { animation-delay: .15s; }
+}
+@keyframes deal-in { from { opacity: 0; translate: 0 9px; } }
+@keyframes prize-stamp {
+  from { opacity: 0; scale: .73; }
+  65% { opacity: 1; scale: 1.045; }
+  to { scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.wishes-button,.chest-action,.welcome-button,.adventure-gold,.mission-collect,.primary):enabled::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    width: 21px;
+    height: 21px;
+    top: -10px;
+    right: 16%;
+    background: radial-gradient(white 22%, #fff3ae 60%);
+    clip-path: polygon(50% 0,58% 41%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 41%);
+    animation: edge-glint 5.2s var(--gloss-delay, 0s) infinite;
+  }
+}
+@keyframes edge-glint {
+  0%, 10%, 21%, 100% { opacity: 0; transform: rotate(-45deg) scale(0); }
+  15% { opacity: 1; transform: rotate(0) scale(1.13); }
+  20% { opacity: 0; transform: rotate(55deg) scale(.2); }
 }
