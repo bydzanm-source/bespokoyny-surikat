@@ -84,6 +84,7 @@
 .chest-stage {
   --prop-size: min(32dvh, 68vw, 272px);
   --launch-delay: 0s;
+  --card-speed: .75;
   position: relative;
   display: grid;
   align-content: center;
@@ -244,8 +245,8 @@
   gap: 12px;
   text-align: left;
 }
-.chest-in-flight { animation: chest-card-flight .56s var(--launch-delay) cubic-bezier(.2,.52,.33,1) both; }
-.chest-feature:has(.chest-in-flight) > div { animation: chest-detail-in .18s calc(var(--launch-delay) + .29s) both; }
+.chest-in-flight { animation: chest-card-flight calc(.56s / var(--card-speed)) var(--launch-delay) cubic-bezier(.2,.52,.33,1) both; }
+.chest-feature:has(.chest-in-flight) > div { animation: chest-detail-in calc(.18s / var(--card-speed)) calc(var(--launch-delay) + .29s / var(--card-speed)) both; }
 .chest-feature strong { display: block; color: #ffe4a8; font-size: 20px; line-height: 1.08; }
 .chest-feature small { display: block; margin-top: 4px; font-weight: 650; color: #f0dfda; }
 .chest-stage[data-chest-stage="summary"] { align-content: center; gap: 0; }
@@ -324,14 +325,15 @@
 .chest-stage[data-tone="gold"] { --aura: #ffcd55; }
 .chest-stage:is([data-tone="violet"],[data-tone="tier-3"]) { --aura: #ea8aff; }
 .chest-stage:is([data-tone="mint"],[data-tone="tier-2"]) { --aura: #78ffdb; }
-.chest-stage[data-chest-stage="open"] .chest-card-spot :is(h2,p) { animation: chest-detail-in .2s calc(var(--launch-delay) + .32s) both; }
+.chest-stage[data-chest-stage="open"] .chest-card-spot :is(h2,p) { animation: chest-detail-in calc(.2s / var(--card-speed)) calc(var(--launch-delay) + .32s / var(--card-speed)) both; }
 .chest-feature .chest-card-art b { font-size: clamp(17px, 3dvh, 24px); bottom: 5%; }
+.chest-feature .chest-card-art { --glint-delay: calc(var(--launch-delay) + .56s / var(--card-speed)); }
 .chest-feature .chest-card-art::after, .chest-card-grid .chest-card-art::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(110deg, transparent 36%, #fff9 49%, transparent 64%);
-  animation: chest-glint .53s calc(.56s + var(--card-order, 0) * 85ms) both;
+  animation: chest-glint .53s calc(var(--glint-delay, .56s) + var(--card-order, 0) * 85ms) both;
 }
 .chest-card-grid:has(li:nth-child(2):last-child) { grid-template-columns: repeat(2, 36%); }
 .chest-feature strong {
@@ -472,10 +474,10 @@
     background: linear-gradient(90deg, transparent, var(--aura) 39%, #fff 50%, var(--aura) 61%, transparent);
     mask-image: linear-gradient(transparent, black 68%, transparent);
     mix-blend-mode: screen;
-    animation: card-tail .54s var(--launch-delay) both;
+    animation: card-tail calc(.54s / var(--card-speed)) var(--launch-delay) both;
   }
   .chest-stage[data-chest-stage="open"] .chest-base { animation: chest-kick .38s ease-out; }
-  .chest-feature .chest-card-art b { animation: prize-stamp .31s calc(var(--launch-delay) + .4s) both; }
+  .chest-feature .chest-card-art b { animation: prize-stamp calc(.31s / var(--card-speed)) calc(var(--launch-delay) + .4s / var(--card-speed)) both; }
   .chest-stage[data-chest-stage="summary"] h2 { animation: prize-stamp .32s .15s both; }
 }
 @keyframes orbit-spark {
