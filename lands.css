@@ -107,8 +107,8 @@
   #screen .mission-panel-head small { padding-inline: 4px; font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #screen > :is(.missions-page,.level-page) { --scene: url(./assets/lands/watch.svg#still); }
-  #screen > .inventory { --scene: url(./assets/lands/vault.svg#still); }
-  #screen > .courses { --scene: url(./assets/lands/academy.svg#still); }
-  #screen > :is(.shop,.daily-shop) { --scene: url(./assets/lands/bazaar.svg#still); }
+  #screen > :is(.missions-page,.level-page) { --scene: url(./assets/lands/watch-still.svg); }
+  #screen > .inventory { --scene: url(./assets/lands/vault-still.svg); }
+  #screen > .courses { --scene: url(./assets/lands/academy-still.svg); }
+  #screen > :is(.shop,.daily-shop) { --scene: url(./assets/lands/bazaar-still.svg); }
 }
