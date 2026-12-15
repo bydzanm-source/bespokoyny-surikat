@@ -207,7 +207,8 @@
 #app .mission-panel .is-ready .milestone-art { filter: drop-shadow(0 0 6px #ffc84d); }
 #cave-return { padding-bottom: max(10px,var(--safe-bottom)); }
 @media (prefers-reduced-motion: no-preference) {
-  #app :is(.back,.shop-collection,.text-button,.companion-action,.shop-filters button,#cave-return button) {
+  /* Thin reflections stay on the bevel, clear of the label. */
+  #app :is(.back,.shop-collection,.text-button,.companion-action,.shop-filters button,#cave-return button):enabled {
     position: relative;
     &::after {
       content: "";
@@ -215,10 +216,56 @@
       inset: 0;
       pointer-events: none;
       border-radius: inherit;
-      background: linear-gradient(113deg,transparent 42%,#fff9 47%,transparent 49% 51%,#fff6 52%,transparent 54%) 110% 0 / 280% 100% no-repeat;
-      animation: plaque-gloss 6s -2s infinite;
+      background: radial-gradient(ellipse at 50% 0,white 6%,#bcfaffaa 29%,transparent 68%) no-repeat 160% 0 / 45% 6px;
+      animation: bevel-run 6.7s -1.6s ease-in-out infinite;
     }
   }
+  #app :is(.shop-collection,.companion-action,.shop-filters button:nth-child(even)):enabled::after {
+    animation: bevel-run 7.6s -4.1s ease-in-out infinite reverse;
+  }
+  #app .shop-filters button:nth-child(3n)::after { animation-delay: -3s; }
+  #app .wishes-button:enabled::after {
+    background: radial-gradient(ellipse at center,#fff 5%,#fff5bdaa 34%,transparent 67%) no-repeat -55% 0 / 35% 9px,
+      radial-gradient(ellipse at center,#ffe785 5%,transparent 70%) no-repeat 155% 100% / 42% 8px;
+    animation: gold-rails 6.4s .35s ease-in-out infinite;
+  }
+  #app .wishes-button:enabled::before { animation-duration: 6.4s; animation-delay: .85s; }
+  #app .home .dig-door:enabled::after, #app .room-wallet .bubble:enabled::after {
+    inset: 2px auto auto 7px;
+    width: 18px;
+    height: 18px;
+    background: radial-gradient(#fff 25%,#fff7b2);
+    clip-path: polygon(50% 0,60% 39%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 39%);
+    animation: edge-glint 5.9s -3.2s ease-out infinite;
+  }
+  #app .room-wallet .bubble:enabled::after { inset: -4px 8px auto auto; animation-delay: -1s; }
+  #app .room-wallet .crystal-bubble:enabled::after {
+    inset: 0;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    background: linear-gradient(119deg,transparent 39%,#abfeff99 44%,#fff 46%,#eaafff77 49%,transparent 53%) 110% 0 / 280% 100% no-repeat;
+    animation: plaque-gloss 8.3s .8s ease-in-out infinite;
+  }
+  :is(#app,#dialog) :is(.secondary,.level-jump,.mission-go):enabled::after {
+    background: radial-gradient(ellipse at 50% 100%,#e6ffff,transparent 71%) no-repeat 160% 100% / 45% 7px;
+    animation: bevel-run 7.2s -3s ease-in-out infinite;
+  }
+  :is(#app,#dialog) :is(.mission-collect,.mission-task button:not(.mission-go),[data-confirm-purchase],[data-claim-rewards],[data-reveal-chest]):enabled::after {
+    background: none;
+    animation: reward-rim 4.8s var(--gloss-delay,0s) ease-in-out infinite;
+  }
+  #dialog .primary:enabled:not([data-confirm-purchase],[data-claim-rewards],[data-reveal-chest])::after,
+  #app .welcome-button:enabled::after {
+    background: linear-gradient(110deg,transparent 37%,#fff9c344 43%,#fff9 47%,#fff4 48%,transparent 54%) 110% 0 / 280% 100% no-repeat;
+    animation: plaque-gloss 7.4s .2s ease-in-out infinite;
+  }
+  #dialog .dialog-actions .primary:enabled:not([data-confirm-purchase],[data-claim-rewards],[data-reveal-chest])::after {
+    background: radial-gradient(ellipse at 50% 0,#fff,transparent 71%) no-repeat 160% 0 / 40% 7px;
+    animation: bevel-run 6.5s -2.7s ease-in-out infinite;
+  }
+  #dialog .dialog-actions .primary:enabled::before { content: none; }
+  #app .promo-heisenberg::after { animation: none; background: none; }
   :is(#app,#dialog) :is(.level-chest,.inventory-cell,.wallet-card,.shop-card,.shop-feature,
     .contract-launch,.legendary-promo,.profile-chat,.profile-album,.course-card,.course-tile,
     .memory-card,.contract-material,.profile-level,.bubble,.sheet-close,.mission-stash button):enabled {
@@ -226,7 +273,22 @@
     &:is(:active,.is-pressed) { translate: 0 2px; scale: .96; transform: none; filter: brightness(1.13); transition-duration: .04s; }
   }
 }
+@keyframes bevel-run {
+  0% { background-position-x: 160%; }
+  24%,100% { background-position-x: -60%; }
+}
+@keyframes gold-rails {
+  0% { background-position: -55% 0,155% 100%; }
+  28%,100% { background-position: 155% 0,-55% 100%; }
+}
+@keyframes reward-rim {
+  0%,38%,100% { box-shadow: inset 0 0 0 1px #fff0; }
+  15% { box-shadow: inset 0 0 0 2px #ffffca, inset 0 0 12px #fff782b3; }
+  23% { box-shadow: inset 0 0 0 1px #fff5; }
+  28% { box-shadow: inset 0 0 0 2px #ffffcaa6, inset 0 0 7px #fff78277; }
+}
 @media (prefers-reduced-motion: reduce) {
+  .meerkat-rig .crystal-trick { display: none; }
   :is(#app,#dialog) button:enabled:active:not(.room-pet,.chest-prop,.bowl,.foam-bubble,[data-furnishing]) { transition: none; scale: 1; translate: none; transform: none; }
 }
 

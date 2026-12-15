@@ -1,6 +1,6 @@
 import { caveLight } from "./cave-light.js?v=2";
 import { itemById, toAsset } from "./game.js?v=18";
-import { mountMeerkat, stepLength } from "./meerkat.js?v=5";
+import { mountMeerkat, stepLength } from "./meerkat.js?v=6";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -602,7 +602,8 @@ export function mountBurrow(stage, profile, mood, {
     const elapsed = time - actionBegan;
     if (tapped && time - tappedAt >= 2.4) tapped = null;
     illuminate(time, visiting, elapsed, tapped, time - tappedAt);
-    const airborne = action === "hop" ? Math.sin(Math.PI * Math.max(0, Math.min(1, (elapsed - .12) / .42))) : 0;
+    const jumpTime = action === "crystal" ? elapsed - 2.02 : action === "hop" ? elapsed : 0;
+    const airborne = Math.sin(Math.PI * Math.max(0, Math.min(1, (jumpTime - .12) / .42)));
     shadow.style.setProperty("--shadow-scale", 1 - airborne * .28);
     shadow.style.opacity = 1 - airborne * .31;
     const sit = sitProgress * sitProgress * (3 - 2 * sitProgress);
@@ -655,7 +656,8 @@ export function mountBurrow(stage, profile, mood, {
     } else {
       seat = false;
       stopUntil = time + 3.3;
-      react(visit % 3 === 0 ? "perk" : "hop", .78);
+      if (profile.outfit === "heisenberg" && visit % 3 === 0) react("crystal", 3.25);
+      else react(visit % 3 === 0 ? "perk" : "hop", .78);
     }
   });
   return () => {

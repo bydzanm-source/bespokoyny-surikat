@@ -409,7 +409,8 @@ function moveJoints(rig, state) {
   for (const [shoulder, direction] of [[4, 1], [7, -1]]) {
     const elbow = shoulder + 1, paw = shoulder + 2;
     pose[shoulder] = add(bind[shoulder], pose[1][0] - bind[1][0], pose[1][1] - bind[1][1]);
-    const swing = (weight * .18 - sit * .07) * direction - perk * .19 * direction - hop * .14 * direction
+    const reach = direction === -1 ? state.raise ?? 0 : 0;
+    const swing = reach * -.32 + (weight * .18 - sit * .07) * direction - perk * .19 * direction - hop * .14 * direction
       - warming * (.14 + .04 * Math.sin(elapsed * 8 + direction))
       - attention * (action === "inspect" && direction === -1 ? .21 : 0);
     const move = (index, rotation) => {
@@ -418,7 +419,7 @@ function moveJoints(rig, state) {
       return add(pose[pivot], offset[0] - bind[pivot][0], offset[1] - bind[pivot][1]);
     };
     pose[elbow] = move(elbow, swing);
-    pose[paw] = move(paw, swing + nibble * .2 - warming * .08);
+    pose[paw] = move(paw, swing + nibble * .2 - warming * .08 - reach * .25);
   }
   for (const [hip, side] of [[10, 1], [14, -1]]) {
     const knee = hip + 1, foot = hip + 2, toe = hip + 3;
@@ -446,6 +447,85 @@ function blinkAt(time, tired) {
   }));
 }
 
+// The crystal and the skeleton use the same timeline, including after a tab switch.
+function crystalTrick(ctx, t, facing, hand) {
+  const tau = 2 * Math.PI;
+  const charge = smooth(.08, .74, t);
+  const burst = smooth(2.12, 2.85, t);
+  const lift = smooth(.54, 1.52, t);
+  const x = mix(hand[0] + 8, 211, lift);
+  const y = mix(hand[1] - 14, 81 + 6 * Math.sin(t * 6), lift);
+  ctx.setTransform(facing, 0, 0, 1, facing < 0 ? 320 : 64, 64);
+  ctx.clearRect(-64, -64, 384, 384);
+  if (t >= 3.25) return;
+  ctx.save();
+  ctx.translate(x, y);
+  const light = ctx.createRadialGradient(0, 0, 2, 0, 0, 72);
+  light.addColorStop(0, "#e5ffff");
+  light.addColorStop(.34, "#16eaffaa");
+  light.addColorStop(1, "#00aaff00");
+  ctx.fillStyle = light;
+  ctx.globalAlpha = charge * (1 - burst);
+  ctx.fillRect(-72, -72, 144, 144);
+  for (let i = 0; i < 16; i++) {
+    const a = i * 2.4 + t * (i % 2 ? 1 : -1);
+    const r = (1 - charge) * 55 + 23 + i % 5 * 3 + burst * (44 + i % 4 * 19);
+    ctx.save();
+    ctx.translate(r * Math.cos(a), r * Math.sin(a) * (.54 + burst) + burst * burst * 38);
+    ctx.rotate(a);
+    ctx.fillStyle = i % 3 ? "#ebffff" : "#62fff7";
+    ctx.globalAlpha = smooth(0, .28, t) * (1 - burst);
+    const size = 1.3 + burst * 6 + Math.sin(i + t * 7);
+    ctx.fillRect(-size, -1, 2 * size, 2);
+    ctx.fillRect(-1, -size, 2, 2 * size);
+    ctx.restore();
+  }
+  ctx.save();
+  const scale = charge * (1 - smooth(2.10, 2.31, t)) * (1 + .26 * smooth(1.86, 2.1, t));
+  ctx.scale(scale, scale);
+  ctx.rotate(.18 * Math.sin(t * 4));
+  const ring = Array.from({ length: 6 }, (_, i) => {
+    const a = i * tau / 6 + t * 2.2;
+    return [19 * Math.cos(a), 6 * Math.sin(a)];
+  });
+  const facets = ["#0936bd", "#008be5", "#48fff1", "#e7ffff", "#37c1ff", "#3853ec"];
+  for (let i = 0; i < 6; i++) {
+    const a = ring[i], b = ring[(i + 1) % 6];
+    if (a[0] <= b[0]) continue;
+    for (const sign of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, sign * 27);
+      ctx.lineTo(...a);
+      ctx.lineTo(...b);
+      ctx.closePath();
+      ctx.fillStyle = facets[(i + (sign > 0 ? 2 : 0)) % 6];
+      ctx.fill();
+      ctx.strokeStyle = "#d7ffff";
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  const flash = Math.sin(Math.PI * smooth(2.04, 2.45, t));
+  ctx.globalAlpha = Math.sin(Math.PI * burst);
+  ctx.strokeStyle = "#bfffff";
+  ctx.lineWidth = 3 * (1 - burst);
+  ctx.beginPath();
+  ctx.arc(0, 0, 12 + burst * 68, 0, tau);
+  ctx.stroke();
+  ctx.globalAlpha = flash;
+  ctx.fillStyle = "#f4ffff";
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(tau / 8);
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(0, i % 2 ? 42 : 69);
+    ctx.lineTo(6, 0);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function mountMeerkat(element, mood = "calm") {
   const canvas = element.querySelector("canvas");
   const outfit = element.dataset.outfit;
@@ -457,6 +537,7 @@ export function mountMeerkat(element, mood = "calm") {
   const rig = bindPose(layout);
   const image = new Image();
   let renderer, disposed = false;
+  let crystal;
   let previous = -Infinity;
   let facing = 1;
   let frameState = { time: 0 };
@@ -465,16 +546,23 @@ export function mountMeerkat(element, mood = "calm") {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const paint = () => {
     if (!renderer) return;
+    const trick = !reduce.matches && frameState.action === "crystal";
+    if (crystal && !trick) crystal.canvas.hidden = true;
     if (reduce.matches) renderer.render(rig.joints, Math.sign(facing) || 1, 0);
     else {
-      const { action, elapsed = 0, look = 0, time } = frameState;
+      const { look = 0, time } = frameState;
+      const beat = trick ? frameState.elapsed % 5.6 : 0;
+      const raise = smooth(.05, .73, beat) * (1 - smooth(1.91, 2.21, beat));
+      const toss = beat >= 2.02 && beat < 2.82;
+      const action = toss ? "hop" : frameState.action;
+      const elapsed = toss ? beat - 2.02 : frameState.elapsed ?? 0;
       const joy = action === "perk" || action === "hop" ? Math.sin(Math.PI * clamp(elapsed / .8, 0, 1)) : 0;
       const chewing = action === "nibble" ? Math.abs(Math.sin(elapsed * 17)) * (1 - smooth(.28, .5, elapsed)) : 0;
       const rest = action === "nap" || action === "nest";
       const end = rest ? 4.2 : 2.65;
       const attention = frameState.observing ? smooth(0, .54, elapsed) * (1 - smooth(end - .55, end, elapsed)) : 0;
       const sleeping = action === "nap" ? attention : 0;
-      const tilt = attention * (action === "watch" ? 1 + .26 * Math.sin(elapsed * 3)
+      const tilt = raise * (.95 * smooth(.54, 1.52, beat) - .55) + attention * (action === "watch" ? 1 + .26 * Math.sin(elapsed * 3)
         : action === "warm" ? .44 : action === "inspect" || action === "sniff" ? -.78 : 0)
         - sleeping * (.78 + .23 * Math.sin(elapsed * 3.6));
       const idle = !action && frameState.walkPhase == null;
@@ -483,15 +571,15 @@ export function mountMeerkat(element, mood = "calm") {
       idleSmile = mix(idleSmile, idle ? 1 : 0, 1 - Math.exp(-dt * 10));
       const grin = idleSmile * Math.max(0, Math.sin(time * 1.11 - .55)) ** 4;
       const wonder = action === "watch" || action === "inspect" ? attention : 0;
-      const surprise = wonder * (.7 + .3 * Math.sin(elapsed * 3));
+      const surprise = raise * .88 + wonder * (.7 + .3 * Math.sin(elapsed * 3));
       const relax = rest || action === "warm" ? attention : 0;
       const moodSmile = mood === "happy" ? .48 : mood === "tired" ? -.38 : .04;
       const smile = mix(moodSmile, .94, Math.max(grin * .85, joy, relax * .72)) - surprise * .25;
       const opening = Math.max(joy, chewing * .68, surprise * .85, grin * .61,
         action === "listen" ? .32 + .26 * Math.sin(time * 5.2) : 0);
       const blink = Math.max(blinkAt(time, mood === "tired"), sleeping);
-      const gaze = mix(Math.sin(time * .82 + 1.1) * .63 + look * .67, .72, Math.abs(tilt) * .75);
-      const pose = moveJoints(rig, { mood, ...frameState, attention, tilt });
+      const gaze = mix(Math.sin(time * .82 + 1.1) * .63 + look * .67, .88, Math.max(raise, Math.abs(tilt) * .75));
+      const pose = moveJoints(rig, { mood, ...frameState, attention, tilt, action, elapsed, raise });
       // A tap can interrupt a step while a paw is still in the air.
       if (stoppingPose) {
         const t = smooth(0, .16, time - stoppedAt);
@@ -500,6 +588,18 @@ export function mountMeerkat(element, mood = "calm") {
           const [a, b] = stoppingPose[i];
           pose[i] = [mix(a, x, t), mix(b, y, t)];
         });
+      }
+      if (trick) {
+        if (!crystal) {
+          const layer = canvas.cloneNode(false);
+          layer.className = "crystal-trick";
+          layer.width = layer.height = 384;
+          layer.style.cssText = "pointer-events:none;inset:-25%;width:150%;height:150%";
+          element.append(layer);
+          crystal = layer.getContext("2d");
+        }
+        crystal.canvas.hidden = false;
+        crystalTrick(crystal, beat, facing, pose[9]);
       }
       lastPose = pose;
       renderer.render(pose, facing, blink, gaze, smile, opening, tilt, surprise);
@@ -560,6 +660,7 @@ export function mountMeerkat(element, mood = "calm") {
       disposed = true;
       canvas.removeEventListener("webglcontextlost", contextLost);
       reduce.removeEventListener("change", motionChanged);
+      crystal?.canvas.remove();
       renderer?.destroy();
     }
   };
