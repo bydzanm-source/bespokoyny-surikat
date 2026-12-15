@@ -1,5 +1,6 @@
+import { caveLight } from "./cave-light.js?v=1";
 import { itemById, toAsset } from "./game.js?v=18";
-import { mountMeerkat, walkCycle } from "./meerkat.js?v=2";
+import { mountMeerkat, walkCycle } from "./meerkat.js?v=3";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -381,7 +382,7 @@ export async function paintBurrow(canvas, profile) {
 }
 
 export function mountBurrow(stage, profile, mood, {
-  celebrate = false, focusSlot = "", settle = false, greet = false, onInteract
+  celebrate = false, focusSlot = "", settle = false, greet = false, onInteract, onObserve
 } = {}) {
   const world = stage.querySelector(".room-world");
   const avatar = stage.querySelector(".room-pet");
@@ -389,8 +390,9 @@ export function mountBurrow(stage, profile, mood, {
   const character = mountMeerkat(avatar.querySelector(".meerkat-rig"), mood);
   paintBurrow(world.querySelector("canvas"), profile);
 
+  const illuminate = caveLight(world, profile);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const focusPositions = { bed: .2, rug: .54, window: .46, desk: .76, picture: .76, shelf: .20, charm: .64, cushion: .67, plant: .34, clock: .32, equipment: .87 };
+  const focusPositions = { bed: .2, rug: .54, window: .46, desk: .76, picture: .76, shelf: .20, charm: .64, cushion: .67, plant: .42, clock: .32, equipment: .87 };
   const measure = () => Math.max(1, stage.clientHeight * 1.5 / Math.max(1, stage.clientWidth));
   let ratio = measure();
   const cameraFor = x => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
@@ -399,7 +401,7 @@ export function mountBurrow(stage, profile, mood, {
   const margin = () => Math.min(.38, Math.max(.19, avatar.clientWidth / (2 * Math.max(1, ratio * stage.clientWidth)) + .025));
   const start = performance.now();
   let last = start, frame, time = 0;
-  let x = Math.max(margin(), Math.min(1 - margin(), focusPositions[focusSlot] ?? .335));
+  let x = Math.max(margin(), Math.min(1 - margin(), focusPositions[focusSlot] ?? (profile.plant === "empty" ? .335 : .42)));
   let facing = x >= .76 ? -1 : 1;
   let camera = cameraFor(x);
   let stopUntil = settle ? 5 : greet ? 3.8 : focusSlot ? 2 : 1.45;
@@ -409,6 +411,84 @@ export function mountBurrow(stage, profile, mood, {
   let seat = settle, turning = -1, interaction = 0;
   let action = "", actionBegan = 0, actionUntil = 0;
   let previousFacing;
+
+  // Object bounds in panorama pixels. Stand a little to the side to keep the item in view.
+  const places = [
+    ["window", "Посмотреть в окно", 621, 270, 255, 310, "watch"],
+    ["shelf", "Рассмотреть телескоп", 188, 240, 224, 159, "watch"],
+    ["bed", "Отдохнуть у кровати", 175, 565, 302, 252, "nap"],
+    ["rug", "Устроиться на коврике", 490, 815, 590, 150, "nest"],
+    ["desk", profile.desk === "lamp" ? "Погреться у лампы" : "Рассмотреть предмет на столе", 1100, 450, 289, 211, profile.desk === "lamp" ? "warm" : "inspect"],
+    ["picture", "Рассмотреть картину", 1155, 283, 170, 167, "watch"],
+    ["equipment", "Проверить снаряжение", 1310, 675, 147, 160, "inspect"]
+  ];
+  if (profile.plant !== "empty") places.push(["plant", "Понюхать листочки", 447, 630, 133, 149, "sniff"]);
+  if (profile.cushion !== "empty") places.push(["cushion", "Отдохнуть у подушки", 897, 675, 202, 138, "nap"]);
+  let goal, visiting, lastVisit;
+  const objects = [];
+  if (onInteract) {
+    for (const [id, label, left, top, width, height, gesture] of places) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.furnishing = id;
+      button.setAttribute("aria-label", label);
+      button.style.cssText = `left:${left / 15}%;top:${top / 10}%;width:${width / 15}%;height:${height / 10}%`;
+      const item = { id, gesture, x: left + width / 2, y: top + height / 2, button };
+      button.addEventListener("click", () => {
+        if (motion.matches) {
+          onObserve(id, true);
+          return;
+        }
+        goal = item;
+        seat = false;
+        stopUntil = time;
+        if (walkEnds) {
+          // Finish the current step before responding to a new destination.
+          const phase = distance / stride;
+          const half = gait.firstStep / gait.length;
+          walkEnds = Math.min(walkEnds, stride * (Math.floor(phase) + (phase % 1 < half ? half : 1)));
+        } else if (visiting) {
+          actionUntil = time + .35;
+          actionBegan = actionUntil - (visiting.gesture === "nap" || visiting.gesture === "nest" ? 4.2 : 2.65);
+          stopUntil = actionUntil;
+        } else if (action) stopUntil = actionUntil;
+        button.animate([{ background: "#fff2ac55" }, { background: "transparent" }], 360);
+      });
+      world.append(button);
+      objects.push(item);
+    }
+  }
+
+  function visit(item) {
+    goal = null;
+    visiting = lastVisit = item;
+    onObserve(item.id, false);
+    seat = item.gesture === "nap" || item.gesture === "nest";
+    avatar.dataset.furnishing = item.id;
+    react(item.gesture, seat ? 4.2 : 2.65);
+    stopUntil = actionUntil + .3;
+  }
+
+  function approach() {
+    const delta = goal.x / 1500 - x;
+    const gap = goal.id === "rug" ? .02 : .083;
+    const steps = Math.round((Math.abs(delta) - gap) / stride);
+    const side = Math.sign(delta) || (x < .5 ? -1 : 1);
+    // When the pet obscures an item, step away first and turn to look back at it.
+    const direction = steps < 0 && goal.id !== "rug" ? -side : side;
+    if (direction !== facing && (goal.id !== "rug" || steps > 0)) {
+      turning = time;
+      return;
+    }
+    const available = Math.max(0, facing > 0 ? 1 - margin() - x : x - margin());
+    const cycles = character.readyToWalk() && (steps > 0 || goal.id !== "rug")
+      ? Math.min(Math.floor(available / stride), Math.abs(steps)) : 0;
+    if (!cycles) { visit(goal); return; }
+    walkStart = x;
+    distance = 0;
+    walkEnds = cycles * stride;
+    destination = x + facing * walkEnds;
+  }
 
   function resizeWorld() {
     ratio = measure();
@@ -430,7 +510,8 @@ export function mountBurrow(stage, profile, mood, {
         if (turn >= .23 && turn - dt < .23) facing *= -1;
         if (turn >= .46) turning = -1;
       }
-      if (!walkEnds && time >= stopUntil && turning < 0 && character.readyToWalk()) {
+      if (!walkEnds && time >= stopUntil && turning < 0 && goal) approach();
+      else if (!walkEnds && time >= stopUntil && turning < 0 && character.readyToWalk()) {
         const edge = facing > 0 ? 1 - margin() : margin();
         const available = Math.max(0, (edge - x) * facing);
         const cycles = Math.min(2, Math.floor(available / stride));
@@ -456,12 +537,25 @@ export function mountBurrow(stage, profile, mood, {
         if (distance < walkEnds) walkPhase = distance / stride;
         else {
           walkEnds = 0;
-          stopUntil = time + 1.25;
+          stopUntil = goal ? time + .1 : time + 1.25;
+          if (!goal) {
+            const nearby = objects.find(item => {
+              const ahead = (item.x / 1500 - x) * facing;
+              const minimum = item.gesture === "nap" || item.gesture === "sniff" ? .048 : .012;
+              return item !== lastVisit && ahead > minimum && ahead < .1;
+            });
+            if (nearby) visit(nearby);
+          }
         }
       }
       camera += (cameraFor(x) - camera) * (1 - Math.exp(-dt * 2.3));
     }
 
+    for (const item of objects) {
+      const position = (item.x / 1500 - camera) * ratio;
+      const tabIndex = position > .03 && position < .97 ? 0 : -1;
+      if (item.button.tabIndex !== tabIndex) item.button.tabIndex = tabIndex;
+    }
     world.style.transform = `translateX(${-100 * camera}%)`;
     const center = (x - camera) * ratio * 100;
     avatar.style.left = shadow.style.left = `${center.toFixed(2)}%`;
@@ -470,14 +564,17 @@ export function mountBurrow(stage, profile, mood, {
     previousFacing = facing;
     if (action && time >= actionUntil) {
       action = "";
+      visiting = null;
+      delete avatar.dataset.furnishing;
       delete avatar.dataset.reaction;
     }
     const turn = turning < 0 ? 0 : Math.sin(Math.PI * Math.min(1, (time - turning) / .48));
     const elapsed = time - actionBegan;
+    illuminate(time, visiting, elapsed);
     const airborne = action === "hop" ? Math.sin(Math.PI * Math.max(0, Math.min(1, (elapsed - .12) / .42))) : 0;
     shadow.style.setProperty("--shadow-scale", 1 - airborne * .28);
     shadow.style.opacity = 1 - airborne * .31;
-    character.draw({ time, walkPhase, sit, look: turn, action, elapsed }, facing);
+    character.draw({ time, walkPhase, sit, look: turn, action, elapsed, observing: Boolean(visiting) }, facing);
     if (!motion.matches) frame = requestAnimationFrame(draw);
   }
 
@@ -493,7 +590,16 @@ export function mountBurrow(stage, profile, mood, {
   }
   const restart = () => {
     cancelAnimationFrame(frame);
-    if (motion.matches) { walkEnds = 0; walkPhase = null; }
+    if (motion.matches) {
+      walkEnds = 0;
+      walkPhase = null;
+      goal = visiting = null;
+      turning = -1;
+      delete avatar.dataset.furnishing;
+      delete avatar.dataset.reaction;
+      action = "";
+      seat = false;
+    }
     camera = cameraFor(x);
     draw(performance.now());
   };
@@ -505,6 +611,8 @@ export function mountBurrow(stage, profile, mood, {
   if (celebrate) react("hop", 1.05);
   avatar.addEventListener("celebrate", () => react("hop", 1.05));
   avatar.addEventListener("click", () => {
+    goal = visiting = null;
+    delete avatar.dataset.furnishing;
     const visit = interaction++;
     onInteract?.(visit);
     if (visit % 3 === 2) {

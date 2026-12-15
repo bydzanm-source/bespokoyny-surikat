@@ -485,3 +485,35 @@ body { font-family: var(--serif); font-weight: 600; background: radial-gradient(
 @keyframes gift-nudge { 0%,18%,100% { translate: 0 0; } 9% { translate: 0 -4px; } }
 @keyframes path-flow { to { stroke-dashoffset: -28; } }
 @keyframes title-arrive { from { opacity: .35; translate: 0 7px; } }
+
+.room .cave-light { position: absolute; inset: 0; pointer-events: none; }
+.room-world [data-furnishing] { position: absolute; border-radius: 48%; touch-action: manipulation; }
+.room-world [data-furnishing]:focus-visible { outline: 2px solid #fff3ac; box-shadow: 0 0 15px #ffc565; }
+.room:has(.room-world) { overflow: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .room-pet[data-furnishing="bed"]::after, .room-pet[data-furnishing="cushion"]::after {
+    content: "z";
+    position: absolute;
+    top: 10%;
+    left: 76%;
+    font: 1000 18px var(--serif);
+    color: #fff5cd;
+    text-shadow: 0 1px 4px #382152;
+    animation: sleepy-breath 1.55s .52s 2 both;
+    pointer-events: none;
+  }
+}
+@keyframes sleepy-breath {
+  0% { opacity: 0; transform: scale(.55); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(10px,-32px) scale(1.28) rotate(12deg); }
+}
+/* Let taps on furniture pass through the transparent margins of the sprite. */
+.home .room-pet, .home .pet-shadow { pointer-events: none; }
+.home .room-pet .meerkat-rig::after {
+  content: "";
+  position: absolute;
+  inset: 3% 22% 0;
+  pointer-events: auto;
+  border-radius: 45%;
+}

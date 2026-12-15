@@ -1,4 +1,4 @@
-import { meerkatArt } from "./meerkat.js?v=2";
+import { meerkatArt } from "./meerkat.js?v=3";
 import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=18";
 import {
   activitiesOn, chestCount, chestTypes, digCapacity, digCost, digLayers, digLimit, digRepairOffers,

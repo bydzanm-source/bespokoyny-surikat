@@ -7,8 +7,8 @@ import {
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
 } from "./game.js?v=18";
-import { mountBurrow, paintItemPreview } from "./scene.js?v=20";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=2";
+import { mountBurrow, paintItemPreview } from "./scene.js?v=21";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=3";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
@@ -17,7 +17,7 @@ import {
 import {
   chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=22";
+} from "./adventure_ui.js?v=23";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -454,6 +454,10 @@ function home() {
   updateWalkRing(room.querySelector(".walk-ring"), stepsOn(profile, day));
   const dialogue = room.querySelector(".room-dialogue");
   const stop = mountBurrow(room, profile, mood, { celebrate, focusSlot, settle: focusSlot === "rug", greet: Boolean(comment),
+    onObserve: (id, reduced) => {
+      if (reduced) dialogue.innerHTML = companionMarkup({ line: furnishingReactions[id] });
+      else if (!dialogue.contains(document.activeElement)) dialogue.replaceChildren();
+    },
     onInteract: (visit) => {
       const lines = [
         { line: "Я здесь. Расскажешь, как у тебя дела?", label: "Поговорить", action: "chat" },

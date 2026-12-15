@@ -186,6 +186,7 @@ function drawSystem(canvas, image, layout, rig) {
     uniform vec4 mouth;
     uniform vec3 face;
     uniform float blink;
+    uniform float tilt;
     vec2 eyelid(vec2 p, vec4 eye) {
       vec2 local = (p - eye.xy) / eye.zw;
       float amount = blink * (1.0 - smoothstep(0.35, 1.0, abs(local.x)));
@@ -195,7 +196,14 @@ function drawSystem(canvas, image, layout, rig) {
       float brow = (1.0 - smoothstep(0.30, 0.94, abs(local.x)))
         * (1.0 - smoothstep(0.16, 0.54, abs(local.y + 0.79)));
       return vec2(p.x - face.x * focus * eye.z * .16,
-        eye.y + (local.y + brow * face.y * .13) * eye.w);
+        eye.y + (local.y + brow * face.y * .13 + tilt * focus * .16) * eye.w);
+    }
+    vec3 restingLid(vec3 fur, vec4 eye) {
+      vec2 d = (uv - eye.xy) / eye.zw;
+      float curve = .10 - d.x * d.x * .48;
+      float line = (1.0 - smoothstep(.055, .15, abs(d.y - curve)))
+        * (1.0 - smoothstep(.42, .69, abs(d.x)));
+      return mix(fur, vec3(.14, .065, .04), line * smoothstep(.64, .97, blink));
     }
     void main() {
       vec2 p = eyelid(eyelid(uv, nearEye), farEye);
@@ -204,6 +212,7 @@ function drawSystem(canvas, image, layout, rig) {
       float corner = smoothstep(.08, .68, abs(lip.x));
       p.y += (face.y * corner * .40 - lip.y * face.z * .38) * lipMask * mouth.w;
       gl_FragColor = texture2D(skin, p);
+      if (blink > .64) gl_FragColor.rgb = restingLid(restingLid(gl_FragColor.rgb, nearEye), farEye);
     }`);
   const program = gl.createProgram();
   gl.attachShader(program, vertex);
@@ -244,6 +253,7 @@ function drawSystem(canvas, image, layout, rig) {
   const [leftEye, rightEye] = layout.eyes;
   const mouth = layout.mouth ?? [rightEye[0] - 11, (leftEye[1] + rightEye[1]) / 2 + 23, 18, 9];
   gl.uniform4fv(gl.getUniformLocation(program, "mouth"), mouth.map(n => n / 256));
+  const tiltUniform = gl.getUniformLocation(program, "tilt");
   const faceUniform = gl.getUniformLocation(program, "face");
   const blinkUniform = gl.getUniformLocation(program, "blink");
   const facingUniform = gl.getUniformLocation(program, "facing");
@@ -255,7 +265,7 @@ function drawSystem(canvas, image, layout, rig) {
   const bindAngles = rig.bones.map(([i, j]) => angle(rig.joints[i], rig.joints[j]));
   gl.clearColor(0, 0, 0, 0);
   return {
-    render(pose, facing, blink, gaze = 0, smile = 0, talking = 0) {
+    render(pose, facing, blink, gaze = 0, smile = 0, talking = 0, tilt = 0) {
       if (gl.isContextLost()) return;
       const transforms = rig.bones.map(([i, j], k) => {
         const [x, y] = rig.joints[i];
@@ -275,6 +285,7 @@ function drawSystem(canvas, image, layout, rig) {
         points[i * 2] = px;
         points[i * 2 + 1] = py;
       }
+      gl.uniform1f(tiltUniform, tilt);
       gl.uniform1f(blinkUniform, blink);
       gl.uniform3f(faceUniform, gaze, smile, talking);
       gl.uniform1f(facingUniform, facing);
@@ -315,25 +326,31 @@ function moveJoints(rig, state) {
   const nibble = action === "nibble" ? Math.sin(Math.PI * clamp(elapsed / .42, 0, 1)) : 0;
   const perk = action === "perk" ? Math.sin(Math.PI * clamp(elapsed / .72, 0, 1)) : 0;
   const listen = action === "listen" ? Math.sin(time * 5.2) : 0;
+  const { attention = 0, tilt = 0 } = state;
+  const sniff = action === "sniff" ? attention * Math.sin(elapsed * 15) : 0;
+  const warming = action === "warm" ? attention : 0;
+  const lean = attention * (action === "nap" ? -3 : action === "watch" ? 1 : 5);
   const shift = -sit * 7;
   const rise = sit * 22 + crouch - hop * 23;
   pose[0] = add(bind[0], shift, rise);
-  pose[1] = add(bind[1], shift + idle * .8, rise - idle * 1.1 + tired * 1.5);
-  pose[2] = add(bind[2], shift - sit * 2 + look * 3 + nibble * 9 + listen * 1.1,
-    rise - idle * 1.55 + tired * 2.6 + nibble * 10 - perk * 3);
-  const turn = scan * .052 + look * .105 + nibble * .23 - perk * .11 + listen * .062;
+  pose[1] = add(bind[1], shift + idle * .8 + lean * .55, rise - idle * 1.1 + tired * 1.5);
+  pose[2] = add(bind[2], shift - sit * 2 + look * 3 + nibble * 9 + listen * 1.1 + lean + sniff,
+    rise - idle * 1.55 + tired * 2.6 + nibble * 10 - perk * 3 - tilt * 4 + sniff * 1.4);
+  const turn = scan * .052 + look * .105 + nibble * .23 - perk * .11 + listen * .062 - tilt * .16 + sniff * .03;
   pose[3] = rotate(add(bind[3], pose[2][0] - bind[2][0], pose[2][1] - bind[2][1]), pose[2], turn);
   for (const [shoulder, direction] of [[4, 1], [7, -1]]) {
     const elbow = shoulder + 1, paw = shoulder + 2;
     pose[shoulder] = add(bind[shoulder], pose[1][0] - bind[1][0], pose[1][1] - bind[1][1]);
-    const swing = -perk * .19 * direction - hop * .14 * direction;
+    const swing = -perk * .19 * direction - hop * .14 * direction
+      - warming * (.23 + .07 * Math.sin(elapsed * 8 + direction))
+      - attention * (action === "inspect" && direction === -1 ? .21 : 0);
     const move = (index, rotation) => {
       const pivot = parent[index];
       const offset = rotate(bind[index], bind[pivot], rotation);
       return add(pose[pivot], offset[0] - bind[pivot][0], offset[1] - bind[pivot][1]);
     };
     pose[elbow] = move(elbow, swing);
-    pose[paw] = move(paw, swing + nibble * .2);
+    pose[paw] = move(paw, swing + nibble * .2 - warming * .16);
   }
   for (const [hip, side] of [[10, 1], [14, -1]]) {
     const knee = hip + 1, foot = hip + 2, toe = hip + 3;
@@ -386,8 +403,17 @@ export function mountMeerkat(element, mood = "calm") {
       const joy = action === "perk" || action === "hop" ? Math.sin(Math.PI * clamp(elapsed / .8, 0, 1)) : 0;
       const chewing = action === "nibble" ? Math.abs(Math.sin(elapsed * 17)) * (1 - smooth(.28, .5, elapsed)) : 0;
       const smile = (mood === "happy" ? .53 : mood === "tired" ? -.31 : .12) + joy * 1.05;
-      renderer.render(moveJoints(rig, { mood, ...frameState }), facing, Math.max(blinkAt(time, mood === "tired"), chewing * .18),
-        Math.sin(time * .82 + 1.1) * .63 + look * .67, smile, chewing);
+      const rest = action === "nap" || action === "nest";
+      const end = rest ? 4.2 : 2.65;
+      const attention = frameState.observing ? smooth(0, .54, elapsed) * (1 - smooth(end - .55, end, elapsed)) : 0;
+      const sleeping = action === "nap" ? attention : 0;
+      const tilt = attention * (action === "watch" ? 1 + .26 * Math.sin(elapsed * 3)
+        : action === "warm" ? .44 : action === "inspect" || action === "sniff" ? -.78 : 0)
+        - sleeping * (.78 + .23 * Math.sin(elapsed * 3.6));
+      const blink = Math.max(blinkAt(time, mood === "tired"), chewing * .18, sleeping);
+      const gaze = mix(Math.sin(time * .82 + 1.1) * .63 + look * .67, .72, Math.abs(tilt) * .75);
+      renderer.render(moveJoints(rig, { mood, ...frameState, attention, tilt }),
+        facing, blink, gaze, smile + (rest || action === "warm" ? attention * .42 : 0), chewing, tilt);
     }
   };
   image.onload = () => {
