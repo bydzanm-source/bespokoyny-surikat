@@ -1153,6 +1153,9 @@ function showChestPreview(key, title, level) {
     <button type="button" class="chest-action" data-reveal-chest="${key}"
       ${level ? `data-reveal-level="${level}"` : ""}>Открыть сундук</button></section>`, "Позже");
   dialog.querySelector(".dialog-actions button").className = "secondary";
+  const atlas = new Image();
+  atlas.src = toAsset(`chest_${({ common: "wood", rare: "moon", epic: "crystal" })[key]}.png`);
+  atlas.decode().then(() => document.documentElement.classList.add(`loaded-${key}`)).catch(() => {});
   dialog.querySelector("[data-reveal-chest]").focus({ preventScroll: true });
 }
 
@@ -1170,12 +1173,102 @@ function chestCards(reward) {
   ].filter(Boolean);
 }
 
+let chestAudio;
+function chestChime(hz, delay = 0) {
+  if (!window.AudioContext) return;
+  const ctx = chestAudio ??= new AudioContext();
+  if (ctx.state === "suspended") void ctx.resume();
+  const t = ctx.currentTime + delay;
+  for (const partial of [1, 2.01]) {
+    const tone = ctx.createOscillator();
+    const volume = ctx.createGain();
+    tone.frequency.value = hz * partial;
+    volume.gain.setValueAtTime(0, t);
+    volume.gain.linearRampToValueAtTime(.052 / partial, t + .008);
+    volume.gain.exponentialRampToValueAtTime(.0001, t + .34);
+    tone.connect(volume).connect(ctx.destination);
+    tone.start(t);
+    tone.stop(t + .35);
+  }
+}
+
+function scatterCoins(sparks) {
+  for (let i = 0; i < 10; i++) {
+    const coin = document.createElement("i");
+    coin.className = "gold-piece";
+    sparks.parentElement.append(coin);
+    const x = (i % 2 ? 1 : -1) * (42 + i * 8);
+    const y = -80 - (i * 43 % 85);
+    coin.animate([
+      { transform: "scale(.3)" },
+      { transform: `translate(${x * .74}px,${y}px) rotateY(330deg)`, offset: .55, opacity: 1 },
+      { transform: `translate(${x}px,-22px) rotateY(580deg) scale(.5)`, opacity: 0 }
+    ], { delay: 110 + i * 19, duration: 680, fill: "backwards" }).onfinish = () => coin.remove();
+  }
+}
+
+function collectCoins(stage, amount, balance) {
+  const scene = stage.parentElement;
+  const mouth = stage.querySelector(".chest-sparkles").getBoundingClientRect();
+  stage.inert = true;
+  scene.querySelector("footer").inert = true;
+  scene.classList.add("collecting");
+  scene.insertAdjacentHTML("beforeend", `<div class="chest-wallet">${uiIcon("stars")}<b>${prettyCount(balance - amount)}</b></div>`);
+  const wallet = scene.querySelector(".chest-wallet");
+  wallet.querySelector("b").style.minWidth = `${prettyCount(balance).length}ch`;
+  const target = wallet.querySelector("img").getBoundingClientRect();
+  const box = scene.getBoundingClientRect();
+  const dx = target.left + target.width / 2 - mouth.x;
+  const dy = target.top + target.height / 2 - mouth.y;
+  const total = Math.min(18, Math.ceil(Math.sqrt(amount)) + 6, amount);
+  const notes = [784, 988, 1175, 1319, 1568, 1976];
+  let landed = 0;
+  for (let i = 0; i < total; i++) {
+    const coin = document.createElement("span");
+    coin.className = "gold-piece";
+    coin.style.left = `${mouth.x - box.x}px`;
+    coin.style.top = `${mouth.y - box.y}px`;
+    scene.append(coin);
+    const angle = i * 2.4;
+    const spread = Math.min(box.width * .37, 150) * (.55 + .45 * (i % 4) / 3);
+    const x = Math.cos(angle) * spread;
+    const y = Math.sin(angle) * spread * .67 + box.height * .19;
+    const pose = (x, y, spin, scale) => `translate(${x}px,${y}px) rotateY(${spin}deg) scale(${scale})`;
+    // A ballistic toss, then a curved pull towards the wallet.
+    const frames = Array.from({ length: 31 }, (_, frame) => {
+      const t = frame / 30;
+      const toss = Math.min(1, t * 2);
+      const pull = Math.max(0, t * 2 - 1);
+      const u = pull * pull;
+      const px = x * toss * (2 - toss) * (1 - u) + dx * u + x * u * (1 - u);
+      const py = y * toss - 400 * toss * (1 - toss) + (dy - y) * u;
+      return { transform: pose(px, py, 720 * t, .38 + .68 * Math.min(1, t * 6) - .38 * u), opacity: Math.min(1, t * 14) };
+    });
+    const flight = coin.animate(frames, { duration: 1010, delay: i * 39, fill: "both" });
+    flight.onfinish = () => {
+      coin.remove();
+      if (!dialog.open || !wallet.isConnected) return;
+      landed++;
+      wallet.querySelector("b").textContent = prettyCount(balance - amount + Math.round(amount * landed / total));
+      if (landed % 3 === 1 || landed === total) {
+        chestChime(notes[Math.floor((landed - 1) * (notes.length - 1) / Math.max(1, total - 1))]);
+        wallet.animate([{ scale: "1.12", filter: "brightness(1.7)" }, { scale: "1", filter: "none" }], 155);
+      }
+      if (landed === total) {
+        wallet.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 410, duration: 200, fill: "forwards" })
+          .onfinish = () => { if (wallet.isConnected) dialog.close(); };
+      }
+    };
+  }
+}
+
 function playChest(key, reward, focusAfter) {
   const cards = chestCards(reward);
   const cardArt = ({ art, count, tone }) => `<span class="chest-card-art card-${tone}" aria-hidden="true">${art}<b>${count}</b></span>`;
   let step = -1;
   dialog.innerHTML = `<section class="chest-reveal chest-theme-${key}">
     <div class="chest-stage" data-chest-stage="sealed">
+      <div class="chest-rays" aria-hidden="true"></div>
       <div class="chest-card-spot" aria-live="polite"></div>
       <button class="chest-prop" type="button" aria-label="Открыть крышку">
         <span class="chest-sparkles" aria-hidden="true">${rewardSparks(13)}</span>
@@ -1199,6 +1292,8 @@ function playChest(key, reward, focusAfter) {
   spot.innerHTML = `<h2 id="dialog-title">${title}</h2><p>Коснись сундука, чтобы открыть</p>`;
 
   function summary() {
+    stage.classList.remove("first-chest-draw");
+    sparks.classList.remove("is-burst");
     stage.dataset.chestStage = "summary";
     counter.hidden = true;
     prop.disabled = true;
@@ -1207,18 +1302,21 @@ function playChest(key, reward, focusAfter) {
         ${cardArt(card)}<b>${escapeHtml(card.title)}</b><span class="chest-sr-only"> ${card.count}</span></li>`).join("")}</ul>`;
     if (reward.fragment?.ready) action.insertAdjacentHTML("beforebegin", '<button class="chest-link" type="button" data-sheet-go="courses">К курсам</button>');
     drawItemArt(spot);
-    action.textContent = "Готово";
+    action.textContent = "Забрать";
     action.focus({ preventScroll: true });
   }
 
-  prop.addEventListener("click", () => {
+  stage.addEventListener("click", () => {
+    if (prop.disabled) return;
     if (!reducedMotion.matches && spot.querySelector(".chest-in-flight")) return;
     const card = cards[++step];
     if (!card) { summary(); return; }
     stage.classList.toggle("first-chest-draw", step === 0);
     if (step === 0) void sound.play().catch(() => {});
+    else chestChime(660 + step * 110, .16);
     stage.dataset.chestStage = "open";
     prop.setAttribute("aria-label", step + 1 < cards.length ? "Следующая награда" : "Показать все награды");
+    stage.dataset.tone = card.tone;
     counter.textContent = cards.length - step - 1;
     counter.hidden = false;
     spot.innerHTML = `<h2 id="dialog-title">${escapeHtml(card.title)}</h2>
@@ -1231,18 +1329,23 @@ function playChest(key, reward, focusAfter) {
     if (reducedMotion.matches) return;
     sparks.classList.remove("is-burst");
     const mouth = sparks.getBoundingClientRect();
+    if (card.tone === "gold") scatterCoins(sparks);
     const art = spot.querySelector(".chest-card-art");
     const target = art.getBoundingClientRect();
     art.style.setProperty("--flight-x", `${mouth.x - target.x - target.width / 2}px`);
     art.style.setProperty("--flight-y", `${mouth.y - target.y - target.height / 2}px`);
-    const finishFlight = () => art.classList.remove("chest-in-flight");
-    art.addEventListener("animationend", finishFlight, { once: true });
-    art.addEventListener("animationcancel", finishFlight, { once: true });
     art.classList.add("chest-in-flight");
+    const flight = art.getAnimations().find(animation => animation.animationName === "chest-card-flight");
+    const finishFlight = () => art.classList.remove("chest-in-flight");
+    if (flight) flight.finished.then(finishFlight, finishFlight);
+    else finishFlight();
     sparks.classList.add("is-burst");
   });
   action.addEventListener("click", () => {
-    if (stage.dataset.chestStage === "summary") dialog.close();
+    if (stage.dataset.chestStage === "summary") {
+      if (reducedMotion.matches || !reward.stars) dialog.close();
+      else collectCoins(stage, reward.stars, profile.stars);
+    }
     else {
       if (step < 0) void sound.play().catch(() => {});
       sparks.classList.remove("is-burst");
