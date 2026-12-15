@@ -1,6 +1,6 @@
 import { caveLight } from "./cave-light.js?v=1";
 import { itemById, toAsset } from "./game.js?v=18";
-import { mountMeerkat, walkCycle } from "./meerkat.js?v=3";
+import { mountMeerkat, stepLength } from "./meerkat.js?v=4";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -396,8 +396,7 @@ export function mountBurrow(stage, profile, mood, {
   const measure = () => Math.max(1, stage.clientHeight * 1.5 / Math.max(1, stage.clientWidth));
   let ratio = measure();
   const cameraFor = x => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
-  const cycle = mood === "tired" ? 1.34 : 1.16;
-  const gait = walkCycle(profile.outfit);
+  const cycle = mood === "tired" ? .88 : .76;
   const margin = () => Math.min(.38, Math.max(.19, avatar.clientWidth / (2 * Math.max(1, ratio * stage.clientWidth)) + .025));
   const start = performance.now();
   let last = start, frame, time = 0;
@@ -406,7 +405,7 @@ export function mountBurrow(stage, profile, mood, {
   let camera = cameraFor(x);
   let stopUntil = settle ? 5 : greet ? 3.8 : focusSlot ? 2 : 1.45;
   let stride = .054;
-  let distance = 0, walkPhase = null, sit = settle ? 1 : 0;
+  let distance = 0, walkPhase = null, sitProgress = settle ? 1 : 0;
   let destination = x, walkStart = x, walkEnds = 0;
   let seat = settle, turning = -1, interaction = 0;
   let action = "", actionBegan = 0, actionUntil = 0;
@@ -444,9 +443,8 @@ export function mountBurrow(stage, profile, mood, {
         stopUntil = time;
         if (walkEnds) {
           // Finish the current step before responding to a new destination.
-          const phase = distance / stride;
-          const half = gait.firstStep / gait.length;
-          walkEnds = Math.min(walkEnds, stride * (Math.floor(phase) + (phase % 1 < half ? half : 1)));
+          const nextContact = Math.ceil(2 * distance / stride) * stride / 2;
+          walkEnds = Math.min(walkEnds, nextContact);
         } else if (visiting) {
           actionUntil = time + .35;
           actionBegan = actionUntil - (visiting.gesture === "nap" || visiting.gesture === "nest" ? 4.2 : 2.65);
@@ -493,7 +491,7 @@ export function mountBurrow(stage, profile, mood, {
   function resizeWorld() {
     ratio = measure();
     world.style.width = `${ratio * 100}%`;
-    stride = gait.length / 256 * Math.max(1, avatar.clientWidth) / Math.max(1, ratio * stage.clientWidth);
+    stride = 2 * stepLength / 256 * Math.max(1, avatar.clientWidth) / Math.max(1, ratio * stage.clientWidth);
     if (motion.matches) {
       camera = cameraFor(x);
       draw(performance.now());
@@ -514,10 +512,8 @@ export function mountBurrow(stage, profile, mood, {
       else if (!walkEnds && time >= stopUntil && turning < 0 && character.readyToWalk()) {
         const edge = facing > 0 ? 1 - margin() : margin();
         const available = Math.max(0, (edge - x) * facing);
-        const cycles = Math.min(2, Math.floor(available / stride));
-        const firstStep = stride * gait.firstStep / gait.length;
-        const extra = cycles < 2 && available - cycles * stride >= firstStep ? firstStep : 0;
-        walkEnds = cycles * stride + extra;
+        const steps = Math.min(7, Math.floor(2 * available / stride));
+        walkEnds = steps * stride / 2;
         if (!walkEnds) {
           turning = time;
           stopUntil = time + 1.35;
@@ -528,10 +524,10 @@ export function mountBurrow(stage, profile, mood, {
           distance = 0;
         }
       }
-      sit += ((seat ? 1 : 0) - sit) * (1 - Math.exp(-dt * 8));
+      sitProgress = Math.max(0, Math.min(1, sitProgress + (seat ? dt / .58 : -dt / .48)));
       walkPhase = null;
-      if (walkEnds && sit < .1) {
-        const ease = Math.min(1, .52 + 6 * Math.min(distance, walkEnds - distance) / stride);
+      if (walkEnds && sitProgress === 0) {
+        const ease = Math.min(1, .24 + 3.2 * Math.min(distance, walkEnds - distance) / stride);
         distance = Math.min(walkEnds, distance + dt * stride / cycle * ease);
         x = walkStart + Math.sign(destination - walkStart) * distance;
         if (distance < walkEnds) walkPhase = distance / stride;
@@ -574,7 +570,8 @@ export function mountBurrow(stage, profile, mood, {
     const airborne = action === "hop" ? Math.sin(Math.PI * Math.max(0, Math.min(1, (elapsed - .12) / .42))) : 0;
     shadow.style.setProperty("--shadow-scale", 1 - airborne * .28);
     shadow.style.opacity = 1 - airborne * .31;
-    character.draw({ time, walkPhase, sit, look: turn, action, elapsed, observing: Boolean(visiting) }, facing);
+    const sit = sitProgress * sitProgress * (3 - 2 * sitProgress);
+    character.draw({ time, walkPhase, walkLength: walkEnds / stride, sit, look: turn, action, elapsed, observing: Boolean(visiting) }, facing);
     if (!motion.matches) frame = requestAnimationFrame(draw);
   }
 

@@ -99,8 +99,8 @@ h2 { font-size: 24px; }
   object-fit: fill;
   transform: translateX(var(--step-cell, 0%));
 }
-.meerkat-rig.rig-walking > img, .meerkat-rig.rig-walking canvas { visibility: hidden; }
-.meerkat-rig.rig-walking .meerkat-steps { opacity: 1; }
+.meerkat-rig.rig-walking:not(.rig-ready) > img { visibility: hidden; }
+.meerkat-rig.rig-walking:not(.rig-ready) .meerkat-steps { opacity: 1; }
 .room-pet[data-reaction="joy"]::before, .room-pet[data-reaction="joy"]::after {
   content: "✦";
   position: absolute;
