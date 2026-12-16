@@ -58,6 +58,24 @@ export function momentGrid(profile, cards, status) {
   }).join("")}</div>`;
 }
 
+// A closed course has no playable levels yet. Mask previews never change the earned level.
+export function levelCards(card,level,content,preview) {
+  return `<div class="level-list" data-kind="${card.group}">${Array.from({length:momentMax},(_,index)=>{
+    const n=index+1;
+    const locked=n>level;
+    const current=n===level;
+    const image=current ? momentImage(card,n) : `<img src="${momentArt(card,n)}" alt="">`;
+    const tag=preview ? "button" : "div";
+    return `<section class="phrase-level${locked?" locked":""}" ${current?'aria-current="step" tabindex="-1"':""}>
+      <div><h3>Уровень ${n}</h3>${content(n,locked)}</div>
+      <${tag} class="phrase-preview" ${preview ? `data-preview-mask="${n}" aria-pressed="${preview===n}" aria-label="Посмотреть маску уровня ${n}${locked?", пока закрыто":""}"` : ""}>
+        ${image}${locked ? '<img class="phrase-lock" src="./assets/icons/lock.svg" alt="Закрыто">' : ""}
+        <b>Ур. ${n}</b>
+      </${tag}>
+    </section>`;
+  }).join("")}</div>`;
+}
+
 export function momentDetails(profile, card, day, {level,need}) {
   const phrases = momentProgram(card, level);
   const copy = profile.activityDays[day]?.momentCopy;
@@ -65,16 +83,6 @@ export function momentDetails(profile, card, day, {level,need}) {
         <button type="button" class="primary wide moment-action" data-start-card>Повторить фразу</button>
         ${need ? `<p class="moment-note">${copy ? "Дневная копия уже получена." : "За первое повторение сегодня получишь копию карты."}</p>` : ""}
         <h2>Аффирмации · ${phrases.length} из ${momentPhrases[card.id].length}</h2>
-        ${Array.from({length:momentMax},(_,index)=>{
-          const n=index+1;
-          const locked=n>level;
-          return `<section class="phrase-level ${locked?"locked":""}">
-            <div><h3>Уровень ${n}</h3>
-            ${locked ? `<p>Ещё 6 фраз на уровне ${n}</p>` :
-              `<ul>${phrases.slice(index*6,n*6).map(text=>`<li>${text}</li>`).join("")}</ul>`}</div>
-            <div class="phrase-preview"><img src="${momentArt(card,n)}" alt="">
-              ${locked ? '<img class="phrase-lock" src="./assets/icons/lock.svg" alt="Закрыто">' : ""}
-              <b>Ур. ${n}</b></div>
-          </section>`;
-        }).join("")}`;
+        ${levelCards(card,level,(n,locked)=>locked ? `<p>Ещё 6 фраз на уровне ${n}</p>` :
+          `<ul>${phrases.slice((n-1)*6,n*6).map(text=>`<li>${text}</li>`).join("")}</ul>`)}`;
 }

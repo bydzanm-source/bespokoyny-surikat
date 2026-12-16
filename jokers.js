@@ -1,5 +1,5 @@
-import { momentArt, momentImage, momentLevel, momentMax } from "./moments.js?v=6";
-import { copiesLeft } from "./quiet.js?v=3";
+import { levelCards, momentArt, momentImage, momentLevel, momentMax } from "./moments.js?v=7";
+import { copiesLeft } from "./quiet.js?v=4";
 
 export const masks = [
   ["courses","Солнечный лев","Курсы","legendary"],
@@ -17,7 +17,7 @@ export function mastery(profile,mask,cards) {
   const level = maskLevel(profile,mask);
   const earned = cards.reduce((sum,c)=>sum+(c.group===mask.id ? momentLevel(profile,c)-1 : 0),0);
   const points = Math.max(0,Math.min(threshold,earned-(level-1)*threshold));
-  return {level,points,ready:level<momentMax && points===threshold};
+  return {level,earned,points,ready:level<momentMax && points===threshold};
 }
 
 export function addFragment(profile) {
@@ -64,12 +64,28 @@ export function jokerGrid(profile,cards) {
     }).join("")}</div>`;
 }
 
+const ornaments = {
+  courses:["Солнечная грива","Второй ряд лучей","Камни на скулах","Корона со звездой","Золотые бубенцы","Самоцветы в гриве","Крылья солнца"],
+  training:["Искры у щёк","Кристаллы на ушах","Двойной огненный след","Золотой гребень","Три языка пламени","Звонкие подвески","Огненные завитки"],
+  positive:["Бирюзовый веер","Камни у висков","Капля над клювом","Золотые подвески","Новый ряд перьев","Раскрытый хвост","Изумрудный хохолок"],
+  quiet:["Лунный серп","Первая пара перьев","Лунные бубенцы","Двойные крылья","Камни под глазами","Три яруса перьев","Золотые полумесяцы"]
+};
+
 export function maskDetails(profile,mask,cards,status,tab,preview) {
-  const level=maskLevel(profile,mask);
-  const shown=preview || level;
-  if(tab==="info") return `<div class="joker-levels" role="group" aria-label="Посмотреть уровни маски">${Array.from({length:momentMax},(_,i)=>
-    `<button data-preview-mask="${i+1}" aria-pressed="${shown===i+1}" ${level===i+1?'aria-current="step"':""} class="${i<level?"earned":""}">${i+1}</button>`).join("")}</div>
-    <small>4 улучшения → 1 обрывок · 2 обрывка → 1 джокер</small>`;
+  if(tab==="info"){
+    const {level,earned}=mastery(profile,mask,cards);
+    const shown=preview || level;
+    return `<p>Улучшай карты раздела «${mask.section}». После ${threshold} улучшений повысь уровень маски и получи обрывок. Два обрывка собираются в джокер.</p>
+      <h2>Облик маски · ${level} из ${momentMax}</h2>
+      <p class="level-note">Нажми на миниатюру, чтобы рассмотреть любой облик.</p>
+      ${levelCards(mask,level,(n,closed)=>{
+        const goal=(n-1)*threshold;
+        const progress=earned<goal ? `Улучшения · ${earned} из ${goal}` :
+          n===level+1 ? "Можно улучшить маску" : `Сначала открой уровень ${n-1}`;
+        return `<h4>${ornaments[mask.id][n-1]}</h4><p>${closed ? progress :
+          n===1?"Начальная маска":"✓ Обрывок получен"}</p>`;
+      },shown)}`;
+  }
   if(!profile.jokers) return `Обрывки · ${fragmentCount(profile)} / 2 · Ищи в сундуках`;
   const options=cards.filter(c=>c.group===mask.id).map(card=>({card,s:status(profile,card)}))
     .filter(({card,s})=>acceptsJoker(card,s))

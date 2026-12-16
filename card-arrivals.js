@@ -1,4 +1,4 @@
-import { cards, status, collectionGroup } from "./cards.js?v=11";
+import { cards, status, collectionGroup } from "./cards.js?v=12";
 import { saveProfile } from "./game.js?v=24";
 import { sparkle } from "./effects.js?v=2";
 

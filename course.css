@@ -21,8 +21,6 @@
 .mentor-detail .moment-panel h2 { margin:14px 0 8px; color:var(--moment-rim); font-size:18px; }
 .mentor-detail .moment-panel p { margin:7px 0; line-height:1.4; }
 .mentor-detail .moment-panel button { margin:6px auto; font-size:16px; }
-.course-extra > div { border-top:1px solid #fff3cc33; padding:8px 0; }
-.course-extra strong { color:#aff898; }
 .mentor-reveal canvas { margin:12px auto; border-radius:14px; aspect-ratio:9/7; }
 .lesson-screen .mentor-hero { width:min(69%,250px); }
 .lesson-screen .lesson-intro { line-height:1.48; margin:14px 0; }

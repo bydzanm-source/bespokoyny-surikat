@@ -1,22 +1,22 @@
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=2";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=3";
 import { collectLoot } from "./chest-collect.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
-import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=3";
+import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=4";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
-import { grantTraining, oasisCount } from "./training.js?v=4";
+import { grantTraining, oasisCount } from "./training.js?v=5";
 import { dayStage } from "./day-stage.js?v=3";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
-import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=4";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=11";
-import { practice } from "./practice.js?v=11";
+import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=5";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=12";
+import { practice } from "./practice.js?v=12";
 import { animateGrowth, animateCardArt } from "./moment-growth.js?v=9";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
 import { quietPlayer } from "./quiet-player.js?v=2";
-import { saveQuietPosition } from "./quiet.js?v=3";
-import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=6";
+import { saveQuietPosition } from "./quiet.js?v=4";
+import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=7";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { sparkle, revealCards } from "./effects.js?v=2";
 import {
@@ -34,11 +34,11 @@ import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=31";
+} from "./adventure.js?v=32";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=40";
+} from "./adventure_ui.js?v=41";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -802,7 +802,7 @@ function courses() {
   if (group === "positive") clean = animateOasis(screen.querySelector("[data-landscape]"),oasisCount(profile));
 }
 
-function startCard() {
+function startCard(level) {
   if (activeCard.course) {
     courseId = activeCard.id;
     navigate("course");
@@ -813,7 +813,10 @@ function startCard() {
   else if (["wash","treat"].includes(activeCard.id) &&
     wishesOn(profile, day).some(wish => wish.id === activeCard.id && !(maskOn(profile, day) & wish.bit))) {
     navigate(activeCard.id);
-  } else navigate("practice");
+  } else {
+    episode = level-1;
+    navigate("practice");
+  }
 }
 
 function showTools() {
@@ -897,6 +900,7 @@ function showResult(message,shape=9/7,transfer=false) {
   if (momentTab==="info" && !transfer) {
     screen.scrollTop = 0;
     screen.querySelector(".guide-portrait").append(canvas);
+    panel.firstElementChild.insertAdjacentHTML("beforeend",'<button class="jump-level" data-unlocked>К новому уровню ↓</button>');
     // Hand the portrait back to its idle animation after the longest reveal.
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still) canvas.remove();
@@ -908,6 +912,22 @@ function showResult(message,shape=9/7,transfer=false) {
   } else if (momentTab==="info") panel.firstElementChild.scrollIntoView({block:"nearest"});
   else fitTools();
   return canvas;
+}
+
+function revealNewLevel(button) {
+  const row = screen.querySelector(".phrase-level[aria-current]");
+  const tasks = row.querySelector("details");
+  if (tasks) tasks.open = true;
+  button.remove();
+  row.scrollIntoView({block:"start"});
+  row.focus({preventScroll:true});
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const tile = row.querySelector(".phrase-preview");
+  tile.insertAdjacentHTML("beforeend",'<img class="phrase-lock" src="./assets/icons/lock.svg" alt="">');
+  const lock = tile.lastElementChild;
+  lock.onanimationend = () => lock.remove();
+  row.classList.add("just-opened");
+  sparkle(tile,"#ffbc26",62,420);
 }
 
 function improveMask(expected) {
@@ -1065,7 +1085,9 @@ function practicePage() {
   if (activeCard.group === "moments") return momentPractice();
   if (activeCard.id === "treat") return care(true);
   if (activeCard.id === "wash") return wash(true);
-  clean = practice(screen, activeCard, status(profile, activeCard).level, day, finishPractice);
+  const level = status(profile,activeCard).level;
+  const selected = Number.isInteger(episode) && episode>=0 && episode<level ? episode+1 : level;
+  clean = practice(screen,activeCard,selected,day,finishPractice);
 }
 
 const lessonSteps = [["video", "Сюжет"], ["text", "Практика"], ["test", "Тест"]];
@@ -2668,6 +2690,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (route==="card" && !button && !event.target.closest(".card-tools,.card-guide")) return foldCard();
   if (!button || button.disabled) return;
+  if (button.hasAttribute("data-unlocked")) return revealNewLevel(button);
   if (button.hasAttribute("data-guide-back")) return leaveGuide();
   if (button.dataset.go==="courses" || button.matches(".deck-groups [data-group]")) {
     const next = latestArrival(profile, button.dataset.group);
@@ -2691,9 +2714,8 @@ document.querySelector("#app").addEventListener("click", (event) => {
   if (button.dataset.mask) return openMask(button.dataset.mask);
   if (button.dataset.previewMask) {
     maskPreview = Number(button.dataset.previewMask);
-    render(true);
-    fitTools();
-    screen.querySelector('[data-preview-mask][aria-pressed=true]').focus({preventScroll:true});
+    render();
+    screen.querySelector(".guide-scene h1").focus({preventScroll:true});
     return;
   }
   if (button.dataset.upgradeMask) return improveMask(Number(button.dataset.upgradeMask));
@@ -2742,10 +2764,10 @@ document.querySelector("#app").addEventListener("click", (event) => {
     const bonus = completeExercise(profile,activeCard,Number(button.dataset.exercise));
     saveProfile(profile);
     render(true);
-    if (bonus) sparkle(screen.querySelector(".course-extra"), "#ffd67a", 48, 65);
+    if (bonus) sparkle(screen.querySelector(`[data-finished="${button.dataset.exercise}"]`), "#ffd67a", 48, 65);
     return;
   }
-  if (button.hasAttribute("data-start-card")) return startCard();
+  if (button.hasAttribute("data-start-card")) return startCard(Number(button.dataset.startCard));
   if (button.hasAttribute("data-upgrade")) return growCard();
   if (button.hasAttribute("data-wild")) return askJoker(activeCard);
   if (button.hasAttribute("data-enter")) {

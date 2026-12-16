@@ -1,7 +1,7 @@
 import { exercises } from "./oasis-data.js?v=1";
 import { activities } from "./training-data.js?v=1";
-import { momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=6";
-import { copiesLeft } from "./quiet.js?v=3";
+import { levelCards, momentImage, momentLevel, momentCopies } from "./moments.js?v=7";
+import { copiesLeft } from "./quiet.js?v=4";
 
 const titles=["Блик","Тепло","Сияние","Зенит"];
 const hints=["Маленькая деталь дня. Хватит пары слов.","Тёплый эпизод, встреча или разговор.","Чувство или открытие, которое стоит запомнить.","Важный итог и то, что придаёт жизни смысл."];
@@ -65,6 +65,18 @@ export function trainingGrid(profile,selected,status,classic) {
     }).join("")}</div>`;
 }
 
+// Each theme describes the next six prompts in the original order.
+const themes={
+  glint:["Пять чувств","Улыбка и передышка","Маленькие знаки заботы","Красота в деталях","Радость ожидания","Взгляд в небо","День в одном слове"],
+  warmth:["Повод для гордости","Выбор и близость","Помощь и щедрость","Пауза и право на отказ","Тёплые воспоминания","Сила привычки","Сокровище дня"],
+  radiance:["Смелость и победы","Энергия и поддержка","Сила уязвимости","Смелость меняться","Доверие к себе","Сочувствие и выбор","Мой яркий след"],
+  zenith:["Главный смысл","Внутренний свет","Мудрость пути","Возвращение к себе","Вершина благодарности","Корни и горизонты","Ценность времени"],
+  drop:["Бодрое утро","Минута для себя","Опора под ногами","Тепло и свежесть","Отдых для чувств","Свобода движений","Добрый настрой"],
+  stream:["Сокровища дня","Краски эмоций","Пауза без экрана","Ритуалы равновесия","Свежий взгляд","Время для себя","Карта радости"],
+  spring:["Границы и сильные стороны","Покой в бурю","От тревоги к фактам","Право на усталость","Мои настоящие желания","Разгрузка недели","Я сделал достаточно"],
+  oasis:["Забота о близких","Доброе соседство","Письмо в будущее","Прощание и новый старт","Сила корней","Тропа благодарности","Праздник победы"]
+};
+
 function taskList(profile,card,level,day) {
   const done=doneFor(profile,card);
   const open=card.tasks.slice(0,level*6);
@@ -72,19 +84,31 @@ function taskList(profile,card,level,day) {
   const water=card.group==="positive";
   const next=available.length ? available[water ? 0 : Math.abs(day)%available.length] : Math.abs(day)%open.length;
   return `<button class="primary wide" data-sun-task="${next}">${available.length?(water?"Начать":"Сегодня"):"Повторить"} · ${open[next][0]}</button>
-    <div class="sun-tasks">${Array.from({length:momentMax},(_,i)=>{
-      const rows=card.tasks.slice(i*6,i*6+6);
-      if(i>=level)return `<p class="sun-locked">Уровень ${i+1} · Ещё 6 заданий</p>`;
-      const count=rows.filter((_,k)=>done.includes(i*6+k)).length;
-      return `<details ${Math.floor(next/6)===i ? "open":""}>
-        <summary>Уровень ${i+1} · ${count} / 6</summary>
-        ${rows.map(([title],k)=>`<button data-sun-task="${i*6+k}">${title}<b>${done.includes(i*6+k)?"✓":"›"}</b></button>`).join("")}
+    <h2>Задания · ${done.length} из ${card.tasks.length}</h2>
+    <div class="sun-tasks">${levelCards(card,level,(n,locked)=>{
+      const start=(n-1)*6;
+      const rows=card.tasks.slice(start,start+6);
+      const theme=themes[card.id][n-1];
+      if(locked)return `<h4>${theme}</h4><p>«${rows[0][0]}», «${rows[1][0]}» и ещё 4 задания</p>`;
+      const count=rows.filter((_,k)=>done.includes(start+k)).length;
+      return `<details ${Math.floor(next/6)===n-1 ? "open":""}>
+        <summary><span>${theme}<small>Пройдено ${count} из 6</small></span></summary>
+        ${rows.map(([title],k)=>`<button data-sun-task="${start+k}">${title}<b>${done.includes(start+k)?"✓":"›"}</b></button>`).join("")}
       </details>`;
-    }).join("")}</div>`;
+    })}</div>`;
 }
 
-export function trainingDetails(profile,card,day,{level},task) {
+export function trainingDetails(profile,card,day,{level},practiceText) {
   if(card.tasks) return taskList(profile,card,level,day);
-  return `<strong class="training-cue">${task}</strong>
-    <button class="primary wide" data-start-card>${card.id==="hike"?"На прогулку":"Начать"}</button>`;
+  const replay=["eyes","breath","pause","pulse","erase","kind"].includes(card.id);
+  return `<button class="primary wide" data-start-card="${level}">${card.id==="hike"?"На прогулку":"Начать"} · Ур. ${level}</button>
+    <h2>Практика по уровням</h2>
+    ${levelCards(card,level,(n,locked)=>{
+      const task=practiceText(card,n).replace(/(\d) с$/,"$1 с");
+      const cue=card.id==="eyes" ? "Следи за светлячком · "+task :
+        card.id==="pause" ? "Побудь в тишине · "+task :
+        card.id==="breath" ? "Дыши в ритме круга · "+task :
+        card.id==="pulse" ? task+" В игре с ритмом — "+(n+5)+" касаний." : task;
+      return `<p>${cue}</p>${replay && !locked ? `<button class="level-play" data-start-card="${n}">Начать · Ур. ${n} ▸</button>`:""}`;
+    })}`;
 }

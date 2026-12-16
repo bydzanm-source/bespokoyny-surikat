@@ -19,7 +19,6 @@
 .training-detail .moment-panel h2 { font-size:18px; margin:10px 0; color:var(--moment-rim); }
 .training-detail .moment-panel .wide { font-size:16px; margin:6px auto; }
 .training-detail .moment-panel p { margin:6px auto; line-height:1.45; }
-.training-cue { color:var(--moment-rim); display:block; margin:8px 0; }
 .sun-tasks summary, .sun-tasks button {
   display:flex; align-items:center; justify-content:space-between; text-align:left;
   min-height:46px; width:100%; font-size:15px; color:#fff9e8;
@@ -30,7 +29,6 @@
 .sun-tasks details[open] summary::after { content:"−"; }
 .sun-tasks b { color:#a0efb3; font-size:18px; }
 .sun-tasks button:active { background:#ffffff18; }
-.sun-tasks .sun-locked { font-size:14px; color:#cdbee6; padding:7px 0; }
 .sun-play .moment-rarity { background:#15102cdb; padding:4px 11px; border-radius:12px; }
 .sun-play .moment-heading h1 { font-size:clamp(21px,5.8vw,27px); }
 .sun-scene { display:block; position:relative; padding:0; width:100%; max-width:410px; margin:10px auto 16px; isolation:isolate; overflow:hidden; border:2px solid var(--moment-rim); box-shadow:0 4px #14172e; border-radius:17px; }

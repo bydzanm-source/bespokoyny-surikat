@@ -1,4 +1,4 @@
-import { momentImage, momentMax, momentCost, momentLevel, momentCopies } from "./moments.js?v=6";
+import { levelCards, momentImage, momentMax, momentCost, momentLevel, momentCopies } from "./moments.js?v=7";
 
 const rarities = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
 export const clockText = seconds => Math.floor(seconds/60) + ":" + String(Math.floor(seconds%60)).padStart(2,"0");
@@ -22,23 +22,23 @@ export function quietGrid(profile, selected, status) {
     }).join("")}</div>`).join("");
 }
 
-function chapterList(profile,card,level) {
-  return card.chapters.map(({title,items},block)=>{
-    const rows = items.map(([name,duration],i)=>{
-      const index = block*7+i;
-      const progress = profile.quietProgress?.[episodeKey(card,index)];
-      const badge = progress?.done ? "✓ " : "";
-      return i<level ? `<button class="quiet-item" data-episode="${index}">
-        <span>${name}</span><small>${badge}${progress?.position ? "Продолжить с "+clockText(progress.position) : clockText(duration)} ▸</small></button>`
-        : `<p class="quiet-item"><span>${name}</span><small>Ур. ${i+1}</small></p>`;
-    });
-    return `<section class="quiet-chapter"><h2>${title}</h2>${rows.slice(0,level).join("")}
-      ${level<7 ? `<details><summary>Откроются позже · ${7-level}</summary>${rows.slice(level).join("")}</details>` : ""}</section>`;
-  }).join("");
-}
-
 export function quietDetails(profile,card,{level}) {
-  return chapterList(profile,card,level);
+  const chapters=card.chapters;
+  const heard=chapters.reduce((total,chapter,block)=>total+chapter.items.filter((_,i)=>
+    profile.quietProgress?.[episodeKey(card,block*momentMax+i)]?.done).length,0);
+  return `<h2>${card.stories?"Сказки":"Медитации"} · ${heard} из ${chapters.length*momentMax}</h2>
+    <p class="level-note">На каждом уровне открываются две записи, по одной из каждой главы.</p>
+    ${levelCards(card,level,(n,locked)=>chapters.map(({title,items},block)=>{
+      const index=block*momentMax+n-1;
+      const [name,duration]=items[n-1];
+      const progress=profile.quietProgress?.[episodeKey(card,index)];
+      const label=progress?.position ? "Продолжить с "+clockText(progress.position) : clockText(duration);
+      return locked ? `<p class="quiet-later">${name} <small>· ${clockText(duration)}</small></p>` :
+        `<button class="quiet-item" data-episode="${index}">
+          <small>${title}</small>${name}
+          <b>${progress?.done?"✓ ":""}${label} ▸</b>
+        </button>`;
+    }).join(""))}`;
 }
 
 export function saveQuietPosition(profile,card,index,position,day,done,elapsed) {

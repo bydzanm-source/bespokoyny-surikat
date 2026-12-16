@@ -1,7 +1,7 @@
 import { courses, courseAvailable, coursePrice, fragmentsNeeded, passedLesson } from "./game.js?v=24";
-import { momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=6";
-import { copiesLeft } from "./quiet.js?v=3";
-import { exercises } from "./course-practices.js?v=1";
+import { levelCards, momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=7";
+import { copiesLeft } from "./quiet.js?v=4";
+import { exercises, exerciseTitles } from "./course-practices.js?v=2";
 import { celebrateCourse } from "./course-art.js?v=2";
 
 const groups = ["Базовые", "Редкие", "Эпические", "Легендарные", "Классика"];
@@ -76,19 +76,24 @@ function lockedInfo(course,pieces) {
 
 export function courseDetails(profile,card,{level,locked,pieces}) {
   const {course}=card;
-  if(locked) return lockedInfo(course,pieces);
   const done=count(profile,course);
   const tasks=exercises[card.id];
   const remaining=copiesLeft(level,pieces);
   const next=course.lessons.find(item=>!passedLesson(profile,item));
-  return `${next?`<button class="primary wide" data-read="${next.id}">${done || profile.lessonProgress[next.id]?"Продолжить":"Начать"} · Урок ${done+1}</button>`:""}
-        <button class="secondary wide" data-start-card>${next?"Все уроки":"✓ Курс пройден · Повторить"} · ${done} / ${course.lessons.length}</button>
-        <div class="course-extra"><h2>Задания наставника</h2>
-        ${tasks.slice(0,level).map((text,i)=>{
-          const finished=profile.courseExercises?.[card.id]?.includes(i+1);
-          return `<div><p><b>Ур. ${i+1}</b> · ${text}</p>
-            ${finished ? "<strong>✓ Выполнено</strong>" : `<button class="secondary wide" data-exercise="${i+1}">Выполнено${remaining?" · +1 копия":""}</button>`}</div>`;
-        }).reverse().join("")}</div>`;
+  const intro=locked ? lockedInfo(course,pieces) :
+    `${next?`<button class="primary wide" data-read="${next.id}">${done || profile.lessonProgress[next.id]?"Продолжить":"Начать"} · Урок ${done+1}</button>`:""}
+    <button class="secondary wide" data-start-card>${next?"Все уроки":"✓ Курс пройден · Повторить"} · ${done} / ${course.lessons.length}</button>`;
+  const completed=profile.courseExercises?.[card.id] || [];
+  return `${intro}<div class="course-extra">
+    <h2>Задания · ${completed.length} из ${tasks.length}</h2>
+    <p class="level-note">Каждый уровень карты открывает задание к курсу. Уроки можно проходить без улучшений.</p>
+    ${levelCards(card,locked?0:level,(n,closed)=>{
+      const title=`<h4>${exerciseTitles[card.id][n-1]}</h4>`;
+      if(closed)return title;
+      return `${title}<p>${tasks[n-1]}</p>
+        ${completed.includes(n) ? `<strong data-finished="${n}">✓ Выполнено</strong>` :
+          `<button class="level-play" data-exercise="${n}" aria-label="Выполнено · ${exerciseTitles[card.id][n-1]}">Выполнено${remaining?" · +1 копия":""}</button>`}`;
+    })}</div>`;
 }
 
 export function revealCourse(showDialog,dialog,card,level,finished=false) {
