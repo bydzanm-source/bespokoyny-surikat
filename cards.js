@@ -1,4 +1,5 @@
-import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, lessonState, affirmationOn, phrasesAt, toAsset } from "./game.js?v=21";
+import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, lessonState, toAsset } from "./game.js?v=21";
+import { momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=1";
 
 export const categories = [
   ["courses", "Курсы", "courses"], ["training", "Тренажёры", "timer"],
@@ -15,18 +16,17 @@ const names = [
   ["breath", "Подыши", 0, "training", "Дыши спокойно. Круг растёт на вдохе и уменьшается на выдохе. Выбирай комфортный ритм."],
   ["hike", "Прогулка", 0, "training", "Открой карту и включи подсчёт шагов. За 5 000 шагов за день тебя ждёт сундук."],
   ["pulse", "Пульс", 3, "training", "Прикрой заднюю камеру подушечкой пальца при хорошем освещении. Держи руку неподвижно. Видео остаётся на устройстве. Это экспериментальная оценка, для диагностики она не подходит."],
-  ["treat", "Угощение", 0, "moments", "Нажми на миску трижды, чтобы накормить суриката."],
-  ["wash", "Ванная", 1, "moments", "Убери пену с суриката движением пальца."],
-  ["affirmation", "Аффирмации", 1, "moments", "Повтори фразу вслух или про себя. Новые фразы появятся и в хотелках дня."],
-  ["kind", "Для себя", 2, "moments", "Выбери маленькую радость и удели ей пару минут."],
+  ["treat", "Угощение", 0, "training", "Нажми на миску трижды, чтобы накормить суриката."],
+  ["wash", "Ванная", 1, "training", "Убери пену с суриката движением пальца."],
+  ["kind", "Для себя", 2, "training", "Выбери маленькую радость и удели ей пару минут."],
   ["lake", "Тихое озеро", 0, "quiet", "Смотри на озеро и прислушайся к самому далёкому звуку."],
   ["forest", "Лесная пауза", 1, "quiet", "Закрой глаза, если удобно. Представь тихую тропинку в лесу."],
-  ["wild", "Джокер", 3, "joker", "Один джокер повышает любую открытую карточку на уровень. Накопленные обрывки останутся у тебя."]
+  ["wild", "Джокер", 3, "joker", "Джокер повышает открытую карту курса, тренажёра или тишины на один уровень. Моменты растут за копии."]
 ];
-export const cards = names.map(([id, title, rank, group, description]) => ({
+export const cards = [...names.map(([id, title, rank, group, description]) => ({
   id, title, rank, group, description, art: toAsset("card_" + id.replaceAll("-", "_") + ".webp"),
   course: courses.find(course => course.id === id)
-}));
+})), ...momentCards];
 const messages = {
   "small-pauses": ["Сделай паузу перед ответом.", "Найди три предмета одного цвета.", "Пожелай себе доброго вечера.", "Запланируй минуту отдыха на завтра."],
   "kind-habits": ["Выбери маленькое дело.", "Подготовь место для него.", "Привяжи его к завтраку.", "Придумай запасной вариант на занятый день."],
@@ -39,6 +39,12 @@ const messages = {
   pulse: ["Сядь удобно.", "Расслабь плечи.", "Дай руке опору.", "Заметь, как ты себя чувствуешь."]
 };
 export function status(profile, card) {
+  if (card.group === "moments") {
+    const level = momentLevel(profile, card);
+    const pieces = momentCopies(profile, card);
+    const need = level < momentMax ? momentCost : 0;
+    return { level, pieces, need, ready: need > 0 && pieces >= need };
+  }
   const level = Math.min(4, Math.max(1, Math.floor(Number(profile.cardLevels[card.id]) || 1)));
   const locked = card.course && !courseAvailable(profile, card.course);
   const pieces = locked ? fragmentsOf(profile, card.course) : Math.max(0, Math.floor(Number(profile.cardPieces[card.id]) || 0));
@@ -75,7 +81,7 @@ export function upgradeCard(profile, card, wild) {
   const state = status(profile, card);
   if (state.locked || !state.need || card.id === "wild") return false;
   if (wild) {
-    if (!profile.jokers) return false;
+    if (!profile.jokers || card.group === "moments") return false;
     profile.jokers--;
   } else {
     if (!state.ready) return false;
@@ -86,11 +92,10 @@ export function upgradeCard(profile, card, wild) {
 }
 
 export function program(card, level) {
-  return card.id === "affirmation" ? phrasesAt(level) : messages[card.id]?.slice(0, level) ?? [];
+  return messages[card.id]?.slice(0, level) ?? [];
 }
 
 export function practiceText(card, level, day) {
-  if (card.id === "affirmation") return affirmationOn(day, level);
   if (messages[card.id]) return messages[card.id][Math.abs(day) % level];
   return duration(card, level) + " с";
 }
@@ -107,12 +112,14 @@ export function collectionHeader(group, gift) {
 const meter = state => `<span class="piece-bar ${state.ready ? "ready" : ""}"><i style="width:${state.need ? Math.min(100, 100 * state.pieces / state.need) : 100}%"></i>
   <b>${state.need ? state.pieces + " / " + state.need : "Макс."}</b></span>`;
 export function cardGrid(profile, group, gift, choosing) {
-  const selected = cards.filter(card => card.group === group && (!choosing || card.id !== "wild")).sort((a,b) => a.rank - b.rank);
+  const selected = cards.filter(card => card.group === group && (!choosing || (card.id !== "wild" && card.group !== "moments"))).sort((a,b) => a.rank - b.rank);
   return `<section class="page courses deck">${collectionHeader(group, gift)}
     <nav class="deck-groups" aria-label="Категории карт">${categories.map(([id, label, icon]) =>
-      `<button data-group="${id}" aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + ".webp")}" alt="">${label}</button>`).join("")}</nav>
+      `<button data-group="${id}" ${choosing && id === "moments" ? "disabled" : ""} aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + ".webp")}" alt="">${label}</button>`).join("")}</nav>
     ${choosing ? '<button class="deck-cancel" data-cancel-wild>Выбери карту для джокера · Отмена</button>' : ""}
-    <div class="deck-heading"><h2>${categories.find(([id]) => id === group)[1]}</h2>
+    ${group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
+      <p class="moment-intro">Выбери карту и повтори фразу. Собирай копии, чтобы открыть новые аффирмации.</p>
+      ${momentGrid(profile, selected, status)}` : `<div class="deck-heading"><h2>${categories.find(([id]) => id === group)[1]}</h2>
     <button data-group="joker">Джокеры ×${profile.jokers}</button></div>
     <div class="card-grid">${selected.map((card, index) => {
       const s = status(profile, card);
@@ -120,11 +127,12 @@ export function cardGrid(profile, group, gift, choosing) {
         <span class="card-frame"><img src="${card.art}" alt=""><b>${card.id === "wild" ? "×" + profile.jokers : s.locked ? "Закрыто" : "Ур. " + s.level}</b></span>
         ${meter(s)}<strong>${card.title}</strong><small>${rarity[card.rank]}</small></button>`;
     }).join("")}</div>
-    <p class="deck-help">В каждом сундуке есть обрывки одной карты. Чем реже карта, тем меньше обрывков нужно для роста.</p>
+    <p class="deck-help">В сундуках выпадают обрывки карт и копии Моментов.</p>`}
     </section>`;
 }
-export function cardDetails(profile, card, day, choosing) {
+export function cardDetails(profile, card, day, choosing, momentTab) {
   const s = status(profile, card);
+  if (card.group === "moments") return momentDetails(profile, card, day, momentTab, s);
   const wild = card.id === "wild";
   const done = card.course?.lessons.filter(item => lessonState(profile, item).result).length;
   const entries = s.locked ? [] : program(card, s.level);
@@ -140,7 +148,7 @@ export function cardDetails(profile, card, day, choosing) {
     ${wild ? `<p>Два обрывка собираются в джокера автоматически.</p><button class="primary wide" data-choose-wild ${profile.jokers ? "" : "disabled"}>Выбрать карту</button>` :
     `<div class="practice-note">${s.locked ? "Собери обрывки, затем открой курс за звёзды." : card.course ? "Уроки " + done + " / " + card.course.lessons.length + " · " : "Сегодня · "}${s.locked ? "" : practiceText(card, s.level, day)}</div>
     ${entries.length > 1 ? `<details><summary>Моя программа · ${entries.length}</summary>${entries.slice().reverse().map(text => `<p>${text}</p>`).join("")}</details>` : ""}
-    ${!s.locked && s.need ? `<p class="next-bonus">Следующий уровень · ${card.id === "affirmation" ? "новая фраза в хотелках" : messages[card.id]?.[s.level] ?? duration(card, s.level + 1) + " с практики"}</p>
+    ${!s.locked && s.need ? `<p class="next-bonus">Следующий уровень · ${messages[card.id]?.[s.level] ?? duration(card, s.level + 1) + " с практики"}</p>
     ${s.ready ? '<button class="primary wide" data-upgrade>Повысить уровень</button>' : ""}
     ${profile.jokers ? '<button class="secondary wide" data-wild>Повысить за 1 джокер</button>' : ""}` : ""}
     ${choosing && (s.locked || !s.need) ? "<p>Для джокера нужна открытая карта ниже четвёртого уровня.</p>" : ""}

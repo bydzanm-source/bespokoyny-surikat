@@ -1,9 +1,10 @@
-import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=1";
-import { practice } from "./practice.js?v=1";
+import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=2";
+import { practice } from "./practice.js?v=2";
+import { dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=1";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { sparkle, revealCards } from "./effects.js?v=2";
 import {
-  affirmationOn, allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
+  allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
   canAddMaterial, claimDailyGift, collectibleItems, craftItem, craftOf, craftPreview, craftStars, currencies, courses as courseCatalog,
   dailyGift, dailyRecovery, equipBundle, equipItem, faithOf, finishWish,
   gradeLesson, happinessDecay, hasDoubleStars, itemBonus, itemById, lessonOn, lessonState, lessons,
@@ -17,11 +18,11 @@ import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=21";
+} from "./adventure.js?v=22";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=30";
+} from "./adventure_ui.js?v=31";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -48,6 +49,8 @@ let readingId = history.state?.readingId;
 let group = history.state?.group ?? "courses";
 let activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
 let choosing = false;
+let momentTab = "info";
+let momentOffset = 0;
 let courseId = history.state?.courseId;
 let contractSlots = [null, null, null];
 let pickingSlot = 0;
@@ -166,6 +169,7 @@ function showReward(reward, memory) {
     ${reward.vitality ? `<p>−${reward.vitality} к жизненным силам</p>` : ""}
     ${reward.vitalityBonus ? `<p class="note">+${reward.vitalityBonus} сил за все хотелки</p>` : ""}
     ${reward.unlock ? `<p class="note">В магазине доступен ${reward.unlock.label.toLowerCase()}!</p>` : ""}
+    ${reward.momentCopy ? `<p class="note">+1 копия карты «${reward.momentCopy.title}»</p>` : ""}
     ${memory ? `<p class="reward-memory">${uiIcon("album")} В альбоме появилась карточка «${memory.title}».</p>` : ""}
   `, "Отлично", () => {
     if (route === reward.id) {
@@ -215,8 +219,13 @@ function mark(id, hang = false) {
     updateDay();
     return;
   }
+  if (id === "affirmation") syncProfile(profile);
   const reward = finishWish(profile, day, id);
   if (!reward) return;
+  if (id === "affirmation") {
+    const card = currentDailyMoment();
+    if (grantMomentCopy(profile, card, day)) reward.momentCopy = card;
+  }
   if (hang && equipItem(profile, "picture", "postcard")) {
     roomComment = { line: furnishingReactions.picture };
     focusRoomSlot = "picture";
@@ -666,12 +675,19 @@ function animateTaskCrowns() {
   }
 }
 
+function currentDailyMoment() {
+  const preferred = dailyMoment(day);
+  return momentLevel(profile, preferred) < momentMax ? preferred
+    : cards.find(card => card.group === "moments" && momentLevel(profile, card) < momentMax) ?? preferred;
+}
+
 function affirmation() {
+  const card = currentDailyMoment();
   const done = Boolean(maskOn(profile, day) & 1);
   screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К хотелкам")}<h1>Аффирмация дня</h1>
     <div class="room stage ${done ? "stage-finished" : ""}">${roomMarkup(done ? "happy" : "calm", done ? speech(wishReplies.affirmation, "stage-reply")
     : `<div class="speech stage-reply"><strong>${escapeHtml(profile.petName)}</strong>
-      <p>«${affirmationOn(day, profile.cardLevels.affirmation)}»</p><small>Повтори за мной вслух или про себя.</small></div>`)}</div>
+      <p>«${escapeHtml(momentPhrase(card, momentLevel(profile, card), day))}»</p><small>Повтори за мной вслух или про себя.</small></div>`)}</div>
     ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="affirmation">Я повторил(а)</button>'}
   </section>`;
   clean = mountBurrow(screen.querySelector(".room"), profile, done ? "happy" : "calm", { greet: true, celebrate: done });
@@ -764,8 +780,11 @@ function startCard() {
   if (activeCard.course) {
     courseId = activeCard.id;
     navigate("course");
+  } else if (activeCard.group === "moments") {
+    momentOffset = 0;
+    navigate("practice");
   } else if (activeCard.id === "hike") navigate("trail");
-  else if (["wash","treat","affirmation"].includes(activeCard.id) &&
+  else if (["wash","treat"].includes(activeCard.id) &&
     wishesOn(profile, day).some(wish => wish.id === activeCard.id && !(maskOn(profile, day) & wish.bit))) {
     navigate(activeCard.id);
   } else navigate("practice");
@@ -778,12 +797,53 @@ function growCard(wild) {
   saveProfile(profile);
   render();
   const level = status(profile, activeCard).level;
+  if (activeCard.group === "moments") {
+    showDialog("Карта выросла!", `<div class="moment-level-up" data-rarity="${activeCard.theme}"><img src="${activeCard.art}" alt=""></div>
+      <p>${activeCard.title} · Уровень ${level}</p><p>Открыты три фразы и три варианта.</p>`, "Отлично");
+    sparkle(dialog.querySelector(".moment-level-up"), ["#82cfff","#99ec73","#cf8df7","#ffd47c"][activeCard.rank], 90);
+    return;
+  }
   showDialog("Карта выросла!", `<img class="grown-art" src="${activeCard.art}" alt="">
     <p>${activeCard.title} · Уровень ${level}</p>
     <p>${program(activeCard, level).at(-1) ?? practiceText(activeCard, level, day)}</p>`, "Отлично");
 }
 
+function momentPractice() {
+  const card = activeCard;
+  const level = momentLevel(profile, card);
+  const count = level * 6;
+  screen.innerHTML = `<section class="page courses deck moment-detail moment-practice" data-rarity="${card.theme}">
+    <button class="deck-back" type="button" data-go="card">‹ К карте</button>
+    <div class="moment-hero"><img src="${card.art}" alt=""></div>
+    <div class="moment-heading"><h1>${card.title}</h1></div>
+    <div class="moment-panel">
+      <blockquote aria-live="polite">«${escapeHtml(momentPhrase(card, level, day, momentOffset))}»</blockquote>
+      <p>Повтори фразу вслух или про себя.</p>
+      <button class="primary wide moment-action" type="button" data-begin>Я повторил(а)</button>
+      <button class="secondary wide" type="button" data-next-moment>Другая фраза</button>
+    </div>
+  </section>`;
+  const quote = screen.querySelector("blockquote");
+  screen.querySelector("[data-next-moment]").onclick = () => {
+    momentOffset = (momentOffset + 1) % count;
+    quote.textContent = `«${momentPhrase(card, level, day, momentOffset)}»`;
+  };
+  screen.querySelector("[data-begin]").onclick = () => {
+    if (localDay() !== day) updateDay();
+    syncProfile(profile);
+    const granted = grantMomentCopy(profile, card, day);
+    if (granted) saveProfile(profile);
+    navigate("card");
+    if (granted) {
+      showDialog("Копия получена", `<div class="moment-level-up" data-rarity="${card.theme}"><img src="${card.art}" alt=""></div>
+        <p>+1 копия карты «${card.title}»</p>`, "Продолжить");
+      sparkle(dialog.querySelector(".moment-level-up"), "#ffd47c", 70);
+    }
+  };
+}
+
 function practicePage() {
+  if (activeCard.group === "moments") return momentPractice();
   if (activeCard.id === "treat") return care(true);
   if (activeCard.id === "wash") return wash(true);
   clean = practice(screen, activeCard, status(profile, activeCard).level, day);
@@ -1455,7 +1515,7 @@ function chestCards(reward) {
     reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, balance: profile.stars, tone: "gold" },
     reward.item && { title: reward.item.label, art: itemArt(reward.item.slot, reward.item), count: "×1", note: itemGrade(reward.item), tone: `tier-${reward.item.tier}` },
     pieces && { title: pieces.card.title, art: `<img src="${pieces.card.art}" alt="">`, count: `×${pieces.amount}`, tone: "violet",
-      note: pieces.joker ? "Джокер собран!" : "Обрывки карты" },
+      note: pieces.joker ? "Джокер собран!" : pieces.card.group === "moments" ? "Копии карты" : "Обрывки карты" },
     reward.bonusItem && { title: reward.bonusItem.label, art: itemArt(reward.bonusItem.slot, reward.bonusItem), count: "×1", note: "Бонус уровня", tone: `tier-${reward.bonusItem.tier}` },
     reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, balance: profile.crystals, tone: "violet" },
     (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: uiIcon("vitality"), tone: "mint",
@@ -2283,7 +2343,7 @@ function render(preserveScroll = false) {
     case "dailyshop": dailyShop(); break;
     case "chat": chatPage(); break;
     case "courses": courses(); break;
-    case "card": screen.innerHTML = cardDetails(profile, activeCard, day, choosing); break;
+    case "card": screen.innerHTML = cardDetails(profile, activeCard, day, choosing, momentTab); break;
     case "practice": practicePage(); break;
     case "course": coursePage(); break;
     case "album": albumPage(); break;
@@ -2333,7 +2393,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
   if (!button || button.disabled) return;
   if (button.dataset.group || button.hasAttribute("data-choose-wild") || button.hasAttribute("data-cancel-wild")) {
     choosing = button.hasAttribute("data-choose-wild") || (choosing && !!button.dataset.group && button.dataset.group !== "joker");
-    group = button.dataset.group ?? (choosing ? "moments" : "joker");
+    group = button.dataset.group ?? (choosing ? "training" : "joker");
     if (route !== "courses") navigate("courses");
     else {
       history.replaceState(routeState(), "");
@@ -2341,7 +2401,16 @@ document.querySelector("#app").addEventListener("click", (event) => {
     }
     return;
   }
+  if (button.dataset.momentTab) {
+    momentTab = button.dataset.momentTab;
+    const top = screen.scrollTop;
+    screen.innerHTML = cardDetails(profile, activeCard, day, choosing, momentTab);
+    screen.scrollTop = top;
+    screen.querySelector(`[data-moment-tab="${momentTab}"]`).focus({ preventScroll: true });
+    return;
+  }
   if (button.dataset.card) {
+    momentTab = "info";
     activeCard = cards.find(card => card.id === button.dataset.card);
     navigate("card");
     return;
@@ -2441,6 +2510,7 @@ dialog.addEventListener("click", (event) => {
     return growCard(true);
   }
   if (button.dataset.rewardCard) {
+    momentTab = "upgrade";
     dialog.close();
     activeCard = cards.find(card => card.id === button.dataset.rewardCard);
     group = activeCard.group;
