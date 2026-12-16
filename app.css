@@ -836,3 +836,9 @@ button:where(:not(.room-pet, .bowl, .foam-bubble, .welcome-button, .wishes-butto
   clip-path:polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,38% 61%,0 50%,38% 38%);
 }
 .craft-ember { width:15px; height:15px; margin:-7.5px; }
+.craft-place-seal {
+  position:absolute; z-index:3; pointer-events:none; translate:-50% -50%;
+  width:82px; height:82px; border:2px solid currentColor; border-radius:50%;
+  background:radial-gradient(circle,#fffbdac9,transparent 58%);
+  box-shadow:0 0 15px currentColor,inset 0 0 15px currentColor;
+}

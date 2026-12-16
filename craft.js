@@ -243,13 +243,10 @@ export function fuse(dialog, item, art, bonus, chime) {
   tick(start);
 }
 
-export function deliverCraft(dialog, target, chime) {
-  const scene = dialog.querySelector(".fusion");
+function liftCraft(dialog, scene, end, color) {
   const prize = scene.querySelector(".forge-prize");
   const art = prize.querySelector("img")?.naturalWidth ? prize.firstElementChild.cloneNode() : document.createElement("i");
   const start = prize.getBoundingClientRect();
-  const end = target.querySelector(".inventory-art").getBoundingClientRect();
-  const color = getComputedStyle(scene).getPropertyValue("--glint").trim();
   const x = end.x + end.width / 2 - start.x - start.width / 2;
   const y = end.y + end.height / 2 - start.y - start.height / 2;
   const arc = x < 0 ? 1 : -1;
@@ -264,7 +261,6 @@ export function deliverCraft(dialog, target, chime) {
   scene.inert = true;
   prize.style.visibility = "hidden";
   dialog.classList.add("delivering-craft");
-  target.classList.add("awaiting-craft");
   dialog.focus({ preventScroll: true });
   const sceneFade = scene.animate([{opacity:1},{opacity:0}], {duration:430, fill:"forwards"});
   const pose = t => {
@@ -294,11 +290,20 @@ export function deliverCraft(dialog, target, chime) {
   function cleanup() {
     sceneFade.cancel();
     dialog.classList.remove("delivering-craft");
-    target.classList.remove("awaiting-craft");
     box.remove();
     dialog.querySelectorAll(".craft-ember").forEach(spark=>spark.remove());
   }
   dialog.addEventListener("close", cleanup, {once:true});
+  return flight;
+}
+
+export function deliverCraft(dialog, target, chime) {
+  const scene = dialog.querySelector(".fusion");
+  const color = getComputedStyle(scene).getPropertyValue("--glint").trim();
+  const end = target.querySelector(".inventory-art").getBoundingClientRect();
+  const flight = liftCraft(dialog, scene, end, color);
+  target.classList.add("awaiting-craft");
+  dialog.addEventListener("close", ()=>target.classList.remove("awaiting-craft"), {once:true});
   chime(659);
   flight.onfinish = () => {
     if (!dialog.open || !scene.isConnected) return;
@@ -308,4 +313,19 @@ export function deliverCraft(dialog, target, chime) {
     sparkle(target, color, 76);
     chime(1047);
   };
+}
+
+export function installCraft(dialog, rect, chime) {
+  const scene = dialog.querySelector(".fusion");
+  if (!dialog.open || !scene || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (dialog.open && scene) dialog.close();
+    return Promise.resolve();
+  }
+  const color = getComputedStyle(scene).getPropertyValue("--glint").trim();
+  const flight = liftCraft(dialog, scene, rect, color);
+  chime(659);
+  return new Promise(resolve => {
+    dialog.addEventListener("close", resolve, {once:true});
+    flight.onfinish = () => { if (dialog.open && scene.isConnected) dialog.close(); };
+  });
 }

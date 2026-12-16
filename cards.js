@@ -10,7 +10,6 @@ export const categories = [
   ["courses", "Курсы", "courses"], ["moments", "Моменты", "wishes"],
   ["quiet", "Тишина", "quiet"], ["joker", "Джокеры", "joker"]
 ];
-const paths = [["moments","Аффирмации"], ["training","Момент дня"], ["positive","Позитивная психология"], ["classic","Практики"]];
 export const collectionGroup = group => group==="training" || group==="positive" ? "moments" : group;
 const names = [
   ...courses.map(course => [course.id, course.title, course.rank, "courses", course.intro]),
@@ -104,18 +103,23 @@ export function collectionHeader(group, gift) {
     <div class="deck-switch"><button data-go="courses" aria-pressed="${group !== "items"}">Карты</button>
     <button data-go="wardrobe" aria-pressed="${group === "items"}">Вещи</button></div>`;
 }
-export function cardGrid(profile, group, gift, classic = false) {
+export function cardGrid(profile, group, gift) {
   const parent = collectionGroup(group);
-  const path = group==="training" && classic ? "classic" : group;
   const maskReady = masks.some(mask => mastery(profile,mask,cards).ready);
-  const selected = cards.filter(card => card.group === group).sort((a,b) => a.rank - b.rank);
+  const inGroup = id => cards.filter(card => card.group === id).sort((a,b) => a.rank - b.rank);
+  const selected = inGroup(parent);
+  const moments = parent === "moments" && [
+    ["training", trainingGrid(profile, inGroup("training"), status, false)],
+    ["moments", `<div class="deck-heading"><h2>Аффирмации</h2></div>${momentGrid(profile, selected, status)}`],
+    ["positive", trainingGrid(profile, inGroup("positive"), status, false)],
+    ["classic", trainingGrid(profile, inGroup("training"), status, true)]
+  ];
   return `<section class="page courses deck">${collectionHeader(group, gift)}
     <nav class="deck-groups" aria-label="Категории карт">${categories.map(([id, label, icon]) =>
       `<button data-group="${id}" aria-pressed="${parent === id}"><img src="${toAsset("cave_" + icon + ".webp")}" alt="">${label}${id==="joker" && maskReady ? '<span class="mask-ready" aria-label="Доступно улучшение маски">↑</span>' : ""}</button>`).join("")}</nav>
-    ${parent==="moments" ? `<nav class="moment-paths" aria-label="Моменты">${paths.map(([id,label])=>
-      `<button data-path="${id}" aria-pressed="${path===id}">${label}</button>`).join("")}</nav>` : ""}
-    ${group === "training" || group === "positive" ? trainingGrid(profile,selected,status,group === "training" && classic) : group === "courses" ? courseGrid(profile, selected, status) : group === "quiet" ? quietGrid(profile, selected, status) : group === "moments" ? `<div class="deck-heading"><h2>Аффирмации</h2></div>
-      ${momentGrid(profile, selected, status)}` : jokerGrid(profile,cards)}
+    ${moments ? moments.map(([id, body]) => `<section class="moment-section" data-moment-section="${id}">${body}</section>`).join("")
+      : parent === "courses" ? courseGrid(profile, selected, status)
+      : parent === "quiet" ? quietGrid(profile, selected, status) : jokerGrid(profile,cards)}
     </section>`;
 }
 function cardInfo(profile,card,day,state) {

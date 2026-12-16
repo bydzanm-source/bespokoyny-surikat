@@ -1,19 +1,7 @@
 .deck .deck-groups button { font-size:clamp(12px,3.55vw,16px); }
-.moment-paths {
-  display:grid; grid-template-columns:1.13fr 1fr; gap:7px;
-  margin-top:12px;
-}
-.moment-paths button {
-  min-height:44px; padding:3px 6px; border-radius:12px;
-  background:linear-gradient(#474173,#271f4c);
-  border:1px solid #8781b5; box-shadow:inset 0 2px #ffffff20,0 3px #140f2f;
-  color:#e7e5ff; font:800 clamp(13px,3.55vw,16px)/1.08 Jost,var(--serif);
-  text-wrap:balance;
-}
-.moment-paths button[aria-pressed=true] {
-  background:linear-gradient(#a6edff,#5aaff0); border-color:#ffeaa4;
-  color:#142854; text-shadow:0 1px #fff9; box-shadow:inset 0 2px #fff9,0 3px #233775,0 0 10px #69eaff4d;
-}
+.moment-section { display:flow-root; }
+.moment-section + .moment-section { margin-top:26px; border-top:1px solid #c8b7fa55; }
+.moment-section.has-arrivals::after { left:auto; right:3px; top:8px; }
 .quiet-grid + .quiet-heading { margin-top:26px; }
 .mentor-tile strong,.training-tile strong { line-height:1.1; text-wrap:balance; margin-bottom:5px; }
 .moment-grid .moment-card .moment-level,.phrase-preview b {

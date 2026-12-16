@@ -1,7 +1,8 @@
+import { sparkle } from "./effects.js?v=3";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { caveLight, drawDiscovery } from "./cave-light.js?v=7";
 import { itemById, toAsset } from "./game.js?v=23";
-import { mountMeerkat, stepLength } from "./meerkat.js?v=11";
+import { meerkatArt, mountMeerkat, stepLength } from "./meerkat.js?v=11";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -336,7 +337,12 @@ export async function paintBurrow(canvas, profile, pieces) {
     }),
     loadArt(itemById(profile.equipment)?.image ?? "gear_basic.png")
   ]);
+  if (pieces) for (const [slot, image] of Object.entries(pieces)) {
+    image.remove();
+    delete pieces[slot];
+  }
   const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
   ctx.scale(canvas.width / 850, canvas.height / 500);
   if (backdrop) ctx.drawImage(backdrop, 0, 0, 850, 500);
@@ -429,15 +435,25 @@ export async function paintDiscoveries(container, profile) {
   }
 }
 
+// Landing centres in the same 850 × 500 coordinates used to paint the room.
+const installSpots = {
+  bed:[191,342,"nap"], rug:[450,439,"rug"], window:[423,214,"window"],
+  picture:[697,180,"watch"], shelf:[209,176,"listen"], desk:[703,264,"inspect"],
+  charm:[581,173,"follow"], cushion:[572,375,"nap"], plant:[295,355,"sniff"],
+  clock:[265,160,"watch"], equipment:[783,374,"dig"], outfit:[0,0,"hop"]
+};
+
 export function mountBurrow(stage, profile, mood, {
-  celebrate = false, focusSlot = "", settle = false, greet = false, replay, onDiscover, onInteract, onObserve
+  celebrate = false, focusSlot = "", settle = false, greet = false, replay, installation, onDiscover, onInteract, onObserve
 } = {}) {
   const world = stage.querySelector(".room-world");
   const avatar = stage.querySelector(".room-pet");
   const shadow = stage.querySelector(".pet-shadow");
-  const character = mountMeerkat(avatar.querySelector(".meerkat-rig"), mood);
+  let character = mountMeerkat(avatar.querySelector(".meerkat-rig"), mood);
   const pieces = {};
-  paintBurrow(world.querySelector("canvas"), profile, onInteract ? pieces : null);
+  const canvas = world.querySelector("canvas");
+  const ready = paintBurrow(canvas, installation ? { ...profile, [installation.slot]: installation.previous } : profile,
+    onInteract ? pieces : null);
 
   const illuminate = caveLight(world, profile);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -459,6 +475,15 @@ export function mountBurrow(stage, profile, mood, {
   let seat = settle, turning = -1, interaction = 0;
   let action = "", actionBegan = 0, actionUntil = 0;
   let previousFacing;
+  let installing = Boolean(installation);
+  const spot = installation && installSpots[installation.slot];
+  if (spot && installation.slot !== "outfit") {
+    const centre = spot[0] / 850;
+    facing = centre > .55 ? 1 : -1;
+    x = Math.max(margin(), Math.min(1 - margin(), centre - facing * .115));
+    facing = centre >= x ? 1 : -1;
+    camera = cameraFor(centre - facing * .055);
+  }
 
   // Object bounds in panorama pixels. Stand a little to the side to keep the item in view.
   const places = [
@@ -634,7 +659,7 @@ export function mountBurrow(stage, profile, mood, {
     world.style.width = `${ratio * 100}%`;
     stride = 2 * stepLength / 256 * Math.max(1, avatar.clientWidth) / Math.max(1, ratio * stage.clientWidth);
     if (motion.matches) {
-      camera = cameraFor(x);
+      if (!installing) camera = cameraFor(x);
       draw(performance.now());
     }
   }
@@ -642,7 +667,7 @@ export function mountBurrow(stage, profile, mood, {
   function draw(now) {
     const dt = Math.min(.05, (now - last) / 1000);
     last = now;
-    if (!motion.matches) {
+    if (!motion.matches && !installing) {
       time += dt;
       if (turning >= 0) {
         const turn = time - turning;
@@ -685,7 +710,7 @@ export function mountBurrow(stage, profile, mood, {
           }
         }
       }
-      camera += (cameraFor(x) - camera) * (1 - Math.exp(-dt * 2.3));
+      if (!stage.dataset.installed || !action) camera += (cameraFor(x) - camera) * (1 - Math.exp(-dt * 2.3));
     }
 
     for (const item of objects) {
@@ -757,6 +782,55 @@ export function mountBurrow(stage, profile, mood, {
   resizeWorld();
   if (!motion.matches) draw(start);
   if (celebrate) react("hop", 1.05);
+  if (installation) { stage.inert = true; void completeInstallation(); }
+
+  async function completeInstallation() {
+    await ready;
+    if (!stage.isConnected) return;
+    const worldBox = world.getBoundingClientRect();
+    const [spotX, spotY, pose] = spot;
+    const bounds = avatar.getBoundingClientRect();
+    const point = installation.slot === "outfit"
+      ? { x:bounds.x + bounds.width/2, y:bounds.y + bounds.height*.57 }
+      : { x:worldBox.x + worldBox.width*spotX/850, y:worldBox.y + worldBox.height*spotY/500 };
+    await installation.fly(point);
+    if (!stage.isConnected) return;
+    if (installation.slot === "outfit") {
+      character.destroy();
+      avatar.innerHTML = meerkatArt(profile.outfit, mood, "", true);
+      character = mountMeerkat(avatar.querySelector(".meerkat-rig"), mood);
+    } else await paintBurrow(canvas, profile, pieces);
+    if (!stage.isConnected) return;
+    installing = false;
+    stage.inert = false;
+    const item = objects.find(entry => entry.id === installation.slot);
+    if (item) {
+      avatar.dataset.furnishing = item.id;
+      if (!motion.matches) {
+        item.count = 1;
+        animatePiece(item);
+      }
+    }
+    const next = installation.slot === "shelf" && profile.shelf !== "musicbox" ? "inspect" : pose;
+    seat = next === "nap" || next === "rug";
+    react(next, next === "hop" ? 1.12 : 2.8);
+    stage.dataset.installed = installation.slot;
+    installation.land();
+    if (!motion.matches) {
+      const room = stage.getBoundingClientRect();
+      const seal = document.createElement("i");
+      seal.setAttribute("aria-hidden", "true");
+      seal.className = "craft-place-seal";
+      seal.style.cssText = `left:${point.x-room.x}px;top:${point.y-room.y}px;color:${installation.color}`;
+      stage.append(seal);
+      sparkle(seal, installation.color, 72);
+      seal.animate([
+        { scale:.12, opacity:1 },
+        { scale:1, opacity:.9, offset:.32 },
+        { scale:1.75, opacity:0 }
+      ], {duration:705,easing:"ease-out"}).onfinish = () => seal.remove();
+    }
+  }
   avatar.addEventListener("celebrate", () => react("hop", 1.05));
   avatar.addEventListener("click", () => {
     if (visiting && visiting.id !== "lantern") taps.delete(visiting);

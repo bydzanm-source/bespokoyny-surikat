@@ -1,6 +1,6 @@
-import { fuse, deliverCraft } from "./craft.js?v=3";
+import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=6";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=7";
 import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
@@ -12,7 +12,7 @@ import { dayStage } from "./day-stage.js?v=3";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=13";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader, collectionGroup } from "./cards.js?v=14";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
@@ -30,7 +30,7 @@ import {
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile as persistProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
 } from "./game.js?v=24";
-import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=33";
+import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=34";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
 import {
   buyChest, chestCount, chestLimit, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
@@ -64,12 +64,11 @@ let shopFrom = shopOrigins.includes(history.state?.shopFrom) ? history.state.sho
 let shopFilter = shopFilters.some(([id]) => id === history.state?.shopFilter) ? history.state.shopFilter : "all";
 let chatFrom = history.state?.chatFrom === "home" ? "home" : "profile";
 let readingId = history.state?.readingId;
-let group = history.state?.group ?? "courses";
+let group = collectionGroup(history.state?.group ?? "courses");
 let activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
 const currentMask = () => masks.find(mask=>mask.id===history.state?.maskId) ?? masks[0];
 let activeMask = currentMask();
 let momentTab = history.state?.momentTab ?? "";
-let classic = history.state?.classic === true;
 let episode = history.state?.episode ?? 0;
 let momentOffset = 0;
 let courseId = history.state?.courseId;
@@ -86,6 +85,7 @@ let chatError = "";
 let draft = "";
 let celebrateAtHome = false;
 let focusRoomSlot = "";
+let craftInstallation;
 let replayScene = "";
 let hintedScene;
 let roomComment = null;
@@ -103,7 +103,7 @@ try {
   else invite = localStorage.getItem("meerkat-preview-pass");
 } catch { /* A private browsing session can still use the current invite. */ }
 const routeState = (page = route) => ({
-  route: page, group, momentTab, classic, episode, maskId: activeMask.id, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
+  route: page, group, momentTab, episode, maskId: activeMask.id, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
   introStep: ["welcome", "tutorial"].includes(page) ? introStep : undefined
 });
 history.replaceState(routeState(), "", location.pathname + location.search);
@@ -122,7 +122,8 @@ dialog.addEventListener("close", () => { pendingPurchase = null; stopPreview(); 
 
 function navigate(next, filter = "all") {
   if (!routes.has(next) || next === route) return;
-  const returnToCourse = next === "courses" && (route === "course" || route === "card") && (activeCard.course || activeCard.group === "training" || activeCard.group === "positive");
+  const returnToCourse = next === "courses" && (route === "course" || route === "card" ||
+    route === "practice" && group === "moments");
   if (next === "courses" && route === "course") group = "courses";
   if (next === "tutorial") introStep = 0;
   if (next === "shop") {
@@ -146,9 +147,8 @@ window.addEventListener("popstate", () => {
   shopFilter = shopFilters.some(([id]) => id === history.state?.shopFilter) ? history.state.shopFilter : "all";
   chatFrom = history.state?.chatFrom === "home" ? "home" : "profile";
   readingId = history.state?.readingId;
-  group = history.state?.group ?? "courses";
+  group = collectionGroup(history.state?.group ?? "courses");
   momentTab = history.state?.momentTab ?? "";
-  classic = history.state?.classic === true;
   episode = history.state?.episode ?? 0;
   activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
   activeMask = currentMask();
@@ -411,10 +411,10 @@ function welcome() {
   </section>`;
 }
 
-function roomMarkup(pose, contents = "") {
+function roomMarkup(pose, contents = "", outfit = profile.outfit) {
   return `<div class="room-world"><canvas width="1500" height="1000" aria-hidden="true"></canvas></div>
     <div class="pet-shadow" aria-hidden="true"></div>
-    <button class="room-pet" aria-label="Подойти к сурикату" type="button">${meerkatArt(profile.outfit, pose, "", true)}</button>
+    <button class="room-pet" aria-label="Подойти к сурикату" type="button">${meerkatArt(outfit, pose, "", true)}</button>
     ${contents}`;
 }
 
@@ -507,7 +507,9 @@ function home() {
   const celebrate = celebrateAtHome;
   const replay = replayScene;
   replayScene = "";
-  const focusSlot = discoveries[replay]?.slot || focusRoomSlot;
+  const install = craftInstallation;
+  craftInstallation = null;
+  const focusSlot = discoveries[replay]?.slot || install?.slot || focusRoomSlot;
   const reaction = roomComment;
   celebrateAtHome = false;
   focusRoomSlot = "";
@@ -538,9 +540,9 @@ function home() {
       </div>
     </div><div class="room-dialogue" aria-live="polite">${celebrate
     ? companionMarkup({ line: "Как здорово, что мы всё выполнили! Ты большой молодец!" })
-    : comment ? companionMarkup(comment) : ""}</div>
+    : comment && !install ? companionMarkup(comment) : ""}</div>
     <button class="dig-door" type="button" data-go="dig"><span class="dig-door-glyph" aria-hidden="true">${uiIcon("dig")}</span>
-      ${profile.expedition ? "Продолжить" : "Раскопки"} <span aria-hidden="true">›</span></button>`)}</div>
+      ${profile.expedition ? "Продолжить" : "Раскопки"} <span aria-hidden="true">›</span></button>`, install?.slot === "outfit" ? install.previous : profile.outfit)}</div>
     <div class="stats" aria-label="Характеристики суриката">
       <div class="stat-row">${statControl("vitality", profile.vitality)}${statControl("happiness", profile.happiness)}</div>
       <div class="stat-row">${statControl("craft")}${statControl("faith")}</div>
@@ -568,7 +570,16 @@ function home() {
       dialogue.innerHTML = companionMarkup({ line: sceneHint(missing()) + ". Покажу тебе секрет!", label: "Показать", action: "discover" });
     }, 4200);
   }
-  const stop = mountBurrow(room, profile, mood, { celebrate, focusSlot, replay, settle: !replay && focusSlot === "rug", greet: Boolean(comment),
+  const stop = mountBurrow(room, profile, mood, {
+    celebrate, focusSlot, replay, settle: !install && !replay && focusSlot === "rug", greet: Boolean(comment),
+    installation: install && { ...install, land() {
+      const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!quiet) {
+        chestChime(784);
+        chestChime(1175, .1);
+      }
+      notice = setTimeout(() => { dialogue.innerHTML = companionMarkup(comment); }, quiet ? 0 : 680);
+    } },
     onDiscover: (id, count, reduced) => {
       const known = profile.discoveries[id] || 0;
       if (count > known) {
@@ -796,9 +807,10 @@ function storyPage() {
 }
 
 function courses() {
-  screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], classic);
+  screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day]);
   mountFrames(screen);
-  if (group === "positive") clean = animateOasis(screen.querySelector("[data-landscape]"),oasisCount(profile));
+  const oasis = screen.querySelector("[data-landscape]");
+  if (oasis) clean = animateOasis(oasis,oasisCount(profile));
 }
 
 function startCard(level) {
@@ -863,8 +875,7 @@ function openMask(id) {
 }
 
 function setCardGroup(card) {
-  group = card.group;
-  if (group==="training") classic = !card.tasks;
+  group = collectionGroup(card.group);
 }
 
 function openArrivals(card) {
@@ -2687,7 +2698,10 @@ function render(preserveScroll = false) {
     clean = () => { stopArrivals(); stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;
-  if (route==="card" && !preserveScroll) fitTools();
+  if (route==="card" && !preserveScroll) {
+    if (group==="moments") screen.querySelector(".moment-card[aria-expanded]")?.scrollIntoView({block:"nearest"});
+    fitTools();
+  }
   if (route === "courses" && group === "joker" && !scroll) {
     const grid = screen.querySelector(".joker-grid");
     const nav = screen.querySelector(".deck-groups");
@@ -2758,9 +2772,11 @@ function previewCardLevel(button) {
 }
 
 function leaveGuide() {
+  const scroll = history.state?.guideScroll;
   momentTab = "";
   history.replaceState(routeState(),"");
   render();
+  if (group === "moments" && scroll != null) screen.scrollTop = scroll;
   screen.querySelector(".moment-card[aria-expanded]")?.focus({preventScroll:true});
 }
 
@@ -2789,12 +2805,12 @@ document.querySelector("#app").addEventListener("click", (event) => {
     if (route === "wardrobe") return focusItem(screen, profile);
     return navigate("wardrobe");
   }
-  if (button.dataset.go==="courses" || button.matches(".deck-groups [data-group]")) {
+  if (button.dataset.go==="courses" || button.matches('.deck-groups [data-group]:not([data-group="moments"])')) {
     const next = latestArrival(profile, button.dataset.group);
     if (next) return openArrivals(next);
   }
   if (route==="card" && (button.matches(".moment-card[aria-expanded]") || button.dataset.go==="courses")) return foldCard();
-  if (route==="card" && button.matches("[data-path],[data-group]")) {
+  if (route==="card" && button.matches("[data-group]")) {
     route = "courses";
     momentTab = "";
     history.replaceState(routeState(),"");
@@ -2822,11 +2838,14 @@ document.querySelector("#app").addEventListener("click", (event) => {
   }
   if (button.dataset.upgradeMask) return improveMask(Number(button.dataset.upgradeMask));
   if (button.dataset.castId) return askJoker(cards.find(card=>card.id===button.dataset.castId));
-  if (button.dataset.group || button.dataset.path) {
-    classic = button.dataset.path==="classic";
-    group = classic ? "training" : button.dataset.path || button.dataset.group;
+  if (button.dataset.group) {
+    group = button.dataset.group;
     if (route !== "courses") return navigate("courses");
     history.replaceState(routeState(), "");
+    if (group === "moments") {
+      screen.scrollTop = 0;
+      return render(true);
+    }
     return render();
   }
   if (button.dataset.sunTask != null) {
@@ -2844,8 +2863,9 @@ document.querySelector("#app").addEventListener("click", (event) => {
       history.replaceState({...routeState(),guideTab:tab},"");
       render(true);
     } else if (tab==="info") {
+      const guideScroll = screen.scrollTop;
       momentTab = tab;
-      history.pushState(routeState(),"");
+      history.pushState({...routeState(),guideScroll},"");
       render();
     } else {
       momentTab = momentTab===tab ? "" : tab;
@@ -3006,6 +3026,23 @@ dialog.addEventListener("click", (event) => {
     const { itemSlot: slot, useItem, clearItem } = button.dataset;
     syncProfile(profile);
     const target = useItem || wardrobeSlots[slot].options[0].id;
+    const forge = button.closest(".forge-result");
+    if (forge) {
+      const previous = profile[slot];
+      if (!equipItem(profile, slot, target)) return;
+      saveProfile(profile);
+      forge.inert = true;
+      roomComment = { line: furnishingReactions[slot] };
+      craftInstallation = {
+        slot, previous,
+        color: getComputedStyle(forge).getPropertyValue("--glint").trim(),
+        fly(point) {
+          return installCraft(dialog, new DOMRect(point.x, point.y, 0, 0), chestChime);
+        }
+      };
+      navigate("home");
+      return;
+    }
     if ((useItem || profile[slot] === clearItem) && equipItem(profile, slot, target)) {
       if (useItem) {
         roomComment = { line: furnishingReactions[slot] };

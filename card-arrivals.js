@@ -1,4 +1,4 @@
-import { cards, status, collectionGroup } from "./cards.js?v=13";
+import { cards, status, collectionGroup } from "./cards.js?v=14";
 import { saveProfile, quantityOf } from "./game.js?v=24";
 import { sparkle } from "./effects.js?v=2";
 
@@ -47,11 +47,11 @@ export function markArrivals(profile) {
     }
     badge.textContent = pending.length;
   } else badge?.remove();
-  document.querySelectorAll(".deck-groups button,.moment-paths button").forEach(button=>{
-    const {group,path} = button.dataset;
+  document.querySelectorAll(".deck-groups button,.moment-section").forEach(element=>{
+    const {group,momentSection} = element.dataset;
     const unread = pending.some(card=>group ? collectionGroup(card.group)===group :
-      (card.group==="training" && !card.tasks ? "classic" : card.group)===path);
-    button.classList.toggle("has-arrivals",unread);
+      (card.group==="training" && !card.tasks ? "classic" : card.group)===momentSection);
+    element.classList.toggle("has-arrivals",unread);
   });
 }
 
