@@ -1,3 +1,4 @@
+import { fuse } from "./craft.js?v=1";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
 import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=5";
 import { collectLoot } from "./chest-collect.js?v=4";
@@ -177,7 +178,7 @@ function showDialog(title, content, confirmation = "Понятно", afterward) 
     <form class="dialog-actions" method="dialog"><button class="primary">${confirmation}</button></form>`;
   if (afterward) dialog.addEventListener("close", afterward, { once: true });
   if (!dialog.open) dialog.showModal();
-  sparkle(dialog.querySelector(".reward-total, .reward-burst, .craft-prize, .purchase-status, .chest-preview-art"), "#ffbc3d", 94, 135);
+  sparkle(dialog.querySelector(".reward-total, .reward-burst, .purchase-status, .chest-preview-art"), "#ffbc3d", 94, 135);
 }
 
 function showStat(id) {
@@ -1662,16 +1663,8 @@ function finishCraft() {
   recordCraft(profile, day);
   saveProfile(profile);
   refreshInventory();
-  showDialog("Поздравляю! Предмет создан", `<div class="craft-celebration grade-${item.tier}">
-      <span class="reward-rays" aria-hidden="true">${rewardSparks()}</span>
-      ${Array.from({ length: 8 }, (_, index) => `<span class="craft-spark" style="--turn:${index * 45}deg;--order:${index}" aria-hidden="true">✦</span>`).join("")}
-      <div class="craft-prize">${itemArt(item.slot, item)}</div></div>
-    <p class="crafted-label"><strong>${item.label} ×1</strong><small>${tierLabel(item.tier)}${itemBonus(item) ? ` · ${itemBonus(item)}` : ""}</small></p>
-    <button class="primary wide" type="button" data-use-item="${item.id}" data-item-slot="${item.slot}">Использовать</button>`, "Готово");
+  fuse(dialog, item, itemArt(item.slot, item), itemBonus(item), chestChime);
   drawItemArt(dialog);
-  dialog.scrollTop = 0;
-  dialog.querySelector(".dialog-actions button").className = "secondary";
-  dialog.querySelector("[data-use-item]").focus({ preventScroll: true });
 }
 
 let trailPet;

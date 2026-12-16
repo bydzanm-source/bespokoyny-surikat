@@ -99,7 +99,6 @@
 @keyframes rock-hit { 30% { transform: scale(.86) rotate(-5deg); filter: brightness(1.6); } }
 @keyframes rock-spark { 50% { transform: scale(1.19); filter: brightness(1.3); } }
 .dig-dust, .reward-rays { position: absolute; inset: 0; pointer-events: none; }
-.craft-celebration .reward-rays i { --ray-distance: -62px; animation-delay: calc(.18s + var(--order) * 22ms); }
 .dig-dust i, .reward-rays i { position: absolute; inset: 50% auto auto 50%; font-style: normal; color: #ffe1a4;
   animation: ray-flight .75s calc(var(--order) * 14ms) ease-out both; --ray-distance: -30px; text-shadow: 0 0 9px #d78b50; }
 @keyframes ray-flight {
