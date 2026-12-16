@@ -1,7 +1,10 @@
-import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=4";
-import { practice } from "./practice.js?v=4";
-import { animateGrowth, animateMoments } from "./moment-growth.js?v=2";
-import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=3";
+import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=5";
+import { practice } from "./practice.js?v=5";
+import { animateGrowth, animateCardArt } from "./moment-growth.js?v=3";
+import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=1";
+import { quietPlayer } from "./quiet-player.js?v=1";
+import { saveQuietPosition } from "./quiet.js?v=1";
+import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=4";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { sparkle, revealCards } from "./effects.js?v=2";
 import {
@@ -19,11 +22,11 @@ import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=24";
+} from "./adventure.js?v=25";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=33";
+} from "./adventure_ui.js?v=34";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -51,6 +54,8 @@ let group = history.state?.group ?? "courses";
 let activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
 let choosing = false;
 let momentTab = "info";
+let stories = history.state?.stories === true;
+let episode = history.state?.episode ?? 0;
 let momentOffset = 0;
 let courseId = history.state?.courseId;
 let contractSlots = [null, null, null];
@@ -83,7 +88,7 @@ try {
   else invite = localStorage.getItem("meerkat-preview-pass");
 } catch { /* A private browsing session can still use the current invite. */ }
 const routeState = (page = route) => ({
-  route: page, group, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
+  route: page, group, stories, episode, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
   introStep: ["welcome", "tutorial"].includes(page) ? introStep : undefined
 });
 history.replaceState(routeState(), "", location.pathname + location.search);
@@ -126,6 +131,8 @@ window.addEventListener("popstate", () => {
   chatFrom = history.state?.chatFrom === "home" ? "home" : "profile";
   readingId = history.state?.readingId;
   group = history.state?.group ?? "courses";
+  stories = history.state?.stories === true;
+  episode = history.state?.episode ?? 0;
   activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
   choosing = false;
   courseId = history.state?.courseId;
@@ -774,7 +781,7 @@ function coursePieces(pieces) {
 }
 
 function courses() {
-  screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], choosing);
+  screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], choosing, stories);
 }
 
 function startCard() {
@@ -798,6 +805,17 @@ function growCard(wild) {
   saveProfile(profile);
   render();
   const level = status(profile, activeCard).level;
+  if (activeCard.group === "quiet") {
+    const titles = activeCard.chapters.map(chapter => chapter.items[level-1][0]);
+    showDialog(level === momentMax ? "Коллекция открыта!" : "Новый уровень!", `
+      <div class="moment-growth quiet-reveal" data-rarity="${activeCard.theme}">
+        <canvas width="720" height="480" role="img" aria-label="${activeCard.title}, уровень ${level}"></canvas>
+        <strong>${activeCard.title} · Ур. ${level}</strong>
+      </div>
+      <p>Открыты «${titles[0]}» и «${titles[1]}»</p>`, "Отлично");
+    animateQuietUpgrade(dialog.querySelector("canvas"), activeCard, level);
+    return;
+  }
   if (activeCard.group === "moments") {
     showDialog(level === momentMax ? "Вершина роста!" : "Карта выросла!", `
       <div class="moment-growth" data-rarity="${activeCard.theme}">
@@ -848,6 +866,17 @@ function momentPractice() {
 }
 
 function practicePage() {
+  if (activeCard.group === "quiet") {
+    const card = activeCard;
+    const index = Number.isInteger(episode) && episode >= 0 && episode < 14 && episode % 7 < momentLevel(profile, card) ? episode : 0;
+    clean = quietPlayer(screen,profile,card,index,(position,done,elapsed)=>{
+      syncProfile(profile);
+      const granted = saveQuietPosition(profile,card,index,position,localDay(),done,elapsed);
+      saveProfile(profile);
+      return granted;
+    });
+    return;
+  }
   if (activeCard.group === "moments") return momentPractice();
   if (activeCard.id === "treat") return care(true);
   if (activeCard.id === "wash") return wash(true);
@@ -1520,7 +1549,7 @@ function chestCards(reward) {
     reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, balance: profile.stars, tone: "gold" },
     reward.item && { title: reward.item.label, art: itemArt(reward.item.slot, reward.item), count: "×1", note: itemGrade(reward.item), tone: `tier-${reward.item.tier}` },
     pieces && { title: pieces.card.title, art: `<img src="${pieces.card.art}" alt="">`, count: `×${pieces.amount}`, tone: "violet",
-      note: pieces.joker ? "Джокер собран!" : pieces.card.group === "moments" ? "Копии карты" : "Обрывки карты" },
+      note: pieces.joker ? "Джокер собран!" : ["moments","quiet"].includes(pieces.card.group) ? "Копии карты" : "Обрывки карты" },
     reward.bonusItem && { title: reward.bonusItem.label, art: itemArt(reward.bonusItem.slot, reward.bonusItem), count: "×1", note: "Бонус уровня", tone: `tier-${reward.bonusItem.tier}` },
     reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, balance: profile.crystals, tone: "violet" },
     (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: uiIcon("vitality"), tone: "mint",
@@ -2353,7 +2382,11 @@ function render(preserveScroll = false) {
     case "course": coursePage(); break;
     case "album": albumPage(); break;
   }
-  if (screen.querySelector("[data-plant]")) clean = animateMoments(screen, dialog);
+  if (screen.querySelector("[data-illustration]")) {
+    const stopPage = clean;
+    const stopArt = animateCardArt(screen, dialog, paintQuiet);
+    clean = () => { stopArt(); stopPage(); };
+  }
   screen.scrollTop = scroll;
 }
 
@@ -2407,6 +2440,17 @@ document.querySelector("#app").addEventListener("click", (event) => {
     }
     return;
   }
+  if (button.dataset.quietMode) {
+    stories = button.dataset.quietMode === "stories";
+    history.replaceState(routeState(), "");
+    render(true);
+    return;
+  }
+  if (button.dataset.episode != null) {
+    episode = Number(button.dataset.episode);
+    navigate("practice");
+    return;
+  }
   if (button.dataset.momentTab) {
     momentTab = button.dataset.momentTab;
     render(true);
@@ -2414,7 +2458,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return;
   }
   if (button.dataset.card) {
-    momentTab = "info";
+    momentTab = choosing ? "upgrade" : "info";
     activeCard = cards.find(card => card.id === button.dataset.card);
     navigate("card");
     return;
@@ -2518,6 +2562,7 @@ dialog.addEventListener("click", (event) => {
     dialog.close();
     activeCard = cards.find(card => card.id === button.dataset.rewardCard);
     group = activeCard.group;
+    if (activeCard.group === "quiet") stories = activeCard.stories;
     if (route === "card") {
       history.replaceState(routeState(), "");
       return render();

@@ -1,5 +1,7 @@
+import { quietCards } from "./quiet-catalog.js?v=1";
+import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=1";
 import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, lessonState, toAsset } from "./game.js?v=21";
-import { momentArt, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=3";
+import { momentArt, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=4";
 
 export const categories = [
   ["courses", "Курсы", "courses"], ["training", "Тренажёры", "timer"],
@@ -19,14 +21,12 @@ const names = [
   ["treat", "Угощение", 0, "training", "Нажми на миску трижды, чтобы накормить суриката."],
   ["wash", "Ванная", 1, "training", "Убери пену с суриката движением пальца."],
   ["kind", "Для себя", 2, "training", "Выбери маленькую радость и удели ей пару минут."],
-  ["lake", "Тихое озеро", 0, "quiet", "Смотри на озеро и прислушайся к самому далёкому звуку."],
-  ["forest", "Лесная пауза", 1, "quiet", "Закрой глаза, если удобно. Представь тихую тропинку в лесу."],
   ["wild", "Джокер", 3, "joker", "Джокер повышает открытую карту курса, тренажёра или тишины на один уровень. Моменты растут за копии."]
 ];
 export const cards = [...names.map(([id, title, rank, group, description]) => ({
   id, title, rank, group, description, art: toAsset("card_" + id.replaceAll("-", "_") + ".webp"),
   course: courses.find(course => course.id === id)
-})), ...momentCards];
+})), ...quietCards, ...momentCards];
 const messages = {
   "small-pauses": ["Сделай паузу перед ответом.", "Найди три предмета одного цвета.", "Пожелай себе доброго вечера.", "Запланируй минуту отдыха на завтра."],
   "kind-habits": ["Выбери маленькое дело.", "Подготовь место для него.", "Привяжи его к завтраку.", "Придумай запасной вариант на занятый день."],
@@ -39,7 +39,7 @@ const messages = {
   pulse: ["Сядь удобно.", "Расслабь плечи.", "Дай руке опору.", "Заметь, как ты себя чувствуешь."]
 };
 export function status(profile, card) {
-  if (card.group === "moments") {
+  if (card.group === "moments" || card.group === "quiet") {
     const level = momentLevel(profile, card);
     const pieces = momentCopies(profile, card);
     const need = level < momentMax ? momentCost : 0;
@@ -55,6 +55,7 @@ export function status(profile, card) {
 export function drawPieces(profile, chest) {
   const pool = cards.filter(card => {
     const state = status(profile, card);
+    if (card.group === "quiet") return copiesLeft(state.level, state.pieces) > 0;
     return card.id === "wild" || (state.need && !(state.locked && state.ready));
   });
   const weights = [12, 6, 3, 1];
@@ -63,6 +64,7 @@ export function drawPieces(profile, chest) {
   const state = status(profile, card);
   const bonus = { common: 0, rare: 1, epic: 2 }[chest];
   let amount = [5 + bonus * 2, 3 + bonus, 2 + Math.floor(bonus / 2), 1][card.rank];
+  if (card.group === "quiet") amount = Math.min(amount, copiesLeft(state.level, state.pieces));
   if (state.locked) {
     amount = Math.min(amount, fragmentsNeeded - state.pieces);
     profile.courseFragments[card.id] = state.pieces + amount;
@@ -74,7 +76,7 @@ export function drawPieces(profile, chest) {
       return { card, amount, joker: true };
     }
   }
-  if (card.group === "moments") {
+  if (card.group === "moments" || card.group === "quiet") {
     return { card: { ...card, art: momentArt(card, state.level) }, amount };
   }
   return { card, amount };
@@ -114,13 +116,13 @@ export function collectionHeader(group, gift) {
 }
 const meter = state => `<span class="piece-bar ${state.ready ? "ready" : ""}"><i style="width:${state.need ? Math.min(100, 100 * state.pieces / state.need) : 100}%"></i>
   <b>${state.need ? state.pieces + " / " + state.need : "Макс."}</b></span>`;
-export function cardGrid(profile, group, gift, choosing) {
+export function cardGrid(profile, group, gift, choosing, stories = false) {
   const selected = cards.filter(card => card.group === group && (!choosing || (card.id !== "wild" && card.group !== "moments"))).sort((a,b) => a.rank - b.rank);
   return `<section class="page courses deck">${collectionHeader(group, gift)}
     <nav class="deck-groups" aria-label="Категории карт">${categories.map(([id, label, icon]) =>
       `<button data-group="${id}" ${choosing && id === "moments" ? "disabled" : ""} aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + ".webp")}" alt="">${label}</button>`).join("")}</nav>
     ${choosing ? '<button class="deck-cancel" data-cancel-wild>Выбери карту для джокера · Отмена</button>' : ""}
-    ${group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
+    ${group === "quiet" ? quietGrid(profile, selected, status, stories) : group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
       <p class="moment-intro">Выбери карту и повтори фразу. Собирай копии, чтобы открыть новые аффирмации.</p>
       ${momentGrid(profile, selected, status)}` : `<div class="deck-heading"><h2>${categories.find(([id]) => id === group)[1]}</h2>
     <button data-group="joker">Джокеры ×${profile.jokers}</button></div>
@@ -130,11 +132,12 @@ export function cardGrid(profile, group, gift, choosing) {
         <span class="card-frame"><img src="${card.art}" alt=""><b>${card.id === "wild" ? "×" + profile.jokers : s.locked ? "Закрыто" : "Ур. " + s.level}</b></span>
         ${meter(s)}<strong>${card.title}</strong><small>${rarity[card.rank]}</small></button>`;
     }).join("")}</div>
-    <p class="deck-help">В сундуках выпадают обрывки карт и копии Моментов.</p>`}
+    <p class="deck-help">В сундуках выпадают обрывки карт и копии карт «Моментов» и «Тишины».</p>`}
     </section>`;
 }
 export function cardDetails(profile, card, day, choosing, momentTab) {
   const s = status(profile, card);
+  if (card.group === "quiet") return quietDetails(profile, card, day, momentTab, s);
   if (card.group === "moments") return momentDetails(profile, card, day, momentTab, s);
   const wild = card.id === "wild";
   const done = card.course?.lessons.filter(item => lessonState(profile, item).result).length;

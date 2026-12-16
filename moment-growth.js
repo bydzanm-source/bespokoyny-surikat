@@ -562,26 +562,28 @@ export function animateGrowth(canvas, card, level) {
   frame(start);
 }
 
-// Share one clock across visible plants and keep the stills for reduced motion.
-export function animateMoments(screen, dialog) {
+// Share one clock across visible cards and keep the stills for reduced motion.
+export function animateCardArt(screen, dialog, paintQuiet) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const plants = [...screen.querySelectorAll("img[data-plant]")].map(image => {
+  const pictures = [...screen.querySelectorAll("img[data-illustration]")].map(image => {
     const canvas = document.createElement("canvas");
-    canvas.width = 400;
-    canvas.height = 350;
+    const landscape = image.dataset.illustration === "quiet";
+    canvas.width = landscape ? 540 : 400;
+    canvas.height = landscape ? 360 : 350;
     canvas.className = "live-plant";
     canvas.setAttribute("aria-hidden", "true");
     image.after(canvas);
-    return { image, canvas, id: image.dataset.plant, level: Number(image.dataset.level) };
+    return { image, canvas, landscape, id: image.dataset.artId, level: Number(image.dataset.level) };
   });
   let frameId, last = 0;
   const visible = new Set();
   function frame(now) {
     if (now - last >= 1000 / 30 - 1) {
       last = now;
-      for (const { image, canvas, id, level } of plants) {
+      for (const { image, canvas, id, level, landscape } of pictures) {
         if (!visible.has(image)) continue;
-        paintGrowth(canvas, id, level, 0, now / 1000);
+        if (landscape) paintQuiet(canvas, id, level, now / 1000);
+        else paintGrowth(canvas, id, level, 0, now / 1000);
         if (!image.classList.contains("has-motion")) image.classList.add("has-motion");
       }
     }
@@ -590,7 +592,7 @@ export function animateMoments(screen, dialog) {
   function update() {
     cancelAnimationFrame(frameId);
     if (reduced.matches) {
-      for (const { image } of plants) image.classList.remove("has-motion");
+      for (const { image } of pictures) image.classList.remove("has-motion");
     } else if (visible.size && !dialog.open && !document.hidden) {
       frameId = requestAnimationFrame(frame);
     }
@@ -602,7 +604,7 @@ export function animateMoments(screen, dialog) {
     }
     update();
   });
-  for (const { image } of plants) observer.observe(image);
+  for (const { image } of pictures) observer.observe(image);
   const modal = new MutationObserver(update);
   modal.observe(dialog, { attributes: true, attributeFilter: ["open"] });
   reduced.addEventListener("change", update);

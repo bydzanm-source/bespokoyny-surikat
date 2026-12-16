@@ -1,4 +1,4 @@
-import { duration, practiceText } from "./cards.js?v=4";
+import { duration, practiceText } from "./cards.js?v=5";
 
 // Look for a repeatable optical signal in both halves of the recording.
 export function estimate(samples) {
@@ -32,7 +32,7 @@ export function estimate(samples) {
 
 export function practice(screen, card, level, day) {
   const seconds = duration(card, level);
-  const timed = ["eyes","breath","pause","forest","lake"].includes(card.id);
+  const timed = ["eyes","breath","pause"].includes(card.id);
   const pulse = card.id === "pulse";
   const erase = card.id === "erase";
   screen.innerHTML = `<section class="page courses deck detail">

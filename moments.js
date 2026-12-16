@@ -10,11 +10,11 @@ export const momentCards = [
 ].map(card => ({ ...card, group: "moments" }));
 const rarity = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
 export function momentArt(card, level) {
-  return `./assets/moments/${card.id}-${level}.webp`;
+  return `./assets/${card.group}/${card.id}-${level}.webp`;
 }
 
 export function momentImage(card, level) {
-  return `<img src="${momentArt(card, level)}" data-plant="${card.id}" data-level="${level}" alt="" draggable="false">`;
+  return `<img src="${momentArt(card, level)}" data-illustration="${card.group}" data-art-id="${card.id}" data-level="${level}" alt="" draggable="false">`;
 }
 
 export function momentLevel(profile, card) {
