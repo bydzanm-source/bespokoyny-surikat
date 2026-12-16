@@ -55,7 +55,7 @@
 
 /* A pressed control stays under the finger throughout the tap. */
 @media (pointer: coarse) {
-  :is(#app, #dialog) button:enabled:is(:active, .is-pressed) {
+  :is(#app, #dialog) button:enabled:is(:active, .is-pressed):not(.room-pet, .chest-prop, .bowl, .foam-bubble, [data-furnishing]) {
     transform: none !important;
     translate: none !important;
     scale: 1 !important;
