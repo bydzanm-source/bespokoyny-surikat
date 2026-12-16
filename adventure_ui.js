@@ -3,7 +3,7 @@ import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=22";
 import {
   activitiesOn, chestCount, chestTypes, digCapacity, digCost, digLayers, digLimit, digRepairOffers,
   digSize, digTaskGoal, digTaskProgress, levelRewards, levelRewardState, missionBoard, stepsOn, walkChestOn
-} from "./adventure.js?v=26";
+} from "./adventure.js?v=27";
 
 const numberFormat = new Intl.NumberFormat("ru");
 export const prettyCount = (value) => numberFormat.format(value);

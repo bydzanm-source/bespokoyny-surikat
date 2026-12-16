@@ -1,8 +1,11 @@
+import { grantTraining } from "./training.js?v=1";
+import { dayStage } from "./day-stage.js?v=1";
+import { paintTraining, celebrateTraining } from "./training-art.js?v=1";
 import { paintCourse } from "./course-art.js?v=1";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=1";
-import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=6";
-import { practice } from "./practice.js?v=6";
-import { animateGrowth, animateCardArt } from "./moment-growth.js?v=4";
+import { cards, cardGrid, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=7";
+import { practice } from "./practice.js?v=7";
+import { animateGrowth, animateCardArt } from "./moment-growth.js?v=5";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=1";
 import { quietPlayer } from "./quiet-player.js?v=1";
 import { saveQuietPosition } from "./quiet.js?v=1";
@@ -24,11 +27,11 @@ import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=26";
+} from "./adventure.js?v=27";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=35";
+} from "./adventure_ui.js?v=36";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -56,6 +59,7 @@ let group = history.state?.group ?? "courses";
 let activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
 let choosing = false;
 let momentTab = "info";
+let classic = history.state?.classic === true;
 let stories = history.state?.stories === true;
 let episode = history.state?.episode ?? 0;
 let momentOffset = 0;
@@ -90,7 +94,7 @@ try {
   else invite = localStorage.getItem("meerkat-preview-pass");
 } catch { /* A private browsing session can still use the current invite. */ }
 const routeState = (page = route) => ({
-  route: page, group, stories, episode, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
+  route: page, group, stories, classic, episode, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
   introStep: ["welcome", "tutorial"].includes(page) ? introStep : undefined
 });
 history.replaceState(routeState(), "", location.pathname + location.search);
@@ -109,7 +113,7 @@ dialog.addEventListener("close", () => { pendingPurchase = null; stopPreview(); 
 
 function navigate(next, filter = "all") {
   if (!routes.has(next) || next === route) return;
-  const returnToCourse = next === "courses" && (route === "course" || route === "card") && activeCard.course;
+  const returnToCourse = next === "courses" && (route === "course" || route === "card") && (activeCard.course || activeCard.group === "training");
   if (next === "courses" && route === "course") group = "courses";
   if (!["card", "courses"].includes(next)) choosing = false;
   if (next === "tutorial") introStep = 0;
@@ -135,6 +139,7 @@ window.addEventListener("popstate", () => {
   chatFrom = history.state?.chatFrom === "home" ? "home" : "profile";
   readingId = history.state?.readingId;
   group = history.state?.group ?? "courses";
+  classic = history.state?.classic === true;
   stories = history.state?.stories === true;
   episode = history.state?.episode ?? 0;
   activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
@@ -237,6 +242,10 @@ function mark(id, hang = false) {
   if (id === "affirmation") {
     const card = currentDailyMoment();
     if (grantMomentCopy(profile, card, day)) reward.momentCopy = card;
+  }
+  if (id === "treat" || id === "wash") {
+    const card = cards.find(c=>c.id === id);
+    if (grantTraining(profile,card,day)) reward.momentCopy = card;
   }
   if (hang && equipItem(profile, "picture", "postcard")) {
     roomComment = { line: furnishingReactions.picture };
@@ -772,7 +781,7 @@ function storyPage() {
 }
 
 function courses() {
-  screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], choosing, stories);
+  screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], choosing, stories, classic);
 }
 
 function startCard() {
@@ -820,9 +829,13 @@ function growCard(wild) {
     animateGrowth(dialog.querySelector(".moment-growth canvas"), activeCard, level);
     return;
   }
-  showDialog("Карта выросла!", `<img class="grown-art" src="${activeCard.art}" alt="">
-    <p>${activeCard.title} · Уровень ${level}</p>
-    <p>${program(activeCard, level).at(-1) ?? practiceText(activeCard, level, day)}</p>`, "Отлично");
+  showDialog(level===momentMax ? "Максимальный уровень!" : "Новый уровень!", `
+    <div class="moment-growth training-reveal" data-rarity="${activeCard.theme}">
+      <canvas width="720" height="560" role="img" aria-label="${activeCard.title}, уровень ${level}"></canvas>
+      <strong>${activeCard.title} · Ур. ${level}</strong>
+    </div>
+    <p>${activeCard.tasks ? "Открыто ещё 6 заданий. Первое — «"+activeCard.tasks[(level-1)*6][0]+"»." : practiceText(activeCard,level)}</p>`, "Отлично");
+  celebrateTraining(dialog.querySelector("canvas"),activeCard.id,level);
 }
 
 function momentPractice() {
@@ -860,6 +873,21 @@ function momentPractice() {
 }
 
 function practicePage() {
+  if (activeCard.tasks) {
+    const card = activeCard;
+    const index = Number.isInteger(episode) && episode >= 0 && episode < momentLevel(profile,card)*6 ? episode : 0;
+    clean = dayStage(screen,profile,card,index,()=>{
+      syncProfile(profile);
+      const bonus = grantTraining(profile,card,localDay(),index);
+      saveProfile(profile);
+      const count = profile.sunlight[card.id].length;
+      showDialog("Момент сохранён", `<p>«${card.tasks[index][0]}» · ${count} из 42</p>
+        ${bonus ? `<p class="reward-total">+1 копия · ${card.title}</p>` : ""}`, "К заданиям", ()=>{
+        if (route === "practice" && activeCard === card && episode === index) navigate("card");
+      });
+    });
+    return;
+  }
   if (activeCard.group === "quiet") {
     const card = activeCard;
     const index = Number.isInteger(episode) && episode >= 0 && episode < 14 && episode % 7 < momentLevel(profile, card) ? episode : 0;
@@ -874,7 +902,7 @@ function practicePage() {
   if (activeCard.group === "moments") return momentPractice();
   if (activeCard.id === "treat") return care(true);
   if (activeCard.id === "wash") return wash(true);
-  clean = practice(screen, activeCard, status(profile, activeCard).level, day);
+  clean = practice(screen, activeCard, status(profile, activeCard).level, day, finishPractice);
 }
 
 const lessonSteps = [["video", "Сюжет"], ["text", "Практика"], ["test", "Тест"]];
@@ -1032,8 +1060,12 @@ function lessonPage(daily = true) {
 }
 
 function finishPractice() {
+  syncProfile(profile);
+  const bonus = grantTraining(profile,activeCard,localDay());
+  saveProfile(profile);
   navigate("card");
-  showDialog("Готово!", "<p>" + practiceText(activeCard, status(profile, activeCard).level, day) + "</p>");
+  showDialog("Практика завершена!", `<p>${activeCard.title} · Ур. ${momentLevel(profile,activeCard)}</p>
+    ${bonus ? '<p class="reward-total">+1 копия карты</p>' : ""}`);
 }
 
 function care(training = false) {
@@ -1810,6 +1842,7 @@ function addWalkSteps(quantity) {
   syncProfile(profile);
   const result = recordSteps(profile, day, quantity);
   if (!result) return;
+  const bonus = result.chest && grantTraining(profile,cards.find(card=>card.id==="hike"),day);
   saveProfile(profile);
   if (route === "trail") {
     updateTrailMap(screen, profile, day, { completed: Boolean(result.chest) });
@@ -1818,7 +1851,7 @@ function addWalkSteps(quantity) {
   if (route === "home") updateWalkRing(screen.querySelector(".walk-ring"), result.steps);
   if (route === "missions") updateMissionSteps(screen, result.steps);
   if (!result.chest) return;
-  if (route === "trail" && !dialog.open) showChestPreview(result.chest, "Сурикат нашёл сундук!");
+  if (route === "trail" && !dialog.open) showChestPreview(result.chest, bonus ? "Сундук и копия «Прогулки»!" : "Сурикат нашёл сундук!");
   if (route === "home") render();
   if (route === "missions") refreshAdventure();
 }
@@ -2390,7 +2423,7 @@ function render(preserveScroll = false) {
   }
   if (screen.querySelector("[data-illustration]")) {
     const stopPage = clean;
-    const stopArt = animateCardArt(screen, dialog, paintQuiet, paintCourse);
+    const stopArt = animateCardArt(screen, dialog, paintQuiet, paintCourse, paintTraining);
     clean = () => { stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;
@@ -2445,6 +2478,15 @@ document.querySelector("#app").addEventListener("click", (event) => {
       render(true);
     }
     return;
+  }
+  if (button.dataset.trainingPage != null) {
+    classic = button.dataset.trainingPage === "1";
+    history.replaceState(routeState(), "");
+    return render(true);
+  }
+  if (button.dataset.sunTask != null) {
+    episode = Number(button.dataset.sunTask);
+    return navigate("practice");
   }
   if (button.dataset.quietMode) {
     stories = button.dataset.quietMode === "stories";
@@ -2586,6 +2628,7 @@ dialog.addEventListener("click", (event) => {
     activeCard = cards.find(card => card.id === button.dataset.rewardCard);
     group = activeCard.group;
     if (activeCard.group === "quiet") stories = activeCard.stories;
+    if (activeCard.group === "training") classic = !activeCard.tasks;
     if (route === "card") {
       history.replaceState(routeState(), "");
       return render();

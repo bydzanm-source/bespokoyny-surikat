@@ -1,0 +1,60 @@
+.practice-live header { display:flex; align-items:center; justify-content:space-between; color:var(--moment-rim,#ffda85); }
+.practice-live header button { margin:0; }
+.practice-live header strong { padding:5px 10px; background:#15132be8; border:1px solid currentColor; border-radius:12px; font-size:14px; }
+.practice-live .exercise {
+  width:min(100%,42dvh,350px);
+  aspect-ratio:9/7;
+  margin:12px auto;
+  border:2px solid var(--moment-rim,#ffe3a2);
+  background:#14112a;
+  box-shadow:0 4px #0e0a1f, 0 7px 20px #16102699;
+}
+.practice-live .moment-panel { text-align:center; }
+.practice-live .moment-panel p { margin:0 auto 10px; color:#fff2da; }
+.practice-live [role=status] { display:block; font-size:16px; color:var(--moment-rim,#ffe3a2); }
+.practice-live progress { display:block; width:100%; height:12px; margin:9px auto; accent-color:var(--moment-rim,#ffe3a2); }
+.practice-live .moment-panel button { margin:5px 0; min-height:44px; font-size:16px; }
+.practice-live .mist { z-index:1; cursor:crosshair; }
+.practice-live .practice-guide { display:none; }
+.practice-live .guiding .practice-guide {
+  position:absolute;
+  display:block;
+  inset:50% auto auto 50%;
+  translate:-50% -50%;
+  border-radius:50%;
+  pointer-events:none;
+}
+.practice-live:is([data-task=eyes],[data-task=breath]) .guiding :is(img,.live-plant) { filter:brightness(.34); }
+.practice-live[data-task=eyes] .practice-guide {
+  width:18px;
+  height:18px;
+  background:radial-gradient(circle at 44% 34%,#ffffff 18%,#fff499 50%,#ffa824);
+  box-shadow:0 0 7px 3px #ffd065,0 0 25px 10px #ff9f3bb0;
+}
+.practice-live[data-task=breath] .practice-guide {
+  width:30%;
+  aspect-ratio:1;
+  background:radial-gradient(circle at 45% 45%,#ecffffac,#5af8dfad 50%,#7dc2ea65 70%);
+  border:2px solid #fff9ce;
+  box-shadow:0 0 0 6px #87e9e557,0 0 0 13px #97f9ef3a,0 0 34px 12px #80fbe377;
+}
+.practice-live[data-task=pause] .practice-guide { inset:0; border-radius:0; translate:0; box-shadow:inset 0 0 32px #fee69388; }
+@media (prefers-reduced-motion:reduce) {
+  .practice-live[data-task=eyes] .guiding .practice-guide {
+    left:15% !important;
+    top:50% !important;
+    box-shadow:0 0 12px 4px #ffb267;
+  }
+  .practice-live[data-task=eyes] .guiding::after {
+    content:"";
+    position:absolute;
+    top:50%;
+    left:85%;
+    translate:-50% -50%;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    background:#fff499;
+    box-shadow:0 0 12px 4px #ffb267;
+  }
+}

@@ -1,3 +1,4 @@
+import { sunlight, trainingDetails, trainingGrid } from "./training.js?v=1";
 import { courseGrid, courseDetails } from "./course-ui.js?v=1";
 import { quietCards } from "./quiet-catalog.js?v=1";
 import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=1";
@@ -8,9 +9,6 @@ export const categories = [
   ["courses", "Курсы", "courses"], ["training", "Тренажёры", "timer"],
   ["moments", "Моменты", "wishes"], ["quiet", "Тишина", "quiet"], ["joker", "Джокеры", "joker"]
 ];
-const stages = ["Семечка", "Росточек", "Саженец", "Взрослое дерево"];
-const rarity = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
-const costs = [[8, 16, 24], [6, 10, 16], [4, 7, 10], [2, 4, 6]];
 const names = [
   ...courses.map(course => [course.id, course.title, course.rank, "courses", course.intro]),
   ["erase", "Сотри обиду", 2, "training", "Вспомни небольшую размолвку с близким. Сотри штрихи пальцем и выбери, что хочешь сказать."],
@@ -27,40 +25,34 @@ const names = [
 export const cards = [...names.map(([id, title, rank, group, description]) => ({
   id, title, rank, group, description, art: toAsset("card_" + id.replaceAll("-", "_") + ".webp"),
   course: courses.find(course => course.id === id)
-})), ...quietCards, ...momentCards];
-for (const card of cards.filter(card => card.course)) {
+})), ...sunlight, ...quietCards, ...momentCards];
+for (const card of cards.filter(card => card.course || card.group === "training")) {
   card.theme = ["common", "rare", "epic", "legendary"][card.rank];
   card.art = momentArt(card, 1);
 }
 const messages = {
-  treat: ["Порадуй себя чем-нибудь вкусным.", "Устрой перерыв на чай.", "Заметь любимый аромат.", "Раздели угощение с другом."],
-  wash: ["Пора позаботиться и о себе.", "Освежи лицо водой.", "Укутайся в мягкое полотенце.", "Подари себе неспешный вечер."],
-  kind: ["Включи любимую песню.", "Приготовь любимый напиток.", "Отправь другу добрую весточку.", "Выдели десять минут на любимое занятие."],
-  erase: ["Что для тебя важно?", "Назови своё чувство.", "Начни с фразы «Мне хотелось бы…».", "Сформулируй одну спокойную просьбу."],
-  hike: ["Заметь цвет неба.", "Найди необычное дерево.", "Прислушайся к звукам улицы.", "Пройди по новой тропинке."],
-  pulse: ["Сядь удобно.", "Расслабь плечи.", "Дай руке опору.", "Заметь, как ты себя чувствуешь."]
+  treat: ["Порадуй себя чем-нибудь вкусным.", "Устрой перерыв на чай.", "Заметь любимый аромат.", "Раздели угощение с другом.", "Устрой маленький пикник у окна.", "Приготовь что-то вместе с близким.", "Собери любимые вкусы недели."],
+  wash: ["Пора позаботиться и о себе.", "Освежи лицо водой.", "Укутайся в мягкое полотенце.", "Подари себе неспешный вечер.", "Выбери приятный аромат для ванной.", "Послушай тихую музыку после душа.", "Заверши день любимым ритуалом ухода."],
+  kind: ["Включи любимую песню.", "Приготовь любимый напиток.", "Отправь другу добрую весточку.", "Выдели десять минут на любимое занятие.", "Запиши три вещи, за которые хочешь себя поблагодарить.", "Придумай маленькую прогулку без спешки.", "Освободи полчаса для любимого увлечения."],
+  erase: ["Что для тебя важно?", "Назови своё чувство.", "Начни с фразы «Мне хотелось бы…».", "Сформулируй одну спокойную просьбу.", "Что можно уточнить, прежде чем делать вывод?", "Как бы ты поддержал друга на своём месте?", "Что ты готов оставить в прошлом?"],
+  hike: ["Заметь цвет неба.", "Найди необычное дерево.", "Прислушайся к звукам улицы.", "Пройди по новой тропинке.", "Найди три оттенка зелёного.", "Заметь отражение в стекле или воде.", "Запомни самый красивый вид по дороге."],
+  pulse: ["Сядь удобно.", "Расслабь плечи.", "Дай руке опору.", "Заметь, как ты себя чувствуешь.", "Поймай свой ритм.", "Расслабь кисть.", "Побудь в тишине перед началом."]
 };
 export function status(profile, card) {
   if (card.course && !courseAvailable(profile, card.course)) {
     const pieces = fragmentsOf(profile, card.course);
     return { level: 1, locked: true, pieces, need: fragmentsNeeded, ready: pieces === fragmentsNeeded };
   }
-  if (card.course || card.group === "moments" || card.group === "quiet") {
-    const level = momentLevel(profile, card);
-    const pieces = momentCopies(profile, card);
-    const need = level < momentMax ? momentCost : 0;
-    return { level, pieces, need, ready: need > 0 && pieces >= need };
-  }
-  const level = Math.min(4, Math.max(1, Math.floor(Number(profile.cardLevels[card.id]) || 1)));
-  const pieces = Math.max(0, Math.floor(Number(profile.cardPieces[card.id]) || 0));
-  const need = card.id === "wild" ? 2 : costs[card.rank][level - 1];
-  return { level, pieces, need, ready: need && pieces >= need };
+  const level = momentLevel(profile, card);
+  const pieces = momentCopies(profile, card);
+  const need = card.id === "wild" ? 2 : level < momentMax ? momentCost : 0;
+  return { level, pieces, need, ready: need > 0 && pieces >= need };
 }
 
 export function drawPieces(profile, chest) {
   const pool = cards.filter(card => {
     const state = status(profile, card);
-    if (!state.locked && (card.course || card.group === "quiet")) return copiesLeft(state.level, state.pieces) > 0;
+    if (!state.locked && (card.course || card.group === "quiet" || card.group === "training")) return copiesLeft(state.level, state.pieces) > 0;
     return card.id === "wild" || (state.need && !(state.locked && state.ready));
   });
   const weights = [12, 6, 3, 1];
@@ -69,7 +61,7 @@ export function drawPieces(profile, chest) {
   const state = status(profile, card);
   const bonus = { common: 0, rare: 1, epic: 2 }[chest];
   let amount = [5 + bonus * 2, 3 + bonus, 2 + Math.floor(bonus / 2), 1][card.rank];
-  if (!state.locked && (card.course || card.group === "quiet")) amount = Math.min(amount, copiesLeft(state.level, state.pieces));
+  if (!state.locked && (card.course || card.group === "quiet" || card.group === "training")) amount = Math.min(amount, copiesLeft(state.level, state.pieces));
   if (state.locked) {
     amount = Math.min(amount, fragmentsNeeded - state.pieces);
     profile.courseFragments[card.id] = state.pieces + amount;
@@ -81,7 +73,7 @@ export function drawPieces(profile, chest) {
       return { card, amount, joker: true };
     }
   }
-  if (card.course || card.group === "moments" || card.group === "quiet") {
+  if (card.id !== "wild") {
     return { copies: !state.locked, card: { ...card, art: momentArt(card, state.level) }, amount };
   }
   return { card, amount };
@@ -101,16 +93,12 @@ export function upgradeCard(profile, card, wild) {
   return true;
 }
 
-export function program(card, level) {
-  return messages[card.id]?.slice(0, level) ?? [];
-}
-
-export function practiceText(card, level, day) {
-  if (messages[card.id]) return messages[card.id][Math.abs(day) % level];
+export function practiceText(card, level) {
+  if (messages[card.id]) return messages[card.id][level-1];
   return duration(card, level) + " с";
 }
 export function duration(card, level) {
-  return (["eyes", "breath"].includes(card.id) ? [12, 18, 24, 30] : [30, 60, 90, 120])[level - 1];
+  return (["eyes", "breath"].includes(card.id) ? [12, 18, 24, 30, 36, 42, 48] : [30, 60, 90, 120, 150, 180, 210])[level - 1];
 }
 
 export function collectionHeader(group, gift) {
@@ -121,13 +109,13 @@ export function collectionHeader(group, gift) {
 }
 const meter = state => `<span class="piece-bar ${state.ready ? "ready" : ""}"><i style="width:${state.need ? Math.min(100, 100 * state.pieces / state.need) : 100}%"></i>
   <b>${state.need ? state.pieces + " / " + state.need : "Макс."}</b></span>`;
-export function cardGrid(profile, group, gift, choosing, stories = false) {
+export function cardGrid(profile, group, gift, choosing, stories = false, classic = false) {
   const selected = cards.filter(card => card.group === group && (!choosing || (card.id !== "wild" && card.group !== "moments"))).sort((a,b) => a.rank - b.rank);
   return `<section class="page courses deck">${collectionHeader(group, gift)}
     <nav class="deck-groups" aria-label="Категории карт">${categories.map(([id, label, icon]) =>
       `<button data-group="${id}" ${choosing && id === "moments" ? "disabled" : ""} aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + ".webp")}" alt="">${label}</button>`).join("")}</nav>
     ${choosing ? '<button class="deck-cancel" data-cancel-wild>Выбери карту для джокера · Отмена</button>' : ""}
-    ${group === "courses" ? courseGrid(profile, selected, status) : group === "quiet" ? quietGrid(profile, selected, status, stories) : group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
+    ${group === "training" ? trainingGrid(profile,selected,status,classic) : group === "courses" ? courseGrid(profile, selected, status) : group === "quiet" ? quietGrid(profile, selected, status, stories) : group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
       <p class="moment-intro">Выбери карту и повтори фразу. Собирай копии, чтобы открыть новые аффирмации.</p>
       ${momentGrid(profile, selected, status)}` : `<div class="deck-heading"><h2>${categories.find(([id]) => id === group)[1]}</h2>
     <button data-group="joker">Джокеры ×${profile.jokers}</button></div>
@@ -145,24 +133,15 @@ export function cardDetails(profile, card, day, choosing, momentTab) {
   if (card.course) return courseDetails(profile, card, momentTab, s);
   if (card.group === "quiet") return quietDetails(profile, card, day, momentTab, s);
   if (card.group === "moments") return momentDetails(profile, card, day, momentTab, s);
-  const wild = card.id === "wild";
-  const entries = s.locked ? [] : program(card, s.level);
-  const action = card.id === "hike" ? "На прогулку" : "Начать";
+  if (card.group === "training") return trainingDetails(profile,card,day,momentTab,s,
+    practiceText(card,s.level),s.need ? practiceText(card,s.level+1) : "");
   return `<section class="page courses deck detail rarity-${card.rank}">
     <button class="deck-back" data-go="courses">‹ К картам</button>
     <div class="card-hero"><img src="${card.art}" alt=""></div>
-    <small>${rarity[card.rank]} · ${wild ? "В наличии ×" + profile.jokers : s.locked ? "Закрыто" : stages[s.level - 1]}</small>
+    <small>Легендарная · В наличии ×${profile.jokers}</small>
     <h1>${card.title}</h1><p>${card.description}</p>
-    ${wild ? "" : `<ol class="tree-track">${stages.map((label, i) =>
-      `<li class="${!s.locked && i < s.level ? "grown" : ""}"><img src="./assets/cave_${["seed","sprout","sapling","tree"][i]}.webp" alt="">${label}</li>`).join("")}</ol>`}
     ${meter(s)}
-    ${wild ? `<p>Два обрывка собираются в джокера автоматически.</p><button class="primary wide" data-choose-wild ${profile.jokers ? "" : "disabled"}>Выбрать карту</button>` :
-    `<div class="practice-note">${s.locked ? "Собери обрывки, затем открой курс за звёзды." : "Сегодня · "}${s.locked ? "" : practiceText(card, s.level, day)}</div>
-    ${entries.length > 1 ? `<details><summary>Моя программа · ${entries.length}</summary>${entries.slice().reverse().map(text => `<p>${text}</p>`).join("")}</details>` : ""}
-    ${!s.locked && s.need ? `<p class="next-bonus">Следующий уровень · ${messages[card.id]?.[s.level] ?? duration(card, s.level + 1) + " с практики"}</p>
-    ${s.ready ? '<button class="primary wide" data-upgrade>Повысить уровень</button>' : ""}
-    ${profile.jokers ? '<button class="secondary wide" data-wild>Повысить за 1 джокер</button>' : ""}` : ""}
-    ${choosing && (s.locked || !s.need) ? "<p>Для джокера нужна открытая карта ниже четвёртого уровня.</p>" : ""}
-    <button class="primary wide" data-start-card>${action}</button>`}
-    </section>`;
+    <p>Два обрывка собираются в джокер автоматически.</p>
+    <button class="primary wide" data-choose-wild ${profile.jokers ? "" : "disabled"}>Выбрать карту</button>
+  </section>`;
 }

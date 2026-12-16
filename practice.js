@@ -1,4 +1,5 @@
-import { duration, practiceText } from "./cards.js?v=6";
+import { duration, practiceText } from "./cards.js?v=7";
+import { momentImage } from "./moments.js?v=4";
 
 // Look for a repeatable optical signal in both halves of the recording.
 export function estimate(samples) {
@@ -30,132 +31,251 @@ export function estimate(samples) {
   return first && second && Math.abs(first - second) <= 6 ? frequency(samples) : null;
 }
 
-export function practice(screen, card, level, day) {
-  const seconds = duration(card, level);
-  const timed = ["eyes","breath","pause"].includes(card.id);
-  const pulse = card.id === "pulse";
-  const erase = card.id === "erase";
-  screen.innerHTML = `<section class="page courses deck detail">
-    <button class="deck-back" data-go="card">‹ К карте</button>
-    <h1>${card.title}</h1><p>${card.description}</p>
-    <div class="exercise"><img src="${card.art}" alt="">
-      ${erase ? '<canvas width="320" height="240" aria-label="Сотри штрихи"></canvas>' : ""}
+export function practice(screen, card, level, day, onComplete) {
+  const {id} = card;
+  const pulse = id === "pulse", erase = id === "erase";
+  const timed = ["eyes","breath","pause"].includes(id);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const task = practiceText(card,level,day);
+  const guidance = id === "kind" ? task : id === "eyes" && reduced.matches
+    ? "Переводи взгляд между двумя огоньками в удобном темпе." : card.description;
+  screen.innerHTML = `<section class="page courses deck detail practice-live" data-task="${id}" data-rarity="${card.theme}">
+    <header><button class="deck-back" data-go="card">‹ К карте</button><strong>Ур. ${level}</strong></header>
+    <h1>${card.title}</h1>
+    <div class="exercise">${momentImage(card,level)}
+      ${erase ? '<canvas class="mist" width="360" height="280" aria-label="Сотри штрихи пальцем или кнопкой ниже"></canvas>' : ""}
       ${pulse ? '<video playsinline muted hidden></video>' : ""}
-      ${timed ? '<i class="guide"></i>' : ""}</div>
-    <p role="status">${practiceText(card, level, day)}</p>
-    <button class="primary wide" data-begin>${pulse ? "Включить камеру" : timed ? "Начать" : erase ? "Стереть штрихи" : "Готово"}</button>
-    </section>`;
-  const box = screen.querySelector(".exercise");
-  const label = screen.querySelector("[role=status]");
-  const button = screen.querySelector("[data-begin]");
-  let stream, interval, stopped = false;
-  function release() {
-    clearInterval(interval);
-    stream?.getTracks().forEach(track => track.stop());
-  }
-  function finish(message) {
+      ${timed ? '<i class="practice-guide" aria-hidden="true"></i>' : ""}</div>
+    <div class="moment-panel">
+      <p class="practice-hint">${guidance}</p>
+      <strong role="status"></strong>
+      <progress aria-label="Прохождение" max="1" value="0"></progress>
+      <button class="primary wide" data-begin>${pulse ? "Включить камеру" : erase ? "Стереть полосу" : "Начать"}</button>
+      ${pulse ? '<button class="secondary wide" data-tap-mode>Ритм без камеры</button>' : ""}
+    </div>
+  </section>`;
+  const el = selector => screen.querySelector(selector);
+  const box = el(".exercise"), hint = el(".practice-hint"), label = el("[role=status]");
+  const progress = el(".practice-live progress"), button = el("[data-begin]");
+  let stopped = false, suspend = () => {}, release = () => {};
+  function finish() {
+    if (stopped) return;
+    stopped = true;
     release();
-    box.className = "exercise";
-    label.textContent = message;
-    button.textContent = "К карте";
-    button.dataset.go = "card";
-    button.onclick = null;
+    button.disabled = true;
+    progress.value = 1;
+    onComplete();
   }
-  if (erase) {
-    const canvas = box.querySelector("canvas");
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.fillStyle = "#312337ed";
-    ctx.fillRect(0,0,320,240);
-    ctx.strokeStyle = "#bb93b5";
-    ctx.lineWidth = 4;
+  function choose(prompt, options) {
+    button.remove();
+    label.textContent = prompt;
+    const panel = el(".practice-live .moment-panel");
+    for (const option of options) {
+      const choice = document.createElement("button");
+      choice.className = "secondary wide";
+      choice.textContent = option;
+      choice.onclick = finish;
+      panel.append(choice);
+    }
+  }
+
+  if (timed) {
+    const seconds = duration(card,level);
+    const guide = el(".practice-guide");
+    const cues = ["Заметь опору", "Прислушайся к звукам", "Отпусти плечи", "Заметь дыхание",
+      "Найди мягкий свет", "Прислушайся к тишине", "Побудь в этом моменте"];
+    let elapsed = 0, start, frame;
+    label.textContent = seconds + " с";
+    function tick() {
+      const t = elapsed + (performance.now() - start) / 1000;
+      if (t >= seconds) return finish();
+      const left = Math.ceil(seconds - t);
+      const phase = (t / 3) * Math.PI;
+      progress.value = t / seconds;
+      const cue = id === "breath" ? (t%6 < 3 ? "Вдох" : "Выдох")
+        : id === "pause" ? cues[Math.floor(t/9)%Math.min(7,level+2)] : "За светлячком";
+      const text = cue + " · " + left + " с";
+      if (label.textContent !== text) label.textContent = text;
+      if (!reduced.matches && id === "eyes") {
+        guide.style.left = (50-39*Math.cos(phase))+"%";
+        guide.style.top = (50+Math.min(25,(level-1)*5)*Math.sin(phase*(level>=5?2:1)))+"%";
+      }
+      if (!reduced.matches && id === "breath") guide.style.transform = "scale("+(1.54-.64*Math.cos(phase))+")";
+      frame = requestAnimationFrame(tick);
+    }
+    release = () => { cancelAnimationFrame(frame); frame = null; };
+    suspend = () => {
+      if (!frame) return;
+      elapsed += (performance.now() - start) / 1000;
+      release();
+      button.textContent = "Продолжить";
+      box.classList.remove("guiding");
+    };
+    button.onclick = () => {
+      if (frame) return suspend();
+      start = performance.now();
+      box.classList.add("guiding");
+      button.textContent = "Пауза";
+      tick();
+    };
+  } else if (erase) {
+    const canvas = el(".mist");
+    const ctx = canvas.getContext("2d", {willReadFrequently:true});
+    const {width:w, height:h} = canvas;
+    const goal = .5 + .03*(level-1);
+    ctx.fillStyle = "#28203cf6";
+    ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle = "#c8ade080";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    for (let i = 0; i < 55; i++) ctx.lineTo(20 + Math.random()*280, 20 + Math.random()*200);
+    for (let i=0;i<38+level*5;i++) ctx.lineTo(16+Math.random()*(w-32),16+Math.random()*(h-32));
     ctx.stroke();
     ctx.globalCompositeOperation = "destination-out";
-    const clear = () => {
+    ctx.lineCap = "round";
+    ctx.lineWidth = 62;
+    label.textContent = "Расчисти туман · 0%";
+    let strip = 0;
+    function inspect() {
+      const data = ctx.getImageData(0,0,w,h).data;
+      let empty = 0;
+      for (let i=3;i<data.length;i+=4) if (!data[i]) empty++;
+      progress.value = empty / (w*h*goal);
+      label.textContent = "Расчисти туман · " + Math.floor(progress.value*100) + "%";
+      if (progress.value < 1) return;
       canvas.remove();
-      finish(practiceText(card, level, day));
-    };
+      hint.textContent = task;
+      choose("Как ты хочешь поступить?", ["Взять паузу", "Рассказать о своих чувствах", "Спокойно попросить о помощи"]);
+    }
+    function eraseAt(event, first) {
+      const x = event.offsetX*w/canvas.clientWidth, y = event.offsetY*h/canvas.clientHeight;
+      if (first) ctx.moveTo(x,y);
+      ctx.lineTo(x,y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+    }
     canvas.onpointerdown = event => {
       canvas.setPointerCapture(event.pointerId);
       ctx.beginPath();
-      ctx.moveTo(event.offsetX * 320 / canvas.clientWidth, event.offsetY * 240 / canvas.clientHeight);
+      eraseAt(event,true);
     };
     canvas.onpointermove = event => {
-      if (!canvas.hasPointerCapture(event.pointerId)) return;
-      ctx.lineWidth = 58;
-      ctx.lineCap = "round";
-      ctx.lineTo(event.offsetX * 320 / canvas.clientWidth, event.offsetY * 240 / canvas.clientHeight);
-      ctx.stroke();
+      if (canvas.hasPointerCapture(event.pointerId)) eraseAt(event,false);
     };
-    canvas.onpointerup = () => {
-      const data = ctx.getImageData(0,0,320,240).data;
-      let empty = 0;
-      for (let i = 3; i < data.length; i += 4) if (!data[i]) empty++;
-      if (empty > 320 * 240 * .65) clear();
+    canvas.onlostpointercapture = inspect;
+    button.onclick = () => {
+      const size = Math.ceil(h/(5+level));
+      ctx.clearRect(0,size*strip++,w,size);
+      inspect();
     };
-    button.onclick = clear;
   } else if (pulse) {
+    const video = el("video"), tapMode = el("[data-tap-mode]");
+    let stream, interval, pending = false;
+    release = () => {
+      clearInterval(interval);
+      stream?.getTracks().forEach(track=>track.stop());
+      video.srcObject = null;
+      stream = null;
+      box.classList.remove("guiding");
+    };
+    function reset(message) {
+      release();
+      label.textContent = message;
+      button.textContent = "Включить камеру";
+      progress.value = 0;
+    }
+    suspend = () => {
+      if (stream || pending) {
+        pending = false;
+        reset("Измерение остановлено.");
+      }
+    };
+    label.textContent = "18 с · Только с твоего разрешения";
     button.onclick = async () => {
-      if (stream) return finish("Измерение остановлено.");
+      if (stream) return suspend();
       if (!navigator.mediaDevices?.getUserMedia) {
-        label.textContent = "Для камеры открой игру по HTTPS в браузере телефона.";
+        label.textContent = "Камера недоступна. Попробуй ритм без камеры.";
         return;
       }
-      button.disabled = true;
+      button.disabled = tapMode.disabled = pending = true;
       try {
         stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-        if (stopped) return release();
-        const video = box.querySelector("video");
+        if (stopped || !pending) return release();
         video.srcObject = stream;
         await video.play();
-        if (stopped) return release();
+        if (stopped || !pending) return release();
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 8;
         const ctx = canvas.getContext("2d", {willReadFrequently:true});
-        const start = performance.now();
-        const samples = [];
+        const start = performance.now(), samples = [];
         button.textContent = "Остановить";
+        box.classList.add("guiding");
         interval = setInterval(() => {
           const t = performance.now() - start;
           ctx.drawImage(video,0,0,8,8);
           const data = ctx.getImageData(0,0,8,8).data;
           let red = 0, green = 0;
-          for (let i = 0; i < data.length; i += 4) {
+          for (let i=0;i<data.length;i+=4) {
             red += data[i]/64;
             green += data[i+1]/64;
           }
-          if (t > 2000 && red > green * 1.18 && green > 3 && green < 245) samples.push([t, green]);
-          label.textContent = "Держи палец на камере · " + Math.max(0, Math.ceil(18 - t/1000)) + " с";
+          if (t > 2000 && red > green*1.18 && green > 3 && green < 245) samples.push([t,green]);
+          progress.value = t/18000;
+          label.textContent = "Держи палец на камере · " + Math.max(0,Math.ceil(18-t/1000)) + " с";
           if (t >= 18000) {
             const bpm = estimate(samples);
-            finish(bpm ? "Примерно " + bpm + " уд/мин · Ориентировочная оценка" : "Нет устойчивого сигнала. Попробуй ещё раз при хорошем освещении.");
+            if (!bpm) return reset("Нет устойчивого сигнала. Попробуй ещё раз при хорошем освещении.");
+            release();
+            tapMode.remove();
+            label.textContent = "Ориентировочная оценка · " + bpm + " уд/мин";
+            button.textContent = "Завершить";
+            button.onclick = finish;
           }
-        }, 55);
+        },55);
       } catch {
-        release();
-        stream = null;
-        label.textContent = "Камера недоступна. Проверь разрешение в браузере.";
-      } finally { button.disabled = false; }
+        if (!stopped) reset("Камера недоступна. Проверь разрешение в браузере.");
+      } finally { pending = button.disabled = tapMode.disabled = false; }
     };
-  } else if (timed) {
+    tapMode.onclick = () => {
+      release();
+      tapMode.remove();
+      const total = 5+level;
+      let taps = 0, last;
+      hint.textContent = "Отстучи ровный ритм. Нажимай раз в секунду. В этом режиме пульс не измеряется.";
+      label.textContent = "0 / "+total;
+      button.textContent = "Стук";
+      progress.value = 0;
+      button.onclick = () => {
+        const now = performance.now();
+        const dt = now-last;
+        if (dt < 450) return;
+        taps = dt > 1700 ? 1 : taps+1;
+        last = now;
+        progress.value = taps/total;
+        label.textContent = taps+" / "+total;
+        if (!reduced.matches) box.animate([{transform:"scale(.96)"},{transform:"scale(1)"}], {duration:280});
+        if (taps === total) finish();
+      };
+    };
+  } else {
+    label.textContent = "Выдели время для себя";
     button.onclick = () => {
-      if (interval) return finish("Практика остановлена.");
-      const start = performance.now();
-      button.textContent = "Остановить";
-      box.classList.add(card.id);
-      interval = setInterval(() => {
-        const elapsed = (performance.now() - start) / 1000;
-        const cue = card.id === "breath" ? (elapsed % 6 < 3 ? "Вдох · " : "Выдох · ") : "";
-        label.textContent = cue + Math.ceil(seconds - elapsed) + " с";
-        if (elapsed >= seconds) finish("Практика завершена");
-      }, 100);
+      progress.value = .5;
+      label.textContent = "Вернись, когда закончишь";
+      button.textContent = "Задание выполнено";
+      button.onclick = () => {
+        progress.value = .85;
+        choose("Что ты замечаешь после практики?", ["Стало спокойнее", "Появилась энергия", "Пока без перемен"]);
+      };
     };
-  } else button.dataset.go = "card";
-  function stop() { stopped = true; release(); }
-  window.addEventListener("pagehide", stop);
+  }
+  const hide = () => { if (document.hidden) suspend(); };
+  document.addEventListener("visibilitychange",hide);
+  window.addEventListener("pagehide",suspend);
   return () => {
-    stop();
-    window.removeEventListener("pagehide", stop);
+    stopped = true;
+    release();
+    document.removeEventListener("visibilitychange",hide);
+    window.removeEventListener("pagehide",suspend);
   };
 }
