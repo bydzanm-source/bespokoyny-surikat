@@ -1,9 +1,9 @@
-import { meerkatArt } from "./meerkat.js?v=8";
-import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=20";
+import { meerkatArt } from "./meerkat.js?v=9";
+import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=21";
 import {
   activitiesOn, chestCount, chestTypes, digCapacity, digCost, digLayers, digLimit, digRepairOffers,
   digSize, digTaskGoal, digTaskProgress, levelRewards, levelRewardState, missionBoard, stepsOn, walkChestOn
-} from "./adventure.js?v=20";
+} from "./adventure.js?v=21";
 
 const numberFormat = new Intl.NumberFormat("ru");
 export const prettyCount = (value) => numberFormat.format(value);
@@ -28,6 +28,7 @@ export function lootSummary(reward) {
     ${(reward.chests ?? []).map((key) => lootLine(chestTypes[key].title, "Добавлен в твои сундуки", uiIcon("wishes"))).join("")}
     ${reward.item ? lootLine(reward.item.label, "Добавлено в инвентарь", uiIcon("wardrobe")) : ""}
     ${reward.bonusItem ? lootLine(reward.bonusItem.label, "Бонус уровня", uiIcon("wardrobe")) : ""}
+    ${reward.pieces ? lootLine(`+${reward.pieces.amount} · ${reward.pieces.card.title}`, reward.pieces.joker ? "Джокер собран!" : "Обрывки карты", `<img width="32" src="${reward.pieces.card.art}" alt="">`) : ""}
     ${fragment ? lootLine(`Обрывок «${fragment.course.title}»`, fragment.ready ? "Все обрывки собраны" : `${fragment.amount} из 5 обрывков`, uiIcon("fragment")) : ""}
   </ul>`;
 }
@@ -284,7 +285,7 @@ export function missionActivities(profile, day) {
 export function missionsView(profile, day, wishes) {
   const stash = Object.keys(chestTypes).filter((key) => chestCount(profile, key));
   return `<section class="page missions-page">
-    <header class="mission-heading"><h1 tabindex="-1">Задания</h1></header>
+    <header class="mission-heading"><h1 tabindex="-1">Хотелки</h1></header>
     ${missionPanel(missionBoard(profile, day), false)}${missionPanel(missionBoard(profile, day, true), true)}
     ${wishes}
     ${stash.length ? `<section class="mission-stash"><h2>Твои сундуки</h2>${stash.map((key) =>

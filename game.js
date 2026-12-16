@@ -216,7 +216,7 @@ function defaults() {
     petName: "Сурикат", userName: null, messages: [], postcard: false,
     storyDates: [], lastVisitDay: null, greetedDay: null, craftedStars: 0, exerciseDays: {}, lessonProgress: {},
     fireflyDays: {}, memoryKeys: [], discoveries: {},
-    activityDays: {}, missionClaims: {}, levelClaims: {}, chestCounts: {}, courseFragments: {}, unlockedCourses: {}, expedition: null
+    cardLevels: {}, cardPieces: {}, jokers: 1, activityDays: {}, missionClaims: {}, levelClaims: {}, chestCounts: {}, courseFragments: {}, unlockedCourses: {}, expedition: null
   };
 }
 
@@ -227,7 +227,7 @@ export function loadProfile() {
     if (!stored || typeof stored !== "object") return initial;
     const profile = { ...initial, ...stored };
     if (!profile.fireflyDays || typeof profile.fireflyDays !== "object" || Array.isArray(profile.fireflyDays)) profile.fireflyDays = {};
-    for (const key of ["activityDays", "missionClaims", "levelClaims", "chestCounts", "courseFragments"]) {
+    for (const key of ["cardLevels", "cardPieces", "activityDays", "missionClaims", "levelClaims", "chestCounts", "courseFragments"]) {
       if (!profile[key] || typeof profile[key] !== "object" || Array.isArray(profile[key])) profile[key] = {};
     }
     profile.discoveries = Object.fromEntries(Object.keys(discoveries).flatMap(id => {
@@ -250,7 +250,7 @@ export function loadProfile() {
     for (const slot of Object.keys(wardrobeSlots)) {
       if (!availableOptions(profile, slot).some((option) => option.id === profile[slot])) profile[slot] = initial[slot];
     }
-    for (const key of ["stars", "crystals", "level", "happiness", "vitality"]) {
+    for (const key of ["jokers", "stars", "crystals", "level", "happiness", "vitality"]) {
       if (!Number.isSafeInteger(profile[key]) || profile[key] < 0) profile[key] = initial[key];
     }
     if (profile.level === 0) profile.level = initial.level;
@@ -583,7 +583,12 @@ const affirmations = [
   "Я могу поддержать себя так же, как поддержал бы друга.",
   "Отдых — тоже часть пути."
 ];
-export const affirmationOn = (day) => affirmations[((day % affirmations.length) + affirmations.length) % affirmations.length];
+const extraPhrases = ["Я могу попросить помощи.", "Сегодня я замечаю свои успехи.", "Я могу попробовать ещё раз."];
+export const phrasesAt = level => affirmations.concat(extraPhrases.slice(0, level - 1));
+export function affirmationOn(day, level = 1) {
+  const pool = phrasesAt(level);
+  return pool[Math.abs(day) % pool.length];
+}
 
 const pauseLesson = [
   ["Заметь, что происходит", "Представь, что посреди обычного дня тебе прилетело сообщение, и рука уже тянется ответить. Прежде чем печатать, попробуй заметить одну деталь. Может быть, ты сжал челюсть, поднял плечи или стиснул телефон. Достаточно просто сказать себе: «Похоже, я напрягся»."],

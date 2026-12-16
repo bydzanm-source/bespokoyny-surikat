@@ -1,12 +1,13 @@
+import { drawPieces } from "./cards.js?v=1";
 import {
   collectibleItems, courses, dayMarketProgress, fragmentsNeeded, fragmentsOf,
   hasDoubleStars, itemById, maskOn, quantityOf, walkGoal, wishCount
-} from "./game.js?v=20";
+} from "./game.js?v=21";
 
 export const chestTypes = {
-  common: { title: "Походный сундук", rarity: "Обычный", glyph: "✦", stars: 25, fragment: .25, price: 2 },
-  rare: { title: "Лунный сундук", rarity: "Редкий", glyph: "☾", stars: 50, fragment: .65, price: 4 },
-  epic: { title: "Кристальный сундук", rarity: "Эпический", glyph: "◆", stars: 90, fragment: 1, price: 7 }
+  common: { title: "Походный сундук", rarity: "Обычный", glyph: "✦", stars: 25, price: 2 },
+  rare: { title: "Лунный сундук", rarity: "Редкий", glyph: "☾", stars: 50, price: 4 },
+  epic: { title: "Кристальный сундук", rarity: "Эпический", glyph: "◆", stars: 90, price: 7 }
 };
 
 export const levelRewards = [
@@ -71,7 +72,7 @@ function rollChest(profile, day, key) {
   const tier = key === "epic" ? (Math.random() < .42 ? 3 : 2) : key === "rare" && Math.random() < .67 ? 2 : 1;
   return {
     key, stars: grantStars(profile, day, chest.stars), item: grantItem(profile, itemRoll(tier)),
-    fragment: Math.random() < chest.fragment ? grantFragment(profile) : null
+    pieces: drawPieces(profile, key)
   };
 }
 

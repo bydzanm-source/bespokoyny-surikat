@@ -1,7 +1,7 @@
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { caveLight, drawDiscovery } from "./cave-light.js?v=7";
-import { itemById, toAsset } from "./game.js?v=20";
-import { mountMeerkat, stepLength } from "./meerkat.js?v=8";
+import { itemById, toAsset } from "./game.js?v=21";
+import { mountMeerkat, stepLength } from "./meerkat.js?v=9";
 
 const imageCache = new Map();
 function loadArt(file) {

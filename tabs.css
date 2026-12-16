@@ -1,0 +1,54 @@
+#tabs .tab { min-width: 0; font-size: clamp(10px, 2.85vw, 13px); }
+#tabs .tab[aria-current] { flex-grow: 1.28; }
+#tabs .shop-dot {
+  position: absolute;
+  right: max(4%, 50% - 28px);
+  top: -4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffeb83;
+  background: radial-gradient(circle at 35% 22%, white, #ff3e37 32%, #b10832 75%);
+  box-shadow: 0 1px 2px 2px #561531, 0 0 8px #ffae00;
+}
+.story-scene { position: relative; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  #tabs .shop-dot { animation: gift-beacon 3.2s ease-in-out infinite; }
+  #tabs .arriving[data-go="courses"] img { animation: fan-cards .56s ease-out; }
+  #tabs .arriving[data-go="dailyshop"] img { transform-origin: 50% 85%; animation: store-bounce .52s ease-out; }
+  .story-scene i {
+    position: absolute;
+    left: var(--x);
+    bottom: var(--y);
+    width: 4px;
+    height: 4px;
+    background: #fffed2;
+    border-radius: 50%;
+    box-shadow: 0 0 5px 2px #ffcc47, 0 0 16px 5px #ffad2e87;
+    animation: story-lights 6s var(--delay) ease-in-out infinite both;
+  }
+}
+@keyframes gift-beacon { 0%, 15%, 30% { scale: 1; } 8%, 22% { scale: 1.25; } }
+@keyframes fan-cards {
+  from { transform: translateY(8px) rotate(-23deg) scale(.7); }
+  46% { transform: translateY(-4px) rotate(9deg) scale(1.12); }
+  74% { transform: rotate(-4deg); }
+}
+@keyframes store-bounce {
+  from { transform: scale(1.15,.7); }
+  38% { transform: translateY(-6px) scale(.9,1.1); }
+  70% { transform: scale(1.08,.93); }
+}
+@keyframes story-lights {
+  0%,100% { opacity: 0; }
+  24%,78% { opacity: .9; }
+  40% { transform: translate(15px,-24px); opacity: .5; }
+  72% { transform: translate(-6px,-43px); }
+  100% { transform: translate(12px,-75px); }
+}
+.story-page .story-scene {
+  min-height: 210px;
+  height: clamp(210px, 100dvh - 315px - var(--safe-bottom), 490px);
+  border: 2px solid #ffdc84;
+  box-shadow: 0 0 0 3px #201535, 0 5px #582a40, 0 9px 16px #100f2877;
+}
