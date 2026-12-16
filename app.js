@@ -1,6 +1,6 @@
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
 import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=4";
-import { collectLoot } from "./chest-collect.js?v=2";
+import { collectLoot } from "./chest-collect.js?v=3";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";

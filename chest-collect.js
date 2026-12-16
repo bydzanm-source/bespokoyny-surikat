@@ -1,5 +1,5 @@
-import { prettyCount } from "./adventure_ui.js?v=39";
-import { sparkle } from "./effects.js?v=2";
+import { prettyCount, uiIcon } from "./adventure_ui.js?v=44";
+import { sparkle } from "./effects.js?v=3";
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const colors = { common:"#7fdcff", rare:"#83ffad", epic:"#da95ff", legendary:"#ffcf53" };
@@ -10,6 +10,10 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
   stage.inert = true;
   scene.querySelector("footer").inert = true;
   stage.querySelectorAll(".chest-card-grid li").forEach(tile => tile.getAnimations().forEach(a => a.finish()));
+  const batch = !!reward.drops;
+  const arts = [...stage.querySelectorAll(".chest-card-grid .chest-card-art")];
+  // Measure before the scroll container disappears, including partly visible rows.
+  const rects = batch && arts.map(art => art.getBoundingClientRect());
   scene.classList.add("collecting");
   const canvas = document.createElement("canvas");
   canvas.className = "loot-trails";
@@ -34,7 +38,12 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
     return r.width && r.top >= screen.top && r.bottom <= screen.bottom ? el : null;
   };
   const book = document.querySelector('#tabs [data-go="courses"] img');
-  const inventory = visible('#screen [data-go="wardrobe"]') || book;
+  let inventory = visible(batch ? '#screen .shop-collection[data-go="wardrobe"]' : '#screen [data-go="wardrobe"]');
+  if (batch && !inventory && reward.items.size) {
+    scene.insertAdjacentHTML("beforeend", `<div class="loot-inventory" aria-hidden="true">${uiIcon("wardrobe")}<span>Инвентарь</span></div>`);
+    inventory = scene.querySelector(".loot-inventory img");
+  }
+  inventory ??= book;
   const vitality = visible('[data-stat="vitality"] img') ||
     document.querySelector('#tabs:not([hidden]) [data-go="home"] img, #cave-return:not([hidden]) img');
   const flights = [];
@@ -47,14 +56,32 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
     if (note) chime(note);
   }
 
-  stage.querySelectorAll(".chest-card-grid .chest-card-art").forEach((art,index) => {
+  // Fan the rows into two decks. Offscreen rewards join from the nearest edge.
+  function gather(art, index, currency, drop, order) {
+    const rect = rects[index];
+    const depth = Math.min(order,4);
+    const x = box.width * (currency ? .5 : drop ? .29 : .71) + depth*(drop ? -4 : 4);
+    const y = box.height * (currency ? .23 : drop ? .435 : .49) - depth*5;
+    const left = x-rect.width/2, top = y-rect.height/2;
+    Object.assign(art.style,{left:left+"px", top:top+"px", width:rect.width+"px", height:rect.height+"px",
+      zIndex:arts.length-index+3, transform:`rotate(${(drop ? -1 : 1)*depth*3}deg)`});
+    art.classList.add("loot-stack");
+    scene.append(art);
+    const origin = rect.top-box.top;
+    const outside = origin < 0 || rect.bottom > box.bottom;
+    art.animate([
+      {translate:(rect.left-box.left-left)+"px "+(Math.max(-rect.height,Math.min(box.height,origin))-top)+"px", opacity:outside ? 0 : 1},
+      {translate:"0 -5px",opacity:1,offset:.79},
+      {translate:"0 0",opacity:1}
+    ],{duration:currency ? 230 : 340+depth*18,easing:"ease-out"});
+    return {x,y};
+  }
+
+  const spacing = n => Math.max(82,Math.min(245,3600/Math.max(1,n)));
+  arts.forEach((art,index) => {
     const {currency, balance, drop, tone} = cards[index];
-    // For a long haul, animate the leading rows together rather than queuing dozens of flights.
-    if (reward.drops && index >= 9) {
-      art.style.visibility = "hidden";
-      return;
-    }
-    const start = center(art);
+    const order = currency ? 0 : drop ? drops++ : items++;
+    const start = batch ? gather(art,index,currency,drop,order) : center(art);
     if (currency) {
       const digits = document.querySelector(`#player-bar:not([hidden]) [data-balance="${currency}"], .room-wallet [data-balance="${currency}"]`);
       const target = digits.parentElement.querySelector("img");
@@ -70,7 +97,7 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
         digits.textContent = format(balance);
         digits.style.minWidth = "";
       });
-      const delay = gem ? 185 : 0;
+      const delay = batch ? 220 : gem ? 185 : 0;
       art.animate([{}, {scale:"1.1", offset:.36}, {scale:".35",opacity:0}], {duration:230, delay, fill:"forwards"});
       for (let i=0; i<total; i++) {
         const token = art.querySelector("img").cloneNode();
@@ -87,8 +114,8 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
             const fan = Math.sin(Math.PI*Math.min(1,t*1.35));
             const wave = Math.sin(Math.PI*t);
             const u = t*t;
-            const x = sx*fan + wave*(gem ? box.width*.31 : -start.x*.19);
-            const y = sy*fan - wave*(gem ? 38 : 65);
+            const x = sx*fan + wave*(gem ? box.width*.31 : batch ? box.width*.13 : -start.x*.19);
+            const y = sy*fan - wave*(gem ? 38 : batch ? box.height*.035 : 65);
             const turn = gem ? `rotate(${(i%2 ? -1 : 1)*wave*52}deg)` : `rotateY(${t*720}deg)`;
             return [u,x,y,turn,(.48+.65*wave)*clamp(t*9)];
           },
@@ -118,11 +145,23 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
       });
     }
     const color = drop ? colors[drop] : energy ? "#70faff" : getComputedStyle(art).getPropertyValue("--card-color").trim();
-    const delay = drop ? 410 + drops++ * 30 : energy ? 330 : 145 + items++ * (reward.drops ? 68 : 130);
-    flights.push({el:art, start, end, color, delay, drop, duration:drop ? 1110 : energy ? 715 : 805,
+    const delay = batch ? (drop ? 430 : 670) + order*spacing(drop ? reward.drops.length : reward.items.size)
+      : drop ? 410 : energy ? 330 : 145 + order*130;
+    flights.push({el:art, start, end, color, delay, drop, duration:batch ? (drop ? 875 : 740) : drop ? 1110 : energy ? 715 : 805,
       pose(t) {
         const wave = Math.sin(Math.PI*t);
         const u = t*t*t;
+        if (batch) {
+          const pull = clamp((t-.16)/.84)**1.85;
+          const lift = Math.sin(Math.PI*t**.75);
+          const side = drop ? -1 : 1;
+          const arc = box.width * (drop ? .16 : .12) * (1-2.6*t);
+          const turn = Math.sin(t*Math.PI*2);
+          const angle = side*Math.min(order,4)*3*(1-t) + turn*(drop ? 17 : -19);
+          const tilt = `perspective(420px) rotateY(${drop ? turn*40 : 0}deg) rotate(${angle}deg)`;
+          return [pull, -side*arc*wave, -lift*box.height*(drop ? .127 : .099), tilt,
+            1+lift*(drop === "legendary" ? .62 : drop ? .34 : .13)-.89*pull];
+        }
         if (drop) {
           const pull = clamp((t-.38)/.62)**2;
           const lift = (1-pull)*Math.sin(Math.PI*.5*clamp(t/.42));
@@ -134,8 +173,15 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
         return [t*t,-wave*box.width*.12,-wave*45,`rotate(${-wave*22}deg)`,1+.12*wave-.83*u];
       },
       land() {
-        impact(target,color,drop ? 1319 : energy ? 988 : 523,drop ? 78 : 42);
-        if (drop) chime(1976,.09);
+        if (batch) {
+          const last = order+1 === (drop ? reward.drops.length : reward.items.size);
+          const note = [523,659,784,880,1047,1319][order%6];
+          impact(target,color,drop ? note : note/2,last || drop==="legendary" ? 65 : order%3===0 ? 32 : 0);
+          if (drop==="legendary") chime(1976,.09);
+        } else {
+          impact(target,color,drop ? 1319 : energy ? 988 : 523,drop ? 78 : 42);
+          if (drop) chime(1976,.09);
+        }
         if (stat && reward.vitality) {
           const fill = stat.querySelector(".meter span");
           stat.querySelector("strong").textContent = balance+"%";
@@ -146,12 +192,16 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
     });
   });
 
+  const duration = batch ? Math.max(...flights.map(f=>f.delay+f.duration))+420 : 1820;
+  scene.style.setProperty("--loot-time",duration+"ms");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   function cleanup() {
     cancelAnimationFrame(frameId);
     restore.forEach(reset => reset());
     canvas.remove();
-    scene.querySelectorAll(".loot-token").forEach(el => el.remove());
+    scene.querySelectorAll(".loot-token, .loot-inventory, .loot-stack").forEach(el => el.remove());
     window.removeEventListener("resize",finish);
+    reduced.removeEventListener("change",finish);
     dialog.removeEventListener("close",cleanup);
     dialog.removeEventListener("cancel",cleanup);
   }
@@ -161,6 +211,7 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
   }
   function draw(now) {
     if (!dialog.open || !scene.isConnected) return cleanup();
+    startTime ??= now;
     const elapsed = now-startTime;
     ctx.clearRect(0,0,box.width,box.height);
     for (const f of flights) {
@@ -170,6 +221,11 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
       const dx = (f.end.x-f.start.x)*u+x;
       const dy = (f.end.y-f.start.y)*u+y;
       if (f.el.hidden) f.el.hidden = false;
+      if (batch && !f.started) {
+        f.started = true;
+        f.el.style.zIndex = arts.length+5;
+        f.el.classList.add("in-transit");
+      }
       f.el.style.transform = `translate(${dx}px,${dy}px) ${turn} scale(${size})`;
       const px = f.start.x+dx, py = f.start.y+dy;
       // Sample by time so the trail stays smooth even when a frame is skipped.
@@ -191,7 +247,7 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
       }
       if (f.drop && t < .9) {
         const glow = Math.sin(t*Math.PI/.9);
-        const r = 95*glow;
+        const r = (batch && f.drop !== "legendary" ? 58 : 95)*glow;
         const light = ctx.createRadialGradient(px,py,0,px,py,r*1.5);
         light.addColorStop(0,f.color);
         light.addColorStop(1,f.color+"00");
@@ -216,12 +272,13 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
         f.land();
       }
     }
-    if (elapsed >= 1820) finish();
+    if (elapsed >= duration) finish();
     else frameId = requestAnimationFrame(draw);
   }
   dialog.addEventListener("close",cleanup,{once:true});
   dialog.addEventListener("cancel",cleanup,{once:true});
   window.addEventListener("resize",finish,{once:true});
-  const startTime = performance.now();
+  reduced.addEventListener("change",finish);
+  let startTime;
   frameId = requestAnimationFrame(draw);
 }

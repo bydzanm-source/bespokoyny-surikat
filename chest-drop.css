@@ -216,3 +216,28 @@
 }
 @keyframes wave-veil { from { background-color:transparent; opacity:0; } }
 @keyframes wave-label { from { opacity:0; transform:translateY(10px) scale(.85); } }
+
+.chest-batch.collecting::after {
+  background:linear-gradient(transparent 4%,#0d0b32ed 16%,#100c2cf5 57%,#160d31d9 82%,transparent 94%);
+  animation:delivery-veil var(--loot-time) both;
+}
+.collecting .loot-stack { position:absolute; margin:0; padding:6px; }
+.collecting .loot-stack.drop-art { padding:0; }
+.loot-stack.drop-art .moment-grid { width:200%; height:200%; transform:scale(.5); transform-origin:top left; }
+.collecting .loot-stack b { animation:none; }
+.collecting .loot-stack.in-transit b { animation:loot-label-out .23s .21s forwards; }
+.collecting .loot-stack.drop-art b { bottom:-10%; width:max-content; margin:auto; padding:2px 8px; background:#13102e; border-radius:12px; }
+.loot-inventory {
+  position:absolute; left:73%; bottom:calc(79px + var(--safe-bottom)); translate:-50% 0;
+  display:grid; justify-items:center; z-index:2; color:#fff1b3; font:900 13px Jost, var(--serif);
+  text-shadow:0 2px 1px #130a1b; animation:delivery-dock var(--loot-time) both;
+}
+.loot-inventory .ui-icon { width:55px; height:55px; filter:drop-shadow(0 0 9px #ffbd51); }
+.loot-inventory span, body:has(#dialog[open] .chest-batch.collecting) #tabs[hidden]::after { padding:2px 9px; border-radius:12px; background:#221536ec; border:1px solid #ffc96c; }
+body:has(#dialog[open] .chest-batch.collecting) #tabs[hidden] { left:calc(27% - 34px); bottom:calc(100px + var(--safe-bottom)); animation:chest-detail-in .28s both; }
+body:has(#dialog[open] .chest-batch.collecting) #tabs[hidden]::after {
+  content:"Коллекция"; position:absolute; top:100%; left:50%; translate:-50% 0;
+  color:#fff1b3; font:900 13px Jost, var(--serif); text-shadow:0 2px 1px #130a1b;
+}
+@keyframes delivery-veil { 0%,79% {opacity:1} 100% {opacity:0} }
+@keyframes delivery-dock { from {opacity:0} 13%,88% {opacity:1} to {opacity:0} }
