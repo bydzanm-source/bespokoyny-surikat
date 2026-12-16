@@ -1,4 +1,4 @@
-import { duration, practiceText } from "./cards.js?v=7";
+import { duration, practiceText } from "./cards.js?v=8";
 import { momentImage } from "./moments.js?v=4";
 
 // Look for a repeatable optical signal in both halves of the recording.

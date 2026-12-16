@@ -1,11 +1,12 @@
-import { grantTraining } from "./training.js?v=1";
-import { dayStage } from "./day-stage.js?v=1";
-import { paintTraining, celebrateTraining } from "./training-art.js?v=1";
+import { animateOasis } from "./oasis-land.js?v=1";
+import { grantTraining, oasisCount } from "./training.js?v=2";
+import { dayStage } from "./day-stage.js?v=2";
+import { paintTraining, celebrateTraining } from "./training-art.js?v=2";
 import { paintCourse } from "./course-art.js?v=1";
-import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=1";
-import { cards, cardGrid, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=7";
-import { practice } from "./practice.js?v=7";
-import { animateGrowth, animateCardArt } from "./moment-growth.js?v=5";
+import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=2";
+import { cards, cardGrid, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=8";
+import { practice } from "./practice.js?v=8";
+import { animateGrowth, animateCardArt } from "./moment-growth.js?v=6";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=1";
 import { quietPlayer } from "./quiet-player.js?v=1";
 import { saveQuietPosition } from "./quiet.js?v=1";
@@ -20,18 +21,18 @@ import {
   courseAvailable, coursePrice, fragmentsNeeded, fragmentsOf, lessonAvailable, marketItemBought, marketOffers, marketSeconds, marketWindow, nextEquipment, planDailyLesson,
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile as persistProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
-} from "./game.js?v=22";
-import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=32";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=10";
+} from "./game.js?v=23";
+import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=33";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=27";
+} from "./adventure.js?v=28";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=36";
+} from "./adventure_ui.js?v=37";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -113,7 +114,7 @@ dialog.addEventListener("close", () => { pendingPurchase = null; stopPreview(); 
 
 function navigate(next, filter = "all") {
   if (!routes.has(next) || next === route) return;
-  const returnToCourse = next === "courses" && (route === "course" || route === "card") && (activeCard.course || activeCard.group === "training");
+  const returnToCourse = next === "courses" && (route === "course" || route === "card") && (activeCard.course || activeCard.group === "training" || activeCard.group === "positive");
   if (next === "courses" && route === "course") group = "courses";
   if (!["card", "courses"].includes(next)) choosing = false;
   if (next === "tutorial") introStep = 0;
@@ -178,8 +179,8 @@ function showStat(id) {
   showDialog(title, `<p style="color:${tint};font-size:27px;font-weight:700">${icon} ${value()}</p><p>${description()}</p>`);
 }
 
-function showReward(reward, memory) {
-  showDialog("Хотелка выполнена!", `
+function rewardMarkup(reward,memory) {
+  return `
     <strong class="reward-total">${uiIcon("stars")} +${reward.stars}<small>${reward.doubled ? "Звёзды с бонусом ×2" : "Звёзды"}</small></strong>
     <p>${reward.level ? "+1 уровень" : "На новый уровень сегодня не хватило сил."}</p>
     ${reward.happiness ? `<p>+${reward.happiness} к счастью</p>` : ""}
@@ -188,7 +189,11 @@ function showReward(reward, memory) {
     ${reward.unlock ? `<p class="note">В магазине доступен ${reward.unlock.label.toLowerCase()}!</p>` : ""}
     ${reward.momentCopy ? `<p class="note">+1 копия карты «${reward.momentCopy.title}»</p>` : ""}
     ${memory ? `<p class="reward-memory">${uiIcon("album")} В альбоме появилась карточка «${memory.title}».</p>` : ""}
-  `, "Отлично", () => {
+  `;
+}
+
+function showReward(reward, memory) {
+  showDialog("Хотелка выполнена!", rewardMarkup(reward,memory), "Отлично", () => {
     if (route === reward.id) {
       const actor = screen.querySelector(".stage-finished .stage-pet.happy");
       if (actor) {
@@ -609,6 +614,7 @@ const wishReplies = {
   affirmation: "Спасибо, что повторил за мной. Я тоже попробую вспомнить эти слова завтра.",
   get wash() { return careReply("wash", "Чистый и пушистый! Теперь сделай что-нибудь приятное для себя."); },
   get treat() { return careReply("treat", "Мне стало так хорошо. Теперь порадуй и себя чем-нибудь приятным!"); },
+  positive: "Ещё одна капля для нашей норки. Спасибо, что заботишься и о себе!",
   music: "Мне было приятно слушать вместе. Теперь выбери что-нибудь приятное для себя.",
   gratitude: "Мне тоже хочется запомнить сегодняшний день. Спасибо, что поделился этим моментом.",
   postcard: "Теперь у нас есть картинка на память об этом дне.",
@@ -626,11 +632,13 @@ function missionPage() {
     ${hasDoubleStars(profile, day) ? '<p class="note">✦ Сегодня звёзды ×2</p>' : ""}
     <div class="mission-tasks">${daily.map((wish) => {
       const done = (mask & wish.bit) !== 0;
-      const hint = wish.id === "lesson" ? lessonOn(profile, day).title : wish.hint;
+      const water = wish.bit === 2 && (!done || profile.exerciseDays[day] === "positive");
+      const hint = water ? (done ? "Упражнение в оазисе" : "Выполни упражнение в оазисе") : wish.id === "lesson" ? lessonOn(profile, day).title : wish.hint;
       return `<article class="mission-task mission-wish ${done ? "is-done" : ""}" data-wish="${wish.id}" data-crown-task="wish-${wish.bit}">
-        <span class="mission-wish-art task-icon-art">${uiIcon(({affirmation:"faith",gratitude:"happiness",lesson:"courses"})[wish.id] ?? wish.id)}</span>
+        <span class="mission-wish-art task-icon-art">${water ? '<img src="./assets/cave_oasis.svg" alt="">' : uiIcon(({affirmation:"faith",gratitude:"happiness",lesson:"courses"})[wish.id] ?? wish.id)}</span>
         <div><h3>${wish.title}</h3><small>${hint}</small> ${crownBadge(wishCrowns[wish.bit])}</div>
-        ${done ? '<span class="mission-claimed" aria-label="Выполнено">✓</span>' : `<button type="button" data-go="${wish.id}" aria-label="Выполнить · ${wish.title}">Выполнить</button>`}
+        ${done ? '<span class="mission-claimed" aria-label="Выполнено">✓</span>' : water ? '<button data-group="positive">В оазис</button>' : `<button type="button" data-go="${wish.id}" aria-label="Выполнить · ${wish.title}">Выполнить</button>`}
+        ${water && !done ? `<button class="oasis-alternative" data-go="${wish.id}">Или ${wish.hint.toLowerCase()}</button>` : ""}
       </article>`;
     }).join("")}${missionActivities(profile, day)}</div>
     <div class="wish-mascot" aria-live="polite">
@@ -782,6 +790,7 @@ function storyPage() {
 
 function courses() {
   screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], choosing, stories, classic);
+  if (group === "positive") clean = animateOasis(screen.querySelector("[data-landscape]"),oasisCount(profile));
 }
 
 function startCard() {
@@ -872,10 +881,41 @@ function momentPractice() {
   };
 }
 
+function finishPositive(card,index) {
+  updateDay();
+  syncProfile(profile);
+  const before = oasisCount(profile);
+  const bonus = grantTraining(profile,card,day,index);
+  const count = oasisCount(profile);
+  const reward = finishWish(profile,day,"positive");
+  if (reward) lastWish = reward.id;
+  const previous = profile.memoryKeys;
+  saveProfile(profile);
+  const memory = memories.find(item => profile.memoryKeys.includes(item.id) && !previous.includes(item.id));
+  const title = count === before ? "Упражнение повторено" : count === 168 ? "Оазис расцвёл!" : count === 1 ? "Первая капля!" : "Ещё одна капля!";
+  const state = status(profile,card);
+  showDialog(title, `<canvas class="oasis-result" width="840" height="224" aria-hidden="true"></canvas>
+    <p>Пустынный оазис · ${count} из 168</p>
+    ${bonus ? `<div class="oasis-copy" data-rarity="${card.theme}">
+      <img src="${momentArt(card,state.level)}" alt="">
+      <div>+1 копия · ${card.title}<small>${state.ready ? "Можно улучшить карту" : "Собрано "+state.pieces+" из "+state.need}</small></div>
+    </div>` : ""}
+    ${reward ? rewardMarkup(reward,memory) : ""}`, "К заданиям", ()=>{
+      if (reward?.miracle) miraclePending = true;
+      if (route === "practice" && activeCard === card && episode === index) navigate("card");
+    });
+  const stop = animateOasis(dialog.querySelector(".oasis-result"),count,count>before);
+  dialog.addEventListener("close",stop,{once:true});
+}
+
 function practicePage() {
   if (activeCard.tasks) {
     const card = activeCard;
     const index = Number.isInteger(episode) && episode >= 0 && episode < momentLevel(profile,card)*6 ? episode : 0;
+    if (card.group === "positive") {
+      clean = dayStage(screen,profile,card,index,()=>finishPositive(card,index));
+      return;
+    }
     clean = dayStage(screen,profile,card,index,()=>{
       syncProfile(profile);
       const bonus = grantTraining(profile,card,localDay(),index);
@@ -2427,6 +2467,12 @@ function render(preserveScroll = false) {
     clean = () => { stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;
+  if (route === "courses" && group === "positive" && !scroll) {
+    const grid = screen.querySelector(".oasis-grid");
+    const nav = screen.querySelector(".deck-groups");
+    const overflow = grid.getBoundingClientRect().bottom - tabs.getBoundingClientRect().top + 8;
+    screen.scrollTop = Math.max(0, Math.min(overflow, nav.getBoundingClientRect().top - screen.getBoundingClientRect().top));
+  }
 }
 
 function adventureClick(button, keyboard) {

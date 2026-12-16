@@ -1,4 +1,4 @@
-import { sprite, toAsset } from "./game.js?v=22";
+import { sprite, toAsset } from "./game.js?v=23";
 
 // Each pose records the atlas cell and the x coordinate of its planted paw in the 256px frame.
 const mainSteps = [

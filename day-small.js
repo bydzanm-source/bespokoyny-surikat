@@ -3,7 +3,7 @@ const cycle=t=>t-Math.floor(t);
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>clamp(t)**2*(3-2*clamp(t));
 
-export function paintSmall(c,id,index,t,p) {
+export function meadowTools(c,t,p) {
   const ink="#43233b", cream="#fff2b0", gold="#ffbc36", red="#f45851";
   const lift=Math.sin(t*2)*3, travel=1-ease(p*1.35), hop=Math.sin(p*Math.PI);
   const wave=(rate,i=0)=>Math.sin(t*rate+i);
@@ -233,6 +233,13 @@ export function paintSmall(c,id,index,t,p) {
       oval(x,y,r,r,null,"#fffabcab",3);
     }
   }
+  return {at,grad,path,oval,glow,star,magic,heart,leaf,flower,grass,steam,cup,fruit,water,paw,notes,rock,hill,flag,
+    home,wind,face,mouse,bird,skyBlue,feather,pillow,night,pond,sand,bug,sun,trail,rings,lift,travel,hop,wave,ink,cream,gold,red};
+}
+
+export function paintSmall(c,id,index,t,p) {
+  const {at,grad,path,oval,glow,star,magic,heart,leaf,flower,grass,steam,cup,fruit,water,paw,notes,rock,
+    hill,flag,home,wind,face,mouse,bird,skyBlue,feather,pillow,night,pond,sand,bug,sun,trail,rings,lift,travel,hop,wave,ink,cream,gold,red}=meadowTools(c,t,p);
   function glint(){
     switch(index) {
       case 0:

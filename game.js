@@ -539,7 +539,7 @@ export function wishesOn(profile, day) {
 
 export function chatMemory(profile, day) {
   const complete = (date) => wishesOn(profile, date).filter(({ bit }) => maskOn(profile, date) & bit)
-    .map(({ id, bit }) => bit === 2 && profile.exerciseDays[date] === "walk" ? "walk" : id);
+    .map(({ id, bit }) => bit === 2 ? profile.exerciseDays[date] ?? id : id);
   return {
     today: complete(day), yesterday: complete(day - 1),
     fireflies: [day, day - 1].flatMap((date, index) => firefliesOn(profile, date) === allFireflies
@@ -550,7 +550,7 @@ export function chatMemory(profile, day) {
 }
 
 export function finishWish(profile, day, id) {
-  const wish = wishesOn(profile, day).find((item) => item.id === id);
+  const wish = wishesOn(profile, day).find((item) => id === "positive" ? item.bit === 2 : item.id === id);
   const mask = maskOn(profile, day);
   if (!wish || mask & wish.bit) return null;
   if (id === "lesson") {

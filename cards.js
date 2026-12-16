@@ -1,13 +1,13 @@
-import { sunlight, trainingDetails, trainingGrid } from "./training.js?v=1";
-import { courseGrid, courseDetails } from "./course-ui.js?v=1";
+import { waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=2";
+import { courseGrid, courseDetails } from "./course-ui.js?v=2";
 import { quietCards } from "./quiet-catalog.js?v=1";
 import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=1";
-import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, toAsset } from "./game.js?v=22";
+import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, toAsset } from "./game.js?v=23";
 import { momentArt, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=4";
 
 export const categories = [
   ["courses", "Курсы", "courses"], ["training", "Тренажёры", "timer"],
-  ["moments", "Моменты", "wishes"], ["quiet", "Тишина", "quiet"], ["joker", "Джокеры", "joker"]
+  ["positive", "Оазис", "oasis"], ["moments", "Моменты", "wishes"], ["quiet", "Тишина", "quiet"], ["joker", "Джокеры", "joker"]
 ];
 const names = [
   ...courses.map(course => [course.id, course.title, course.rank, "courses", course.intro]),
@@ -20,13 +20,13 @@ const names = [
   ["treat", "Угощение", 0, "training", "Нажми на миску трижды, чтобы накормить суриката."],
   ["wash", "Ванная", 1, "training", "Убери пену с суриката движением пальца."],
   ["kind", "Для себя", 2, "training", "Выбери маленькую радость и удели ей пару минут."],
-  ["wild", "Джокер", 3, "joker", "Джокер повышает открытую карту курса, тренажёра или тишины на один уровень. Моменты растут за копии."]
+  ["wild", "Джокер", 3, "joker", "Джокер повышает открытую карту курса, тренажёра, оазиса или тишины на один уровень. Моменты растут за копии."]
 ];
 export const cards = [...names.map(([id, title, rank, group, description]) => ({
   id, title, rank, group, description, art: toAsset("card_" + id.replaceAll("-", "_") + ".webp"),
   course: courses.find(course => course.id === id)
-})), ...sunlight, ...quietCards, ...momentCards];
-for (const card of cards.filter(card => card.course || card.group === "training")) {
+})), ...sunlight, ...waterCards, ...quietCards, ...momentCards];
+for (const card of cards.filter(card => card.course || card.group === "training" || card.group === "positive")) {
   card.theme = ["common", "rare", "epic", "legendary"][card.rank];
   card.art = momentArt(card, 1);
 }
@@ -52,7 +52,7 @@ export function status(profile, card) {
 export function drawPieces(profile, chest) {
   const pool = cards.filter(card => {
     const state = status(profile, card);
-    if (!state.locked && (card.course || card.group === "quiet" || card.group === "training")) return copiesLeft(state.level, state.pieces) > 0;
+    if (!state.locked && (card.course || card.group === "quiet" || card.group === "training" || card.group === "positive")) return copiesLeft(state.level, state.pieces) > 0;
     return card.id === "wild" || (state.need && !(state.locked && state.ready));
   });
   const weights = [12, 6, 3, 1];
@@ -61,7 +61,7 @@ export function drawPieces(profile, chest) {
   const state = status(profile, card);
   const bonus = { common: 0, rare: 1, epic: 2 }[chest];
   let amount = [5 + bonus * 2, 3 + bonus, 2 + Math.floor(bonus / 2), 1][card.rank];
-  if (!state.locked && (card.course || card.group === "quiet" || card.group === "training")) amount = Math.min(amount, copiesLeft(state.level, state.pieces));
+  if (!state.locked && (card.course || card.group === "quiet" || card.group === "training" || card.group === "positive")) amount = Math.min(amount, copiesLeft(state.level, state.pieces));
   if (state.locked) {
     amount = Math.min(amount, fragmentsNeeded - state.pieces);
     profile.courseFragments[card.id] = state.pieces + amount;
@@ -113,9 +113,9 @@ export function cardGrid(profile, group, gift, choosing, stories = false, classi
   const selected = cards.filter(card => card.group === group && (!choosing || (card.id !== "wild" && card.group !== "moments"))).sort((a,b) => a.rank - b.rank);
   return `<section class="page courses deck">${collectionHeader(group, gift)}
     <nav class="deck-groups" aria-label="Категории карт">${categories.map(([id, label, icon]) =>
-      `<button data-group="${id}" ${choosing && id === "moments" ? "disabled" : ""} aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + ".webp")}" alt="">${label}</button>`).join("")}</nav>
+      `<button data-group="${id}" ${id==="positive"?'aria-label="Позитивная психология · Оазис"':""} ${choosing && id === "moments" ? "disabled" : ""} aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + (id==="positive" ? ".svg" : ".webp"))}" alt="">${label}</button>`).join("")}</nav>
     ${choosing ? '<button class="deck-cancel" data-cancel-wild>Выбери карту для джокера · Отмена</button>' : ""}
-    ${group === "training" ? trainingGrid(profile,selected,status,classic) : group === "courses" ? courseGrid(profile, selected, status) : group === "quiet" ? quietGrid(profile, selected, status, stories) : group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
+    ${group === "training" || group === "positive" ? trainingGrid(profile,selected,status,group === "training" && classic) : group === "courses" ? courseGrid(profile, selected, status) : group === "quiet" ? quietGrid(profile, selected, status, stories) : group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
       <p class="moment-intro">Выбери карту и повтори фразу. Собирай копии, чтобы открыть новые аффирмации.</p>
       ${momentGrid(profile, selected, status)}` : `<div class="deck-heading"><h2>${categories.find(([id]) => id === group)[1]}</h2>
     <button data-group="joker">Джокеры ×${profile.jokers}</button></div>
@@ -133,7 +133,7 @@ export function cardDetails(profile, card, day, choosing, momentTab) {
   if (card.course) return courseDetails(profile, card, momentTab, s);
   if (card.group === "quiet") return quietDetails(profile, card, day, momentTab, s);
   if (card.group === "moments") return momentDetails(profile, card, day, momentTab, s);
-  if (card.group === "training") return trainingDetails(profile,card,day,momentTab,s,
+  if (card.group === "training" || card.group === "positive") return trainingDetails(profile,card,day,momentTab,s,
     practiceText(card,s.level),s.need ? practiceText(card,s.level+1) : "");
   return `<section class="page courses deck detail rarity-${card.rank}">
     <button class="deck-back" data-go="courses">‹ К картам</button>

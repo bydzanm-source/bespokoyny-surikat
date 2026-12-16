@@ -1,11 +1,44 @@
-import { mountMeerkat, meerkatArt } from "./meerkat.js?v=10";
+import { paintDesert } from "./oasis-small.js?v=1";
+import { paintGarden } from "./oasis-great.js?v=1";
+import { paintLand } from "./oasis-land.js?v=1";
+import { mountExercise } from "./oasis-practice.js?v=1";
+import { oasisCount } from "./training.js?v=2";
+import { mountMeerkat, meerkatArt } from "./meerkat.js?v=11";
 import { mountNote } from "./trainer-note.js?v=1";
-import { paintSmall } from "./day-small.js?v=1";
+import { paintSmall } from "./day-small.js?v=2";
 import { paintGreat } from "./day-great.js?v=1";
 import { momentLevel } from "./moments.js?v=4";
 
 // Six poses per level, in the same order as the prompts.
 const poses={
+  drop: `sip release inspect nibble nap dig
+    warm listen play window rug nibble
+    nest listen follow sniff nibble inspect
+    perk nest play follow sniff catch
+    play inspect listen nibble nap perk
+    nibble dance nest inspect hop release
+    sip warm dig rug listen walk`,
+  stream: `watch inspect play walk paint hop
+    dig play window catch dig paint
+    nest nibble telescope inspect dig play
+    sniff perk watch inspect listen rug
+    follow catch play nap dig nibble
+    hop read inspect perk release warm
+    dig follow paint sniff watch warm`,
+  spring: `warm dig nibble watch dig rug
+    release nest nap inspect play dig
+    perk play rug paint sip hop
+    nap inspect warm follow dig catch
+    watch nest inspect perk dig telescope
+    walk warm play catch dig listen
+    release rug paint nibble walk nap`,
+  oasis: `dance release window dig nap read
+    warm nap release dig watch inspect
+    read sniff perk follow telescope release
+    dance warm follow dig rug catch
+    nibble play listen inspect window dig
+    warm listen walk release nap sniff
+    inspect dig dance nest rug warm`,
   glint: `catch warm window listen sniff warm
     follow rug play hop sniff dance
     nibble nest dig listen play read
@@ -42,36 +75,44 @@ const colors=[
   ["#1468ab","#ffdb76","#a95c31"]
 ];
 
-function paintScene(c,card,index,t,p,travel,pose) {
-  const dark=/ноч|зв[её]зд|сумерк|перед сном|костр|спать/i.test(card.tasks[index][1]);
+function paintScene(c,card,index,t,p,travel,pose,drops) {
+  const dark=/ноч|зв[её]зд|вечер|сумерк|перед сном|костр|спать/i.test(card.tasks[index][1]);
   const [sky,horizon,land]=dark?["#0c1144","#8956ad","#352348"]:colors[card.rank];
   c.setTransform(2,0,0,2,0,0);
   c.save();
-  const grad=c.createLinearGradient(0,0,0,210);
-  grad.addColorStop(0,sky);grad.addColorStop(.7,horizon);grad.addColorStop(1,land);
-  c.fillStyle=grad;c.fillRect(0,0,360,236);
-  const x=269+19*Math.sin(index), y=49+11*Math.cos(index)+3*Math.sin(t*.74);
-  const light=c.createRadialGradient(x,y,0,x,y,93);
-  light.addColorStop(0,"#fff9b7");light.addColorStop(1,"#fff9b700");
-  c.fillStyle=light;c.fillRect(0,0,360,180);
   function circle(x,y,w,h,fill) {
     c.beginPath(); c.ellipse(x,y,w,h,0,0,Math.PI*2); c.fillStyle=fill; c.fill();
   }
-  circle(x,y,26,26,"#ffface");
-  for(let i=0;i<32;i++){
-    const r=1+Math.sin(i+t*2)*.77;
-    circle(i*43%360,(i*i*31+index)%134,r,r,"#fff6c2bf");
-  }
-  for(let j=0;j<4;j++){
-    const x=(t*8+j*156)%560-100;
-    circle(x,41+j*21,54,4,"#fff1c94d");
-  }
-  for(let i=0;i<3;i++){
-    const y=131+i*44;
-    c.beginPath(); c.moveTo(-2,240); c.lineTo(-2,y-29);
-    c.bezierCurveTo(100,y+52,230,y-69,364,y-13); c.lineTo(364,240);
-    c.fillStyle=[land,dark?"#78406e":"#ef9257",dark?"#442956":"#ffc66d"][i];c.fill();
-    c.strokeStyle="#ffe19c8f"; c.lineWidth=2; c.stroke();
+  if(card.group==="positive"){
+    const sand=c.createLinearGradient(0,170,0,236);
+    sand.addColorStop(0,"#c66946");
+    sand.addColorStop(1,dark?"#331f51":"#ffcf7e");
+    c.fillStyle=sand;c.fillRect(0,169,360,67);
+    c.save();c.scale(360/420,170/112);paintLand(c,drops,t,dark);c.restore();
+  }else{
+    const grad=c.createLinearGradient(0,0,0,210);
+    grad.addColorStop(0,sky);grad.addColorStop(.7,horizon);grad.addColorStop(1,land);
+    c.fillStyle=grad;c.fillRect(0,0,360,236);
+    const x=269+19*Math.sin(index), y=49+11*Math.cos(index)+3*Math.sin(t*.74);
+    const light=c.createRadialGradient(x,y,0,x,y,93);
+    light.addColorStop(0,"#fff9b7");light.addColorStop(1,"#fff9b700");
+    c.fillStyle=light;c.fillRect(0,0,360,180);
+    circle(x,y,26,26,"#ffface");
+    for(let i=0;i<32;i++){
+      const r=1+Math.sin(i+t*2)*.77;
+      circle(i*43%360,(i*i*31+index)%134,r,r,"#fff6c2bf");
+    }
+    for(let j=0;j<4;j++){
+      const x=(t*8+j*156)%560-100;
+      circle(x,41+j*21,54,4,"#fff1c94d");
+    }
+    for(let i=0;i<3;i++){
+      const y=131+i*44;
+      c.beginPath(); c.moveTo(-2,240); c.lineTo(-2,y-29);
+      c.bezierCurveTo(100,y+52,230,y-69,364,y-13); c.lineTo(364,240);
+      c.fillStyle=[land,dark?"#78406e":"#ef9257",dark?"#442956":"#ffc66d"][i];c.fill();
+      c.strokeStyle="#ffe19c8f"; c.lineWidth=2; c.stroke();
+    }
   }
   for(let i=0;i<34;i++){
     const dx=(i*127)%360, dy=183+(i*i*13)%53;
@@ -79,7 +120,8 @@ function paintScene(c,card,index,t,p,travel,pose) {
   }
   circle(103+travel,206,64,9,"#46243d40");
   circle(103+travel,206,37,5,"#48203840");
-  (card.rank<2?paintSmall:paintGreat)(c,card.id,index,t,p);
+  const painter=card.group==="positive" ? (card.rank<2?paintDesert:paintGarden) : (card.rank<2?paintSmall:paintGreat);
+  painter(c,card.id,index,t,p);
   if(["catch","release","warm","sip"].includes(pose) && t<4){
     const outbound=pose==="release";
     c.save();
@@ -99,11 +141,13 @@ function paintScene(c,card,index,t,p,travel,pose) {
 }
 
 export function dayStage(screen,profile,card,index,onSaved) {
+  const water=card.group==="positive";
+  const drops=water ? oasisCount(profile) : 0;
   const [title,action,question]=card.tasks[index];
   const pose=poses[card.id].split(/\s+/)[index];
   screen.innerHTML=`<section class="page courses deck moment-detail sun-play" data-rarity="${card.theme}">
     <button class="deck-back" data-go="card">‹ ${card.title}</button>
-    <div class="moment-heading"><span class="moment-rarity">Момент дня · ${index+1} из 42</span><h1>${title}</h1></div>
+    <div class="moment-heading"><span class="moment-rarity">${water ? card.title : "Момент дня"} · ${index+1} из 42</span><h1>${title}</h1></div>
     <button class="sun-scene" type="button" aria-label="Повторить действие с сурикатом">
       <canvas width="720" height="472"></canvas>${meerkatArt(profile.outfit,"happy","Сурикат",pose==="walk")}
       <span class="replay">↻ Повторить</span>
@@ -123,7 +167,7 @@ export function dayStage(screen,profile,card,index,onSaved) {
       const t=reduced.matches?3.5:Math.max(0,(now-start)/1000);
       const p=Math.min(1,t/3);
       const travel=pose==="walk" ? 48*Math.min(1,t/2.1) : 0;
-      paintScene(ctx,card,index,t,p,travel,pose);
+      paintScene(ctx,card,index,t,p,travel,pose,drops);
       const moving=pose==="walk" && t<2.1;
       const sit=["rug","nest","nap"].includes(pose)?Math.sin(Math.PI*Math.min(1,t/4))*.65:0;
       const rig=scene.querySelector(".meerkat-rig");
@@ -138,7 +182,9 @@ export function dayStage(screen,profile,card,index,onSaved) {
     if(!document.hidden) draw(performance.now());
   }
   scene.onclick=()=>{ start=performance.now(); resume(); };
-  const disposeNote=mountNote(screen.querySelector(".sun-response"),card.id+"-"+index,onSaved);
+  const response=screen.querySelector(".sun-response");
+  const disposeNote=water ? mountExercise(response,card,index,profile.oasisProgress?.[card.id]?.includes(index),onSaved)
+    : mountNote(response,card.id+"-"+index,onSaved);
   reduced.addEventListener("change",resume);
   document.addEventListener("visibilitychange",resume);
   resume();

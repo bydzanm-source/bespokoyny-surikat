@@ -1,3 +1,4 @@
+import { paintWater } from "./oasis-art.js?v=1";
 import { paintTrainer } from "./trainer-art.js?v=1";
 
 const skies = {
@@ -12,6 +13,7 @@ const ease=t=>clamp(t)**2*(3-2*clamp(t));
 const cycle=t=>t-Math.floor(t);
 
 export function paintTraining(canvas,id,level,time=0,upgrade=0) {
+  if(["drop","stream","spring","oasis"].includes(id)) return paintWater(canvas,id,level,time,upgrade);
   if(!skies[id]) return paintTrainer(canvas,id,level,time,upgrade);
   const c=canvas.getContext("2d");
   c.setTransform(canvas.width/360,0,0,canvas.height/280,0,0);

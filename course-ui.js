@@ -1,4 +1,4 @@
-import { courses, courseAvailable, coursePrice, fragmentsNeeded, passedLesson } from "./game.js?v=22";
+import { courses, courseAvailable, coursePrice, fragmentsNeeded, passedLesson } from "./game.js?v=23";
 import { momentImage, momentLevel, momentCopies, momentMax, momentCost } from "./moments.js?v=4";
 import { copiesLeft } from "./quiet.js?v=1";
 import { exercises } from "./course-practices.js?v=1";

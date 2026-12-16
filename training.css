@@ -40,3 +40,37 @@
 .sun-play .moment-panel p { margin:0; font-size:16px; line-height:1.5; }
 .sun-play .moment-panel .sun-question { color:var(--moment-rim); font-weight:800; margin:12px auto; font-size:18px; }
 .training-reveal canvas { margin:12px auto; border-radius:14px; aspect-ratio:9/7; }
+
+.deck-groups button { font-size:clamp(9px,2.52vw,13px); }
+.deck-groups [data-group=training] { flex:1.28; }
+.oasis-title h2 { font-size:clamp(16px,4.7vw,21px); }
+.oasis-title span { white-space:nowrap; }
+.oasis-view, .oasis-result { overflow:hidden; width:100%; border:2px solid #ffc978; border-radius:17px; box-shadow:0 3px #211335; }
+.oasis-view { position:relative; margin:0 0 14px; }
+.oasis-view canvas, .oasis-result { display:block; width:100%; }
+.oasis-view span { position:absolute; right:6px; bottom:5px; background:#14102bc9; padding:4px 8px; border-radius:12px; color:#fff6d8; font-size:clamp(10px,2.95vw,13px); }
+.oasis-result { margin:8px 0; }
+#app .mission-wish .oasis-alternative { grid-column:1/-1; font-size:12px; color:#342451; background:linear-gradient(#fffae8,#ffd997); border:1px solid #925424; text-shadow:none; }
+.sun-response .wide { margin:6px 0; }
+.oasis-timer b { font-variant-numeric:tabular-nums; padding-left:8px; }
+.oasis-journal { margin:6px 0; }
+.oasis-journal summary { cursor:pointer; padding:12px; background:#38305e; border-radius:10px; }
+.oasis-journal[open] + button { display:none; }
+.oasis-journal .trainer-note legend { display:none; }
+.sun-play .oasis-journal p { font-size:14px; margin:10px 0; }
+#dialog:has(.oasis-result) {
+  background:radial-gradient(ellipse at 50% 20%,#19557a,#16172f 75%);
+  border:2px solid #f6c575; color:#fff1cf; text-align:center;
+  box-shadow:inset 0 0 0 4px #181738,inset 0 0 0 5px #a77a4a,0 12px 36px #08051bc9;
+}
+#dialog:has(.oasis-result) h2 { color:#ffeba5; margin:0; }
+#dialog:has(.oasis-result) p { font-size:14px; margin:4px 0; }
+#dialog:has(.oasis-result) .reward-total { display:flex; justify-content:center; align-items:center; gap:5px; font-size:19px; padding:6px; margin:8px 0; }
+#dialog:has(.oasis-result) .reward-total small { margin:0; }
+#dialog:has(.oasis-result) .reward-memory { color:#4e3171; font-size:12px; }
+.oasis-copy { display:flex; gap:12px; align-items:center; margin:8px 0; padding:6px; text-align:left; font-size:17px; font-weight:800; background:#0b0d2b88; border:1px solid var(--moment-rim); border-radius:14px; color:var(--moment-rim); }
+.oasis-copy img { width:58px; border-radius:9px; }
+.oasis-copy small { display:block; font-size:13px; font-weight:500; color:#fff6db; }
+@media(prefers-reduced-motion:no-preference) {
+  .oasis-copy img { animation:moment-bloom .54s .32s both; }
+}
