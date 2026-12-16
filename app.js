@@ -1,3 +1,4 @@
+import { mountFrames, extendFrame } from "./card-frames.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=2";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
@@ -796,6 +797,7 @@ function storyPage() {
 
 function courses() {
   screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], stories, classic);
+  mountFrames(screen);
   if (group === "positive") clean = animateOasis(screen.querySelector("[data-landscape]"),oasisCount(profile));
 }
 
@@ -828,6 +830,7 @@ function showTools() {
   const tools = tile.nextElementSibling;
   // Anchor the floating controls to the same grid cell without moving other cards.
   tools.style.gridRow = `${Math.floor(index/2)+1} / span 1`;
+  extendFrame(tools.querySelector(".card-actions"),tile.dataset.rarity);
   tools.classList.toggle("right",index%2===1);
   tools.classList.toggle("entering",!same);
   if (previous) screen.scrollTop += tile.getBoundingClientRect().top-top;

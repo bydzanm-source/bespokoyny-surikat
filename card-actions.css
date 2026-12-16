@@ -1,10 +1,31 @@
 #screen:has(.card-tools) { background:#211b54 url(./assets/lands/crest.svg); }
-.moment-grid { position:relative; }
+.moment-grid { position:relative; row-gap:clamp(18px,5.3vw,23px); }
+.moment-grid :is(.moment-card,.card-tools) {
+  --metal:#87ceff;
+  --shade:#34649b;
+  --rim-width:3px;
+  --halo:#0000;
+}
 .moment-grid .moment-card {
-  --metal:color-mix(in srgb,var(--moment-rim) 86%,white);
-  --shade:color-mix(in srgb,var(--metal) 62%,#291336);
-  border-color:#21132f;
-  box-shadow:0 0 0 1px #0e0a1e,0 4px var(--shade),0 6px #160c27,0 9px 13px #0b042b88;
+  overflow:visible;
+  border-color:#19122b;
+  box-shadow:0 0 0 1px #0e0a1e,0 3px var(--shade),0 5px #160c27,0 8px 11px #0b042b88,0 0 10px var(--halo);
+}
+.moment-card .moment-art { overflow:hidden; border-radius:15px; }
+:is(.mentor-tile,.training-tile) .moment-art { border-radius:15px 15px 0 0; }
+.moment-grid :is(.moment-card,.card-tools):is([data-rarity=rare],[data-rarity=jade]) {
+  --metal:#b0ff86; --shade:#197250; --rim-width:4px; --halo:#45f59359;
+}
+.moment-grid :is(.moment-card,.card-tools)[data-rarity=jade] { --metal:#7bffed; --shade:#11767a; }
+.moment-grid :is(.moment-card,.card-tools):is([data-rarity=epic],[data-rarity=flame]) {
+  --metal:#efb3ff; --shade:#7a2abe; --rim-width:5px; --halo:#c350ff91;
+}
+.moment-grid :is(.moment-card,.card-tools)[data-rarity=flame] {
+  --metal:#ffbd66; --shade:#bd2936; --halo:#ff631ba1;
+}
+.moment-grid :is(.moment-card,.card-tools)[data-rarity=legendary] {
+  --metal:#ffed65; --shade:#ed7512; --rim-width:6px; --halo:#ffb500cc;
+  border-color:#62240c;
 }
 .moment-card::before,.card-tools > .card-actions::after {
   content:"";
@@ -12,11 +33,11 @@
   pointer-events:none;
   inset:-1px;
   z-index:2;
-  padding:4px;
+  padding:var(--rim-width);
   border-radius:16px;
   background:
     linear-gradient(116deg,transparent 11%,#fffde5 14%,transparent 18% 72%,#ffffff91 77%,transparent 82%),
-    linear-gradient(#fff9ce,var(--metal) 4%,var(--shade) 29%,var(--metal) 57%,var(--shade) 93%,var(--metal));
+    linear-gradient(#fff9ce,var(--metal) 5%,var(--shade) 29%,var(--metal) 56%,var(--shade) 88%,var(--metal));
   mask:linear-gradient(black,black) content-box,linear-gradient(black,black);
   mask-composite:exclude;
 }
@@ -25,23 +46,46 @@
   inset:-1px;
   border:0;
   border-radius:16px;
-  box-shadow:inset 0 0 0 1px #fff3da65;
-  background:url(./assets/card-trim.svg) center/100% 100% no-repeat;
+  padding:var(--rim-width);
+  box-shadow:inset 0 0 0 1px #fff3da89,inset 0 0 0 2px #210e3933;
+  background:linear-gradient(111deg,transparent 39%,#fffc 49%,white 50%,transparent 59%) 100% 0/300% 100% no-repeat;
+  mask:linear-gradient(black,black) content-box,linear-gradient(black,black);
+  mask-composite:exclude;
 }
-.moment-grid:has(.card-tools) .moment-card:not([aria-expanded]) { opacity:.76; }
+.moment-grid .moment-card:is([data-rarity=epic],[data-rarity=flame],[data-rarity=legendary])::after {
+  box-shadow:inset 0 0 0 1px #fffcc28a,inset 0 0 0 2px #46142988,inset 0 0 0 3px #fff6cf88;
+}
+.moment-card[data-rarity=legendary]::before {
+  background:conic-gradient(from 25deg,#f90,#ffff8b 8%,#e27407 13%,#ffde42 18%,#fffadb 21%,#e77806 28%,#fff285 42%,#b95212 54%,#fff279 61%,#ff920e 65%,#fffbd1 70%,#ffc319 75%,#ce6101 79%,#fff488 95%,#f90);
+}
+.card-trim {
+  position:absolute;
+  top:0; left:0; width:100%; height:100%;
+  z-index:4;
+  pointer-events:none;
+}
+.card-trim,.card-trim svg { overflow:visible; }
+.card-trim svg:not(.rim-bolt) { width:1px; }
+.card-trim svg:not(.rim-bolt,.rim-side) { height:1px; }
+.card-trim .rim-side { height:100%; }
+.rim-bolt,.rim-flare,.rim-mote,.rim-orbit { opacity:0; }
+.rim-flare,.rim-mote { transform-box:fill-box; transform-origin:center; }
+[data-rarity=flame] .card-trim { filter:hue-rotate(95deg) saturate(1.7); }
+[data-rarity=jade] .card-trim { filter:hue-rotate(32deg); }
 .moment-grid .moment-card[aria-expanded] {
-  --metal:#ffc74f;
-  --shade:#bc6c23;
   z-index:4;
   border-bottom-color:transparent;
   border-radius:17px 17px 0 0;
-  box-shadow:0 -1px 0 1px #fff0a7,0 -4px 16px #ffcb4cb3;
+  box-shadow:0 -1px 0 1px #fff0a7,0 -4px 16px var(--metal);
 }
+.moment-card[aria-expanded] .rim-foot { display:none; }
 .moment-grid .moment-card[aria-expanded]::before,
 .moment-grid .moment-card[aria-expanded]::after {
   border-radius:16px 16px 0 0;
   bottom:-5px;
+  padding-bottom:0;
 }
+.moment-grid:has(.card-tools) .moment-card:not([aria-expanded]) { opacity:.76; }
 .card-tools {
   position:absolute;
   grid-column:1/2;
@@ -57,13 +101,11 @@
   flex-direction:column;
   gap:8px;
   padding:7px 6px 11px;
-  --metal:#ffc74f;
-  --shade:#bc6c23;
   border:2px solid #21132f;
   border-top:0;
   border-radius:0 0 17px 17px;
   background:linear-gradient(180deg,#17112e,var(--moment-shadow) 70%,#181331);
-  box-shadow:0 1px 0 1px #fff0a7,0 5px #291732,0 11px 18px #09031fc4;
+  box-shadow:0 1px 0 1px var(--metal),0 5px #291732,0 11px 18px #09031fc4;
   pointer-events:auto;
 }
 .card-tools > .card-actions::after {
@@ -99,7 +141,7 @@
   margin-top:7px;
   padding:10px;
   text-align:center;
-  border-color:#ffdf8c;
+  border-color:var(--metal);
   box-shadow:inset 0 0 0 3px #160f28,0 4px #0e0a20,0 8px 14px #110c257a;
   pointer-events:auto;
 }
@@ -176,3 +218,92 @@
 }
 @keyframes open-frame { from { opacity:.3; transform:scaleY(.08); } }
 @keyframes rim-light { 34% { filter:brightness(1.7); } }
+
+@media(prefers-reduced-motion:no-preference) {
+  .moment-grid .moment-card::after {
+    animation:rim-sweep 7s var(--rim-delay) ease-in-out infinite;
+  }
+  .moment-grid .moment-card:is([data-rarity=rare],[data-rarity=jade]) .rim-crest {
+    animation:leaf-turn 4s var(--rim-delay) ease-in-out infinite;
+  }
+  .rim-mote { animation:rim-pollen 3.8s var(--rim-delay) ease-out infinite; }
+  .opposite .rim-mote { animation-delay:calc(var(--rim-delay) - 1.7s); }
+  .moment-grid .moment-card:is([data-rarity=epic],[data-rarity=flame]) .rim-crest {
+    animation:crystal-rise 3.3s var(--rim-delay) ease-in-out infinite;
+  }
+  .moment-grid .moment-card:is([data-rarity=epic],[data-rarity=flame])::after {
+    animation:rim-sweep 4.7s var(--rim-delay) ease-in-out infinite reverse;
+  }
+  .moment-grid .moment-card[data-rarity=legendary]::after { animation-duration:3.9s; }
+  .rim-sun { animation:sun-crown 3.2s var(--rim-delay) ease-in-out infinite; }
+  .rim-sparks { animation:rim-embers 2.45s var(--rim-delay) ease-out infinite; }
+  .opposite .rim-sparks { animation-delay:calc(var(--rim-delay) - 1.15s); }
+  [aria-expanded] .rim-sun { animation:crown-burst .83s both; }
+  [aria-expanded] .rim-crest { animation:wake-crest .54s ease-out; }
+  [aria-expanded] .rim-sparks { animation:rim-embers 1.55s ease-out infinite; }
+  .rim-orbit { animation:gem-orbit 4.2s var(--rim-delay) ease-in-out infinite; }
+  [aria-expanded] .rim-orbit { animation:gem-orbit 1.8s -.18s ease-out both; }
+  .moment-card:is([data-rarity=rare],[data-rarity=jade])[aria-expanded] .rim-mote {
+    animation:leaf-spark 1.15s ease-out both;
+  }
+  .moment-card[data-rarity=legendary] .rim-mote { animation-duration:2.1s; }
+  .rim-bolt { animation:gold-bolt 4.2s var(--rim-delay) ease-out infinite; }
+  .opposite .rim-bolt { animation-delay:calc(var(--rim-delay) + .28s); }
+  .rim-flare { animation:gem-star 5.3s var(--rim-delay) ease-in-out infinite; }
+  .moment-card[aria-expanded] .rim-flare { animation:gem-star 1.6s -.3s both; }
+  .moment-card[aria-expanded] .rim-bolt { animation:gold-strike 1s, gold-bolt 3.4s 1s infinite; }
+  .moment-card[aria-expanded] .opposite .rim-bolt { animation-delay:.1s,1.3s; }
+}
+@keyframes rim-sweep { 0%,52% { background-position:100% 0; } 87%,100% { background-position:0 0; } }
+@keyframes leaf-turn { 50% { transform:translateY(-1px) scale(1.09,.92); } }
+@keyframes crystal-rise { 50% { transform:translateY(-2px); } }
+@keyframes sun-crown {
+  0%,100% { opacity:.28; transform:scale(.7); }
+  50% { opacity:.98; }
+}
+@keyframes rim-pollen {
+  0%,20% { opacity:0; transform:translate(1px,22px) scale(.15); }
+  50% { opacity:1; transform:translate(-5px,0) scale(.7) rotate(45deg); }
+  78%,100% { opacity:0; transform:translate(0,-35px) scale(.22) rotate(90deg); }
+}
+@keyframes gold-bolt {
+  0%,64%,94%,100% { opacity:0; }
+  71% { opacity:.95; }
+  79% { opacity:.2; transform:translateX(-1px) scaleX(.7); }
+  83% { opacity:.75; }
+}
+@keyframes gold-strike {
+  0% { opacity:0; transform:scaleY(.08); }
+  30% { opacity:1; transform:scaleY(1); }
+  55% { opacity:.32; transform:scaleX(1.12); }
+  68% { opacity:1; }
+  100% { opacity:.12; }
+}
+@keyframes gem-star {
+  0%,32% { opacity:0; transform:scale(.05) rotate(-35deg); }
+  42% { opacity:1; transform:scale(1.2) rotate(0); }
+  57%,100% { opacity:0; transform:scale(0) rotate(60deg); }
+}
+
+@keyframes crown-burst {
+  from { opacity:.1; transform:scale(.45); }
+  40% { opacity:1; transform:scale(1.45,1.2); }
+  to { opacity:.55; }
+}
+@keyframes wake-crest { 35% { transform:scale(1.13) translateY(-1px); } }
+@keyframes gem-orbit {
+  0%,32% { opacity:0; transform:scaleX(.58) rotate(0) scale(.5); }
+  53% { opacity:1; }
+  82%,100% { opacity:0; transform:scaleX(.58) rotate(180deg) scale(1.16); }
+}
+@keyframes leaf-spark {
+  0% { opacity:0; transform:translateY(25px) scale(0); }
+  35% { opacity:1; transform:translate(6px,0) scale(1.05); }
+  100% { opacity:0; transform:translate(22px,-42px) rotate(140deg) scale(.4); }
+}
+@keyframes rim-embers {
+  0% { opacity:0; transform:translateY(17px); }
+  28% { opacity:1; }
+  75% { opacity:.85; transform:translate(3px,-10px); }
+  100% { opacity:0; transform:translateY(-21px); }
+}
