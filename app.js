@@ -1,4 +1,5 @@
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=1";
 import { collectLoot } from "./chest-collect.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=2";
@@ -868,19 +869,32 @@ function openMask(id) {
   selectCard("wild","");
 }
 
+function setCardGroup(card) {
+  group = card.group;
+  if (group==="quiet") stories = card.stories;
+  if (group==="training") classic = !card.tasks;
+  maskPreview = 0;
+}
+
+function openArrivals(card) {
+  setCardGroup(card);
+  momentTab = "";
+  if (route!=="courses" && route!=="card") return navigate("courses");
+  route = "courses";
+  history.replaceState(routeState(),"");
+  render();
+}
+
 function selectCard(id,tab) {
   const previousGroup = group;
   activeCard = cards.find(card=>card.id===id);
-  group = activeCard.group;
-  if (group==="quiet") stories = activeCard.stories;
-  if (group==="training") classic = !activeCard.tasks;
-  maskPreview = 0;
+  setCardGroup(activeCard);
   momentTab = tab;
   if (route!=="courses" && route!=="card") return navigate("card");
   history.replaceState(routeState("card"),"");
   route = "card";
   const newGrid = previousGroup!==group || id!=="wild" && !screen.querySelector(`.moment-card[data-card="${id}"]`);
-  if (newGrid) return render();
+  if (newGrid || (tab && profile.chestArrivals?.[id])) return render();
   if (id==="wild" && screen.querySelector("[data-mask][aria-expanded] img[data-preview]")) {
     render(true);
     return fitTools();
@@ -931,6 +945,7 @@ function growCard(confirmation) {
     return fitTools();
   }
   if (!upgradeCard(profile,card,!!confirmation)) return render(true);
+  delete profile.chestArrivals?.[card.id];
   saveProfile(profile);
   momentTab = "";
   history.replaceState(routeState(),"");
@@ -1909,6 +1924,11 @@ function playChest(key, reward, focusAfter) {
   action.addEventListener("click", () => {
     if (stage.dataset.chestStage === "summary") {
       if (stage.inert) return;
+      if (reward.pieces && (route === "courses" || route === "card")) {
+        dialog.addEventListener("close", () => {
+          if (route === "courses" || route === "card") openArrivals(reward.pieces.card);
+        }, {once:true});
+      }
       if (reducedMotion.matches) dialog.close();
       else collectLoot(dialog, stage, cards, reward, chestChime);
     }
@@ -1930,7 +1950,11 @@ function revealChest(key, level) {
   updateDay();
   syncProfile(profile);
   const reward = level ? claimLevelReward(profile, day, level) : openChest(profile, day, key);
-  if (reward) saveProfile(profile);
+  if (reward) {
+    if (reward.pieces) rememberArrival(profile, reward.pieces);
+    saveProfile(profile);
+    markArrivals(profile);
+  }
   if (level && route !== "levels") {
     if (areas.some(([id]) => id === route) || route === "card" || route === "wardrobe") {
       const scroll = screen.scrollTop;
@@ -2316,6 +2340,7 @@ function confirmPurchase() {
     showDialog("Покупка недоступна", "<p>Предложение обновилось. Открой его ещё раз.</p>", "Закрыть");
     return;
   }
+  if (kind === "course") delete profile.chestArrivals?.[id];
   saveProfile(profile);
   if (kind === "course") {
     const card = cards.find(c=>c.id === id);
@@ -2550,10 +2575,12 @@ function render(preserveScroll = false) {
     case "course": coursePage(); break;
     case "album": albumPage(); break;
   }
+  markArrivals(profile);
   if (screen.querySelector("[data-illustration]")) {
     const stopPage = clean;
     const stopArt = animateCardArt(screen, dialog, paintQuiet, paintCourse, paintTraining);
-    clean = () => { stopArt(); stopPage(); };
+    const stopArrivals = watchArrivals(screen, dialog, profile, route === "courses" && !preserveScroll, chestChime);
+    clean = () => { stopArrivals(); stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;
   if (route==="card" && !preserveScroll) fitTools();
@@ -2626,6 +2653,10 @@ document.querySelector("#app").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (route==="card" && !button && !event.target.closest(".card-tools")) return foldCard();
   if (!button || button.disabled) return;
+  if (button.dataset.go==="courses" || button.matches(".deck-groups [data-group]")) {
+    const next = latestArrival(profile, button.dataset.group);
+    if (next) return openArrivals(next);
+  }
   if (route==="card" && (button.matches(".moment-card[aria-expanded]") || button.dataset.go==="courses")) return foldCard();
   if (route==="card" && button.matches("[data-training-page],[data-quiet-mode],[data-group]")) {
     route = "courses";
