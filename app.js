@@ -823,15 +823,17 @@ function showTools() {
   screen.querySelector(".moment-card[aria-expanded]")?.removeAttribute("aria-expanded");
   previous?.remove();
   tile.setAttribute("aria-expanded","true");
-  const right = tile.matches(":nth-child(even)");
-  const end = right ? tile : tile.nextElementSibling || tile;
-  end.insertAdjacentHTML("afterend",cardDetails(profile,activeCard,day,momentTab,activeMask,maskPreview));
-  const tools = end.nextElementSibling;
-  tools.classList.toggle("right",right);
+  const index = [...tile.parentElement.children].indexOf(tile);
+  tile.insertAdjacentHTML("afterend",cardDetails(profile,activeCard,day,momentTab,activeMask,maskPreview));
+  const tools = tile.nextElementSibling;
+  // Anchor the floating controls to the same grid cell without moving other cards.
+  tools.style.gridRow = `${Math.floor(index/2)+1} / span 1`;
+  tools.classList.toggle("right",index%2===1);
   tools.classList.toggle("entering",!same);
   if (previous) screen.scrollTop += tile.getBoundingClientRect().top-top;
   if (wild && maskPreview) {
     const img = tile.querySelector("img");
+    img.dataset.preview = "true";
     img.dataset.level = maskPreview;
     img.src = momentArt(activeMask,maskPreview);
     tile.querySelector(".moment-level").textContent = "Ур. " + maskPreview;
@@ -849,9 +851,11 @@ function fitTools() {
     screen.scrollTop += Math.max(0,panel.top+tools.offsetHeight-bottom);
     return;
   }
-  const overflow = Math.min(panel.bottom,panel.top+205)-bottom;
-  const space = tile.top-box.top-10;
-  screen.scrollTop += space<0 ? space : Math.max(0,Math.min(space,overflow));
+  const actions = tools.querySelector(".card-actions");
+  const visible = Math.min(tools.offsetHeight,actions.offsetHeight+145);
+  const overflow = panel.top+visible-bottom;
+  const limit = (tools.querySelector(".moment-panel:empty") ? tile.top : panel.top)-box.top-8;
+  screen.scrollTop += Math.min(limit,Math.max(0,overflow));
 }
 
 function openMask(id) {
@@ -872,7 +876,7 @@ function selectCard(id,tab) {
   route = "card";
   const newGrid = previousGroup!==group || id!=="wild" && !screen.querySelector(`.moment-card[data-card="${id}"]`);
   if (newGrid) return render();
-  if (id==="wild" && screen.querySelector("[data-mask][aria-expanded]")) {
+  if (id==="wild" && screen.querySelector("[data-mask][aria-expanded] img[data-preview]")) {
     render(true);
     return fitTools();
   }
@@ -2615,24 +2619,35 @@ function adventureClick(button, keyboard) {
   }
 }
 
+function foldCard() {
+  const tile = screen.querySelector(".moment-card[aria-expanded]");
+  route = "courses";
+  momentTab = "";
+  history.replaceState(routeState(),"");
+  if (maskPreview) {
+    maskPreview = 0;
+    render(true);
+    screen.querySelector(`[data-mask="${activeMask.id}"]`).focus({preventScroll:true});
+  } else {
+    tile.removeAttribute("aria-expanded");
+    screen.querySelector(".card-tools").remove();
+    tile.focus({preventScroll:true});
+  }
+}
+
+screen.addEventListener("keydown", event => {
+  if (route==="card" && event.key==="Escape") foldCard();
+});
+
 document.querySelector("#app").addEventListener("click", (event) => {
   const button = event.target.closest("button");
+  if (route==="card" && !button && !event.target.closest(".card-tools")) return foldCard();
   if (!button || button.disabled) return;
-  if (route==="card" && (button.matches(".moment-card[aria-expanded]") || button.dataset.go==="courses" ||
-      button.matches("[data-training-page],[data-quiet-mode],[data-group]"))) {
-    const tile = screen.querySelector(".moment-card[aria-expanded]");
-    const top = tile.getBoundingClientRect().top;
+  if (route==="card" && (button.matches(".moment-card[aria-expanded]") || button.dataset.go==="courses")) return foldCard();
+  if (route==="card" && button.matches("[data-training-page],[data-quiet-mode],[data-group]")) {
     route = "courses";
     momentTab = "";
     history.replaceState(routeState(),"");
-    if (button.matches(".moment-card") || button.dataset.go==="courses") {
-      const selector = tile.dataset.mask ? `[data-mask="${tile.dataset.mask}"]` : `[data-card="${tile.dataset.card}"]`;
-      render(true);
-      const current = screen.querySelector(selector);
-      screen.scrollTop += current.getBoundingClientRect().top-top;
-      current.focus({preventScroll:true});
-      return;
-    }
   }
   if (button.dataset.confirmWild) {
     button.disabled = true;
