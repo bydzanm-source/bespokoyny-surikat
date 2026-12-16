@@ -177,7 +177,7 @@
 #tabs .tab-icon { background: transparent; border: 0; box-shadow: none; }
 #tabs .tab:is(:active,.is-pressed) { translate: 0 2px; filter: brightness(1.28); }
 
-#app :is(.profile-level,.feature-link,.market-timer), #dialog .chest-wallet {
+#app :is(.profile-level,.feature-link,.market-timer) {
   border-radius: 10px;
   border: 2px solid #251529;
   background: linear-gradient(#484172,#221d43);

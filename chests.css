@@ -366,21 +366,6 @@
   opacity: .48;
 }
 @keyframes chest-light { from { opacity: .28; } to { opacity: .65; } }
-.chest-wallet {
-  position: absolute;
-  inset: max(20px, var(--safe-top)) 18px auto auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 850 19px/1 system-ui;
-  font-variant-numeric: tabular-nums;
-  background: linear-gradient(#392448, #1d1838);
-  color: #ffebac;
-  padding: 6px 15px 6px 6px;
-  border: 2px solid #fbd586;
-  border-radius: 30px;
-  box-shadow: 0 3px 0 #63382c, 0 6px 15px #11072366;
-}
 .gold-piece {
   position: absolute;
   z-index: 3;
@@ -499,3 +484,56 @@
   24% { translate: 0 5px; }
   56% { translate: 0 -2px; }
 }
+
+.room-wallet b[data-balance] { font-weight:inherit; }
+.collecting .chest-card-art { visibility:visible; }
+.collecting .chest-card-art::after { display:none; }
+.collecting .drop-art { z-index:2; }
+.collecting .chest-card-art b { animation:loot-label-out .2s forwards; }
+.collecting .loot-trails {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:1;
+  pointer-events:none;
+}
+.collecting .loot-token {
+  position:absolute;
+  z-index:3;
+  width:32px;
+  height:32px;
+  margin:-16px;
+  pointer-events:none;
+  filter:drop-shadow(0 1px 2px #1e0a37);
+}
+.collecting::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(transparent 5%,#080d2ade 26% 64%,#080d2a88 80%,transparent 94%);
+  animation:loot-veil 1.8s both;
+  pointer-events:none;
+}
+/* Subpages have a return bar. Surface only the collection icon above it during delivery. */
+body:has(#dialog[open] .collecting) #tabs[hidden] {
+  display:block !important;
+  position:absolute;
+  bottom:calc(65px + var(--safe-bottom));
+  left:calc(50% - 34px);
+  width:68px;
+  padding:0;
+  background:none;
+  border:none;
+  box-shadow:none;
+  pointer-events:none;
+  animation:loot-book 1.82s both;
+}
+body:has(#dialog[open] .collecting) #tabs[hidden] .tab:not([data-go=courses]) { display:none; }
+#tabs[hidden] [data-go=courses] { width:100%; filter:drop-shadow(0 0 8px #ffd476); }
+@keyframes loot-book {
+  0%,100% { opacity:0;  }
+  24%,91% { opacity:1;  }
+}
+@keyframes loot-veil { 0%,50% {opacity:1} 100% {opacity:0} }
+@keyframes loot-label-out { to {opacity:0; translate:0 7px} }

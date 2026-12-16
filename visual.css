@@ -312,7 +312,7 @@ body { font-family: var(--serif); font-weight: 600; background: radial-gradient(
 :is(h1, h2, h3), .page h1, .intro-copy h1, .welcome-title h1,
 .course-tile strong, .profile-name, .contract-launch strong, .legendary-copy > strong,
 .shop-feature strong, .chest-card-spot h2, .dig-cover-copy strong { font-weight: 1000; letter-spacing: -.025em; }
-:is(.profile-name span, .reward-total small, .chest-wallet, .course-piece-row i) { font-family: var(--serif); }
+:is(.profile-name span, .reward-total small, .course-piece-row i) { font-family: var(--serif); }
 .page:not(.level-page,.dig-page,.story-page) h1 { color: #382267; text-shadow: 0 2px #fff; }
 .page :is(h2,h3) { font-weight: 900; }
 .intro-copy h1, .intro-count { color: #ffdf97; }
@@ -611,7 +611,7 @@ body { font-family: var(--serif); font-weight: 600; background: radial-gradient(
 #app :is(h1,h2,h3,.tab,.level-line,.room-wallet,.stat-label strong,.level-marker,
   .course-tile strong,.shop-feature strong,.contract-launch strong,.profile-name,.free-badge),
 #dialog :is(h2,.reward-total,.chest-preview-name,.chest-card-art b,.chest-card-grid li,
-  .chest-counter,.chest-wallet,.chest-feature strong,.loot-lines b),
+  .chest-counter,.chest-feature strong,.loot-lines b),
 :is(#app,#dialog) :is(.wishes-button,.welcome-button,.dig-door,.primary,.secondary,.adventure-gold,
   .mission-collect,.mission-task button,.level-chest,.chest-action,.level-jump) {
   font-family: Jost, var(--serif);

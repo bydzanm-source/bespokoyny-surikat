@@ -1,4 +1,5 @@
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
+import { collectLoot } from "./chest-collect.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=2";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
@@ -534,8 +535,8 @@ function home() {
       </button>
       ${walkRing()}</div>
       <div class="room-wallet">
-        <button class="bubble" type="button" data-go="shop" aria-label="Звёзды ${profile.stars}, открыть магазин">${uiIcon("stars")} ${profile.stars}</button>
-        <button class="bubble crystal-bubble" type="button" data-go="shop" data-filter="crystals" aria-label="Кристаллы ${profile.crystals}, открыть магазин">${uiIcon("crystals")} ${profile.crystals}</button>
+        <button class="bubble" type="button" data-go="shop" aria-label="Звёзды ${profile.stars}, открыть магазин">${uiIcon("stars")}<b data-balance="stars">${profile.stars}</b></button>
+        <button class="bubble crystal-bubble" type="button" data-go="shop" data-filter="crystals" aria-label="Кристаллы ${profile.crystals}, открыть магазин">${uiIcon("crystals")}<b data-balance="crystals">${profile.crystals}</b></button>
       </div>
     </div><div class="room-dialogue" aria-live="polite">${celebrate
     ? companionMarkup({ line: "Как здорово, что мы всё выполнили! Ты большой молодец!" })
@@ -1729,7 +1730,7 @@ function chestCards(reward) {
   const { pieces } = reward;
   const drop = pieces && ["common", "rare", "epic", "legendary"][pieces.card.rank];
   return [
-    reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, balance: profile.stars, tone: "gold" },
+    reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, currency: "stars", balance: profile.stars, tone: "gold" },
     reward.item && { title: reward.item.label, art: itemArt(reward.item.slot, reward.item), count: "×1", note: itemGrade(reward.item), tone: `tier-${reward.item.tier}` },
     pieces && pieces.card.id === "wild" ? {
       title: pieces.joker ? "Джокер собран!" : "Обрывок джокера", art: shardArt(pieces.joker),
@@ -1741,8 +1742,8 @@ function chestCards(reward) {
         ? (pieces.amount === 1 ? "копия карты" : pieces.amount < 5 ? "копии карты" : "копий карты")
         : (pieces.amount === 1 ? "обрывок карты" : pieces.amount < 5 ? "обрывка карты" : "обрывков карты") },
     reward.bonusItem && { title: reward.bonusItem.label, art: itemArt(reward.bonusItem.slot, reward.bonusItem), count: "×1", note: "Бонус уровня", tone: `tier-${reward.bonusItem.tier}` },
-    reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, balance: profile.crystals, tone: "violet" },
-    (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: uiIcon("vitality"), tone: "mint",
+    reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, currency: "crystals", balance: profile.crystals, tone: "violet" },
+    (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: uiIcon("vitality"), tone: "mint", balance: profile.vitality,
       count: reward.vitality ? `+${reward.vitality}%` : "100%", note: reward.vitalityCap ? "Силы восстановлены полностью" : "" }
   ].filter(Boolean);
 }
@@ -1778,62 +1779,6 @@ function scatterCoins(sparks) {
       { transform: `translate(${x * .74}px,${y}px) rotateY(330deg)`, offset: .55, opacity: 1 },
       { transform: `translate(${x}px,-22px) rotateY(580deg) scale(.5)`, opacity: 0 }
     ], { delay: 110 + i * 19, duration: 680, fill: "backwards" }).onfinish = () => coin.remove();
-  }
-}
-
-function collectCoins(stage, amount, balance) {
-  const scene = stage.parentElement;
-  const mouth = stage.querySelector(".chest-sparkles").getBoundingClientRect();
-  stage.inert = true;
-  scene.querySelector("footer").inert = true;
-  scene.classList.add("collecting");
-  scene.insertAdjacentHTML("beforeend", `<div class="chest-wallet">${uiIcon("stars")}<b>${prettyCount(balance - amount)}</b></div>`);
-  const wallet = scene.querySelector(".chest-wallet");
-  wallet.querySelector("b").style.minWidth = `${prettyCount(balance).length}ch`;
-  const target = wallet.querySelector("img").getBoundingClientRect();
-  const box = scene.getBoundingClientRect();
-  const dx = target.left + target.width / 2 - mouth.x;
-  const dy = target.top + target.height / 2 - mouth.y;
-  const total = Math.min(18, Math.ceil(Math.sqrt(amount)) + 6, amount);
-  const notes = [784, 988, 1175, 1319, 1568, 1976];
-  let landed = 0;
-  for (let i = 0; i < total; i++) {
-    const coin = document.createElement("span");
-    coin.className = "gold-piece";
-    coin.style.left = `${mouth.x - box.x}px`;
-    coin.style.top = `${mouth.y - box.y}px`;
-    scene.append(coin);
-    const angle = i * 2.4;
-    const spread = Math.min(box.width * .37, 150) * (.55 + .45 * (i % 4) / 3);
-    const x = Math.cos(angle) * spread;
-    const y = Math.sin(angle) * spread * .67 + box.height * .19;
-    const pose = (x, y, spin, scale) => `translate(${x}px,${y}px) rotateY(${spin}deg) scale(${scale})`;
-    // A ballistic toss, then a curved pull towards the wallet.
-    const frames = Array.from({ length: 31 }, (_, frame) => {
-      const t = frame / 30;
-      const toss = Math.min(1, t * 2);
-      const pull = Math.max(0, t * 2 - 1);
-      const u = pull * pull;
-      const px = x * toss * (2 - toss) * (1 - u) + dx * u + x * u * (1 - u);
-      const py = y * toss - 400 * toss * (1 - toss) + (dy - y) * u;
-      return { transform: pose(px, py, 720 * t, .38 + .68 * Math.min(1, t * 6) - .38 * u), opacity: Math.min(1, t * 14) };
-    });
-    const flight = coin.animate(frames, { duration: 1010, delay: i * 39, fill: "both" });
-    flight.onfinish = () => {
-      coin.remove();
-      if (!dialog.open || !wallet.isConnected) return;
-      landed++;
-      wallet.querySelector("b").textContent = prettyCount(balance - amount + Math.round(amount * landed / total));
-      if (landed % 3 === 1 || landed === total) {
-        chestChime(notes[Math.floor((landed - 1) * (notes.length - 1) / Math.max(1, total - 1))]);
-        wallet.animate([{ scale: "1.12", filter: "brightness(1.7)" }, { scale: "1", filter: "none" }], 155);
-      }
-      if (landed === 1 || landed === total) sparkle(wallet.querySelector("img"), "#ffe37d", landed === total ? 61 : 34);
-      if (landed === total) {
-        wallet.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 410, duration: 200, fill: "forwards" })
-          .onfinish = () => { if (wallet.isConnected) dialog.close(); };
-      }
-    };
   }
 }
 
@@ -1930,7 +1875,7 @@ function playChest(key, reward, focusAfter) {
     spot.innerHTML = `<h2 id="dialog-title">${escapeHtml(card.title)}</h2>
       <div class="chest-feature">${cardArt(card)}
         <div><span class="chest-sr-only">${card.count}</span>
-          ${card.balance != null ? `<small>На счету</small><strong>${prettyCount(card.balance)}</strong>` : ""}
+          ${card.currency ? `<small>На счету</small><strong>${prettyCount(card.balance)}</strong>` : ""}
           ${card.note ? `<small>${escapeHtml(card.note)}</small>` : ""}</div></div>
       <p>${hint}</p>`;
     drawItemArt(spot);
@@ -1963,8 +1908,9 @@ function playChest(key, reward, focusAfter) {
   });
   action.addEventListener("click", () => {
     if (stage.dataset.chestStage === "summary") {
-      if (reducedMotion.matches || !reward.stars) dialog.close();
-      else collectCoins(stage, reward.stars, profile.stars);
+      if (stage.inert) return;
+      if (reducedMotion.matches) dialog.close();
+      else collectLoot(dialog, stage, cards, reward, chestChime);
     }
     else {
       if (step < 0) void sound.play().catch(() => {});
@@ -2125,7 +2071,7 @@ function updatePlayerBar() {
     const tag = action ? "button" : "span";
     const mark = route === "shop" ? (id === "stars" ? "ⓘ" : "+") : "›";
     const value = prettyCount(profile[id]);
-    return `<${tag} ${action} aria-label="${label}: ${value}">${uiIcon(id)}<b>${value}</b>${action ? mark : ""}</${tag}>`;
+    return `<${tag} ${action} aria-label="${label}: ${value}">${uiIcon(id)}<b data-balance="${id}">${value}</b>${action ? mark : ""}</${tag}>`;
   });
   const amount = node => node.querySelector("b")?.textContent ?? node.textContent;
   const previous = [...bar.children].map(amount);
