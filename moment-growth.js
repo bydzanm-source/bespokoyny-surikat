@@ -566,6 +566,7 @@ export function animateGrowth(canvas, card, level) {
 // Share one clock across visible cards and keep the stills for reduced motion.
 export function animateCardArt(screen, dialog, paintQuiet, paintCourse, paintTraining) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const inDialog = dialog.contains(screen);
   const pictures = [...screen.querySelectorAll("img[data-illustration]")].map(image => {
     const canvas = document.createElement("canvas");
     const landscape = image.dataset.illustration === "quiet";
@@ -596,7 +597,7 @@ export function animateCardArt(screen, dialog, paintQuiet, paintCourse, paintTra
     cancelAnimationFrame(frameId);
     if (reduced.matches) {
       for (const { image } of pictures) image.classList.remove("has-motion");
-    } else if (visible.size && !dialog.open && !document.hidden) {
+    } else if (visible.size && dialog.open === inDialog && !document.hidden) {
       frameId = requestAnimationFrame(frame);
     }
   }

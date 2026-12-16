@@ -1,4 +1,5 @@
-import { mountFrames, extendFrame } from "./card-frames.js?v=1";
+import { mountFrames, extendFrame } from "./card-frames.js?v=2";
+import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=2";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
@@ -9,7 +10,7 @@ import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=3";
 import { cards, cardGrid, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=10";
 import { practice } from "./practice.js?v=10";
-import { animateGrowth, animateCardArt } from "./moment-growth.js?v=8";
+import { animateGrowth, animateCardArt } from "./moment-growth.js?v=9";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
 import { quietPlayer } from "./quiet-player.js?v=2";
 import { saveQuietPosition } from "./quiet.js?v=2";
@@ -1726,15 +1727,19 @@ function showChestPreview(key, title, level) {
 
 function chestCards(reward) {
   const { pieces } = reward;
+  const drop = pieces && ["common", "rare", "epic", "legendary"][pieces.card.rank];
   return [
     reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, balance: profile.stars, tone: "gold" },
     reward.item && { title: reward.item.label, art: itemArt(reward.item.slot, reward.item), count: "×1", note: itemGrade(reward.item), tone: `tier-${reward.item.tier}` },
     pieces && pieces.card.id === "wild" ? {
       title: pieces.joker ? "Джокер собран!" : "Обрывок джокера", art: shardArt(pieces.joker),
-      count: pieces.joker ? "+1" : "1 / 2", tone: "violet",
+      count: pieces.joker ? "+1" : "1 / 2", tone: drop, drop,
       note: pieces.joker ? "В запасе ×" + profile.jokers : "Ещё один обрывок до сборки"
-    } : pieces && { title: pieces.card.title, art: `<img src="${pieces.card.art}" alt="">`, count: `×${pieces.amount}`, tone: "violet",
-      note: pieces.copies ? "Копии карты" : "Обрывки карты" },
+    } : pieces && { title: pieces.card.title, art: momentImage(pieces.card, pieces.copies ? momentLevel(profile, pieces.card) : 1),
+      count: `+${pieces.amount}`, tone: drop, drop,
+      note: pieces.copies
+        ? (pieces.amount === 1 ? "копия карты" : pieces.amount < 5 ? "копии карты" : "копий карты")
+        : (pieces.amount === 1 ? "обрывок карты" : pieces.amount < 5 ? "обрывка карты" : "обрывков карты") },
     reward.bonusItem && { title: reward.bonusItem.label, art: itemArt(reward.bonusItem.slot, reward.bonusItem), count: "×1", note: "Бонус уровня", tone: `tier-${reward.bonusItem.tier}` },
     reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, balance: profile.crystals, tone: "violet" },
     (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: uiIcon("vitality"), tone: "mint",
@@ -1834,7 +1839,11 @@ function collectCoins(stage, amount, balance) {
 
 function playChest(key, reward, focusAfter) {
   const cards = chestCards(reward);
-  const cardArt = ({ art, count, tone }) => `<span class="chest-card-art card-${tone}" aria-hidden="true">${art}<b>${count}</b></span>`;
+  const cardArt = ({ art, count, tone, drop }, summary = false) => drop
+    ? `<span class="chest-card-art drop-art" aria-hidden="true"><span class="moment-grid">
+        <span class="moment-card" data-rarity="${drop}"><span class="moment-art">${art}</span></span>
+      </span>${summary ? `<b>${count}</b>` : ""}</span>`
+    : `<span class="chest-card-art card-${tone}" aria-hidden="true">${art}<b>${count}</b></span>`;
   let step = -1;
   dialog.innerHTML = `<section class="chest-reveal chest-theme-${key}">
     <div class="chest-stage" data-chest-stage="sealed">
@@ -1861,7 +1870,16 @@ function playChest(key, reward, focusAfter) {
   const title = chestTypes[key].title;
   spot.innerHTML = `<h2 id="dialog-title">${title}</h2><p>Коснись сундука, чтобы открыть</p>`;
 
+  let stopArt, stopFlight;
+  function clearDrop() {
+    stopFlight?.();
+    stopArt?.();
+    stopArt = stopFlight = undefined;
+  }
+  dialog.addEventListener("close", clearDrop, { once: true });
+
   function summary() {
+    clearDrop();
     const start = prop.getBoundingClientRect();
     stage.querySelectorAll(".loot-trail, .gold-piece").forEach(el => el.remove());
     stage.classList.remove("first-chest-draw");
@@ -1871,10 +1889,11 @@ function playChest(key, reward, focusAfter) {
     prop.disabled = true;
     spot.innerHTML = `<h2 id="dialog-title">Твои награды</h2>
       <ul class="chest-card-grid">${cards.map((card, index) => `<li style="--card-order:${index}">
-        ${cardArt(card)}<b>${escapeHtml(card.title)}</b><span class="chest-sr-only"> ${card.count}</span></li>`).join("")}</ul>`;
+        ${cardArt(card, true)}<b>${escapeHtml(card.title)}</b><span class="chest-sr-only"> ${card.count}</span></li>`).join("")}</ul>`;
     if (reward.pieces) action.insertAdjacentHTML("beforebegin",
       `<button class="chest-link" type="button" data-reward-card="${reward.pieces.card.id}">${reward.pieces.card.id==="wild"?"К джокерам":"К карте"}</button>`);
     drawItemArt(spot);
+    if (reward.pieces) mountFrames(spot);
     revealCards(stage, start);
     action.textContent = "Забрать";
     action.focus({ preventScroll: true });
@@ -1885,20 +1904,35 @@ function playChest(key, reward, focusAfter) {
     if (!reducedMotion.matches && spot.querySelector(".chest-in-flight")) return;
     const card = cards[++step];
     if (!card) { summary(); return; }
+    clearDrop();
     stage.classList.toggle("first-chest-draw", step === 0);
     if (step === 0) void sound.play().catch(() => {});
-    else chestChime(660 + step * 110, .16);
+    else if (!card.drop || reducedMotion.matches) chestChime(660 + step * 110, .16);
     stage.dataset.chestStage = "open";
     prop.setAttribute("aria-label", step + 1 < cards.length ? "Следующая награда" : "Показать все награды");
     stage.dataset.tone = card.tone;
     counter.textContent = cards.length - step - 1;
     counter.hidden = false;
+    const hint = step + 1 < cards.length ? "Коснись сундука для следующей награды" : "Коснись сундука, чтобы увидеть все награды";
+    if (card.drop) {
+      sparks.classList.remove("is-burst");
+      const rarity = ["Обычная", "Редкая", "Эпическая", "Легендарная"][reward.pieces.card.rank];
+      spot.innerHTML = `<div class="chest-feature drop-feature">
+        <span class="drop-rank">${rarity}</span><h2 id="dialog-title">${escapeHtml(card.title)}</h2>
+        ${cardArt(card)}
+        <span class="drop-count"><b>${card.count}</b> ${escapeHtml(card.note)}</span><p>${hint}</p>
+      </div>`;
+      mountFrames(spot);
+      if (spot.querySelector("img[data-illustration]")) stopArt = animateCardArt(spot, dialog, paintQuiet, paintCourse, paintTraining);
+      if (!reducedMotion.matches) stopFlight = launchDrop(stage, spot.querySelector(".drop-art"), sparks, card.drop, chestChime);
+      return;
+    }
     spot.innerHTML = `<h2 id="dialog-title">${escapeHtml(card.title)}</h2>
       <div class="chest-feature">${cardArt(card)}
         <div><span class="chest-sr-only">${card.count}</span>
           ${card.balance != null ? `<small>На счету</small><strong>${prettyCount(card.balance)}</strong>` : ""}
           ${card.note ? `<small>${escapeHtml(card.note)}</small>` : ""}</div></div>
-      <p>${step + 1 < cards.length ? "Коснись сундука для следующей награды" : "Коснись сундука, чтобы увидеть все награды"}</p>`;
+      <p>${hint}</p>`;
     drawItemArt(spot);
     if (reducedMotion.matches) return;
     sparks.classList.remove("is-burst");

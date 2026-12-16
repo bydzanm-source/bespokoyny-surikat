@@ -123,7 +123,7 @@ export function extendFrame(actions,theme) {
 }
 
 export function mountFrames(screen) {
-  screen.querySelector(".deck").insertAdjacentHTML("beforeend",definitions);
+  if (!document.getElementById("frame-silver")) document.body.insertAdjacentHTML("afterbegin",definitions);
   screen.querySelectorAll(".moment-card").forEach((tile,i)=>{
     const rank=frameType(tile.dataset.rarity);
     tile.style.setProperty("--rim-delay", (-i*.73)+"s");
