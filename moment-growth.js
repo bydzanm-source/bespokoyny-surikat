@@ -563,6 +563,21 @@ export function animateGrowth(canvas, card, level) {
   frame(start);
 }
 
+// Only the large illustration changes. Its thumbnail and the owned level stay intact.
+const portraits = new WeakMap();
+export function previewArt(image,level,src) {
+  const picture = portraits.get(image);
+  picture.from = picture.level;
+  picture.to = level;
+  picture.start = 0;
+  image.dataset.level = level;
+  image.src = src;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    picture.level = level;
+    picture.start = null;
+  }
+}
+
 // Share one clock across visible cards and keep the stills for reduced motion.
 export function animateCardArt(screen, dialog, paintQuiet, paintCourse, paintTraining) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -576,18 +591,30 @@ export function animateCardArt(screen, dialog, paintQuiet, paintCourse, paintTra
     canvas.className = "live-plant";
     canvas.setAttribute("aria-hidden", "true");
     image.after(canvas);
-    return { image, canvas, portrait, landscape, id: image.dataset.artId, level: Number(image.dataset.level) };
+    const picture = { image, canvas, portrait, landscape, id: image.dataset.artId, level: Number(image.dataset.level) };
+    if (image.closest(".guide-portrait")) portraits.set(image,picture);
+    return picture;
   });
   let frameId, last = 0;
   const visible = new Set();
   function frame(now) {
     if (now - last >= 1000 / 30 - 1) {
       last = now;
-      for (const { image, canvas, id, level, portrait, landscape } of pictures) {
+      for (const picture of pictures) {
+        const { image, canvas, id, portrait, landscape } = picture;
         if (!visible.has(image)) continue;
-        if (portrait) portrait(canvas, id, level, now / 1000);
-        else if (landscape) paintQuiet(canvas, id, level, now / 1000);
-        else paintGrowth(canvas, id, level, 0, now / 1000);
+        let progress = 0;
+        if (picture.start != null) {
+          // Start on the first visible frame, on the same clock as the plant particles.
+          if (!picture.start) picture.start = picture.origin = now;
+          progress = clamp((now-picture.start)/980);
+          picture.level = picture.from+(picture.to-picture.from)*ease((progress-.06)/.81);
+          if (progress===1) picture.start = null;
+        }
+        const {level} = picture;
+        if (portrait) portrait(canvas, id, level, now / 1000, progress);
+        else if (landscape) paintQuiet(canvas, id, level, now / 1000, progress);
+        else paintGrowth(canvas, id, level, progress, (now-(picture.origin || 0)) / 1000);
         if (!image.classList.contains("has-motion")) image.classList.add("has-motion");
       }
     }

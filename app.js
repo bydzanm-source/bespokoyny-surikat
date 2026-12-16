@@ -1,22 +1,22 @@
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=3";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=4";
 import { collectLoot } from "./chest-collect.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
-import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=4";
+import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
-import { grantTraining, oasisCount } from "./training.js?v=5";
+import { grantTraining, oasisCount } from "./training.js?v=6";
 import { dayStage } from "./day-stage.js?v=3";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
-import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=5";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=12";
-import { practice } from "./practice.js?v=12";
-import { animateGrowth, animateCardArt } from "./moment-growth.js?v=9";
+import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=13";
+import { practice } from "./practice.js?v=13";
+import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
 import { quietPlayer } from "./quiet-player.js?v=2";
-import { saveQuietPosition } from "./quiet.js?v=4";
-import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=7";
+import { saveQuietPosition } from "./quiet.js?v=5";
+import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=8";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { sparkle, revealCards } from "./effects.js?v=2";
 import {
@@ -34,11 +34,11 @@ import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=32";
+} from "./adventure.js?v=33";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=41";
+} from "./adventure_ui.js?v=42";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -66,7 +66,6 @@ let group = history.state?.group ?? "courses";
 let activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
 const currentMask = () => masks.find(mask=>mask.id===history.state?.maskId) ?? masks[0];
 let activeMask = currentMask();
-let maskPreview = 0;
 let momentTab = history.state?.momentTab ?? "";
 let classic = history.state?.classic === true;
 let episode = history.state?.episode ?? 0;
@@ -123,7 +122,6 @@ function navigate(next, filter = "all") {
   if (!routes.has(next) || next === route) return;
   const returnToCourse = next === "courses" && (route === "course" || route === "card") && (activeCard.course || activeCard.group === "training" || activeCard.group === "positive");
   if (next === "courses" && route === "course") group = "courses";
-  maskPreview = 0;
   if (next === "tutorial") introStep = 0;
   if (next === "shop") {
     shopFrom = shopOrigins.includes(route) ? route : "home";
@@ -152,7 +150,6 @@ window.addEventListener("popstate", () => {
   episode = history.state?.episode ?? 0;
   activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
   activeMask = currentMask();
-  maskPreview = 0;
   courseId = history.state?.courseId;
   render();
   if (wasTutorial && route === "profile") screen.querySelector('[data-go="tutorial"]')?.focus({ preventScroll: true });
@@ -866,7 +863,6 @@ function openMask(id) {
 function setCardGroup(card) {
   group = card.group;
   if (group==="training") classic = !card.tasks;
-  maskPreview = 0;
 }
 
 function openArrivals(card) {
@@ -935,7 +931,6 @@ function improveMask(expected) {
   const result = upgradeMask(profile,activeMask,cards,expected);
   if (!result) return render(true);
   saveProfile(profile);
-  maskPreview = 0;
   if (momentTab!=="info") momentTab = "";
   history.replaceState(routeState(),"");
   render(true);
@@ -2598,7 +2593,7 @@ function render(preserveScroll = false) {
     case "courses": courses(); break;
     case "card":
       if (momentTab==="info") {
-        screen.innerHTML = cardGuide(profile,activeCard,day,activeMask,maskPreview,history.state?.guideTab);
+        screen.innerHTML = cardGuide(profile,activeCard,day,activeMask,history.state?.guideTab);
         mountFrames(screen);
       } else {
         courses();
@@ -2663,9 +2658,32 @@ function adventureClick(button, keyboard) {
   }
 }
 
+function previewCardLevel(button) {
+  const panel = screen.querySelector(".guide-preview");
+  const portrait = screen.querySelector(".guide-portrait");
+  const level = Number(button.dataset.previewLevel);
+  const locked = button.closest(".phrase-level").classList.contains("locked");
+  screen.querySelector('.phrase-preview[aria-pressed=true]')?.setAttribute("aria-pressed","false");
+  button.setAttribute("aria-pressed","true");
+  panel.hidden = false;
+  panel.firstElementChild.disabled = level===1;
+  panel.lastElementChild.disabled = level===momentMax;
+  panel.querySelector("img").hidden = !locked;
+  panel.querySelector("span").textContent = "Просмотр · Ур. "+level;
+  const back = panel.querySelector("[data-preview-return]");
+  back.setAttribute("aria-label",`К уровню ${level} в списке${locked?", пока закрыто":""}`);
+  // A tap can come before the upgrade animation hands the portrait back.
+  if (portrait.querySelector(".card-reveal")) {
+    portrait.querySelector(".card-reveal").remove();
+    portrait.querySelector(".live-plant").getAnimations().forEach(animation=>animation.cancel());
+  }
+  previewArt(portrait.querySelector("img"),level,button.querySelector("img").src);
+  screen.scrollTop = 0;
+  if (!panel.contains(document.activeElement)) back.focus({preventScroll:true});
+}
+
 function leaveGuide() {
   momentTab = "";
-  maskPreview = 0;
   history.replaceState(routeState(),"");
   render();
   screen.querySelector(".moment-card[aria-expanded]")?.focus({preventScroll:true});
@@ -2712,10 +2730,15 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return fitTools();
   }
   if (button.dataset.mask) return openMask(button.dataset.mask);
-  if (button.dataset.previewMask) {
-    maskPreview = Number(button.dataset.previewMask);
-    render();
-    screen.querySelector(".guide-scene h1").focus({preventScroll:true});
+  if (button.dataset.previewLevel) return previewCardLevel(button);
+  if (button.dataset.stepLevel || button.hasAttribute("data-preview-return")) {
+    const current = screen.querySelector('.phrase-preview[aria-pressed=true]');
+    if (button.dataset.stepLevel) {
+      const next = Number(current.dataset.previewLevel)+Number(button.dataset.stepLevel);
+      return previewCardLevel(screen.querySelector(`[data-preview-level="${next}"]`));
+    }
+    current.scrollIntoView({block:"center"});
+    current.focus({preventScroll:true});
     return;
   }
   if (button.dataset.upgradeMask) return improveMask(Number(button.dataset.upgradeMask));
@@ -2739,7 +2762,6 @@ document.querySelector("#app").addEventListener("click", (event) => {
   if (button.dataset.momentTab) {
     const tab = button.dataset.momentTab;
     if (momentTab==="info") {
-      maskPreview = 0;
       history.replaceState({...routeState(),guideTab:tab},"");
       render(true);
     } else if (tab==="info") {

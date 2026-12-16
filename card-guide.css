@@ -109,6 +109,27 @@
 .guide-actions [data-moment-tab=upgrade]::after { content:"↑"; }
 .guide-actions [data-moment-tab=use]::after { content:"✦"; }
 .guide-actions .upgrade-ready { --face:linear-gradient(#aeff55,#159339); color:#ceff94; }
+.guide-preview {
+  display:flex; align-items:center; gap:4px; padding:3px; margin:0 0 11px;
+  background:linear-gradient(#102249,#1c3762);
+  border:1px solid #142744; border-radius:17px;
+  box-shadow:inset 0 2px 6px #0f173a,0 1px #8ac8ff;
+}
+.guide-preview button {
+  min-height:44px; display:flex; align-items:center; justify-content:center;
+  color:#fff5da; text-shadow:0 2px #121734; border-radius:13px;
+}
+.guide-preview [data-step-level] {
+  flex:0 0 44px; font:900 29px/1 Jost,var(--serif);
+  border:1px solid #78bcf9; background:linear-gradient(#56a4eb,#1d4b8b);
+  box-shadow:inset 0 2px #ffffff60,inset 0 -3px #162c63;
+}
+.guide-preview [data-step-level]:disabled { filter:grayscale(.4); opacity:.42; }
+.guide-preview [data-preview-return] { flex:1; gap:5px; font:850 clamp(13px,3.8vw,16px)/1.1 Jost,var(--serif); }
+.guide-preview img { width:20px; }
+.guide-preview b { color:var(--moment-rim); font-size:19px; }
+.guide-preview button:active:enabled { transform:scale(.94); }
+.guide-preview button:focus-visible { outline:2px solid #ffe988; }
 .guide-content {
   color:#19274b; border-radius:16px; background:linear-gradient(125deg,#fffbed,#e0ebf9);
   padding:15px 13px; font:700 16px/1.4 Nunito,sans-serif;
@@ -122,9 +143,9 @@
 .guide-content .wide { font-size:17px; min-height:46px; margin:10px 0 6px; }
 .guide-content h2 { font-size:20px; margin:17px 0 8px; }
 .guide-content h3 { font-size:17px; margin:0; color:#2f5292; }
-.guide-content :is(h2,.sun-tasks summary,.sun-tasks button) { color:#192e5a; text-shadow:none; }
-.guide-content :is(.sun-tasks button b,.course-extra strong) { color:#166560; }
-.guide-content .sun-tasks button { border-color:#8495b969; }
+.guide-content :is(h2,.sun-tasks summary,.sun-tasks details button) { color:#192e5a; text-shadow:none; }
+.guide-content :is(.sun-tasks details button b,.course-extra strong) { color:#166560; }
+.guide-content .sun-tasks details button { border-color:#8495b969; }
 .guide-content :is(.card-cost strong,.joker-prompt strong,.joker-prompt small,.joker-bonus b) { color:#263664; }
 .guide-content .card-cost .primary { min-height:46px; padding:6px; font-size:clamp(14px,4vw,17px); }
 .guide-content .card-cost .primary:disabled { filter:grayscale(1); opacity:.83; }
@@ -189,8 +210,11 @@
   box-shadow:inset 0 1px 1px #fff9,inset 0 -2px 2px #160e396b;
 }
 .phrase-preview b,.phrase-preview .phrase-lock { z-index:1; }
-.phrase-level[aria-current] .phrase-preview,.phrase-preview[aria-pressed=true] {
+.phrase-level[aria-current] .phrase-preview {
   box-shadow:0 0 0 2px #241638,0 0 0 4px #ffd664,0 4px 10px #2416387a;
+}
+.phrase-level:not([aria-current]) .phrase-preview[aria-pressed=true] {
+  box-shadow:0 0 0 2px #241638,0 0 0 4px #65eaff,0 4px 10px #2416387a;
 }
 button.phrase-preview:active { transform:scale(.94); }
 .phrase-level[aria-current] .phrase-preview::before {
@@ -228,6 +252,7 @@ button.phrase-preview:active { transform:scale(.94); }
   }
   .phrase-level[aria-current] .phrase-preview::before { animation:level-gloss 6s ease-in-out infinite; }
   @keyframes level-gloss { 0%,62% { transform:translateX(-90%); } 94%,100% { transform:translateX(90%); } }
+  .guide-preview { animation:guide-rise .24s ease-out; }
   .guide-scene::before { animation:guide-rays 58s linear infinite; }
   .guide-stars i { animation:guide-spark 3.8s ease-in-out infinite; }
   .guide-portrait { animation:guide-rise .48s cubic-bezier(.27,.96,.4,1.22); }

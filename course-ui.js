@@ -1,6 +1,6 @@
 import { courses, courseAvailable, coursePrice, fragmentsNeeded, passedLesson } from "./game.js?v=24";
-import { levelCards, momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=7";
-import { copiesLeft } from "./quiet.js?v=4";
+import { levelCards, momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=8";
+import { copiesLeft } from "./quiet.js?v=5";
 import { exercises, exerciseTitles } from "./course-practices.js?v=2";
 import { celebrateCourse } from "./course-art.js?v=2";
 

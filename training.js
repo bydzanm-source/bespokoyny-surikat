@@ -1,7 +1,7 @@
 import { exercises } from "./oasis-data.js?v=1";
 import { activities } from "./training-data.js?v=1";
-import { levelCards, momentImage, momentLevel, momentCopies } from "./moments.js?v=7";
-import { copiesLeft } from "./quiet.js?v=4";
+import { levelCards, momentImage, momentLevel, momentCopies } from "./moments.js?v=8";
+import { copiesLeft } from "./quiet.js?v=5";
 
 const titles=["Блик","Тепло","Сияние","Зенит"];
 const hints=["Маленькая деталь дня. Хватит пары слов.","Тёплый эпизод, встреча или разговор.","Чувство или открытие, которое стоит запомнить.","Важный итог и то, что придаёт жизни смысл."];

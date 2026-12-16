@@ -1,4 +1,4 @@
-import { levelCards, momentImage, momentMax, momentCost, momentLevel, momentCopies } from "./moments.js?v=7";
+import { levelCards, momentImage, momentMax, momentCost, momentLevel, momentCopies } from "./moments.js?v=8";
 
 const rarities = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
 export const clockText = seconds => Math.floor(seconds/60) + ":" + String(Math.floor(seconds%60)).padStart(2,"0");

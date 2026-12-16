@@ -58,20 +58,20 @@ export function momentGrid(profile, cards, status) {
   }).join("")}</div>`;
 }
 
-// A closed course has no playable levels yet. Mask previews never change the earned level.
-export function levelCards(card,level,content,preview) {
+// A closed course has no playable levels yet. A preview never changes the earned level.
+export function levelCards(card,level,content) {
   return `<div class="level-list" data-kind="${card.group}">${Array.from({length:momentMax},(_,index)=>{
     const n=index+1;
     const locked=n>level;
     const current=n===level;
     const image=current ? momentImage(card,n) : `<img src="${momentArt(card,n)}" alt="">`;
-    const tag=preview ? "button" : "div";
     return `<section class="phrase-level${locked?" locked":""}" ${current?'aria-current="step" tabindex="-1"':""}>
       <div><h3>Уровень ${n}</h3>${content(n,locked)}</div>
-      <${tag} class="phrase-preview" ${preview ? `data-preview-mask="${n}" aria-pressed="${preview===n}" aria-label="Посмотреть маску уровня ${n}${locked?", пока закрыто":""}"` : ""}>
+      <button type="button" class="phrase-preview" data-preview-level="${n}" aria-pressed="${current}"
+        aria-label="Посмотреть уровень ${n}${locked?", пока закрыто":current?", текущий":""}">
         ${image}${locked ? '<img class="phrase-lock" src="./assets/icons/lock.svg" alt="Закрыто">' : ""}
         <b>Ур. ${n}</b>
-      </${tag}>
+      </button>
     </section>`;
   }).join("")}</div>`;
 }

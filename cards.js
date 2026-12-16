@@ -1,10 +1,10 @@
-import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=4";
-import { waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=5";
-import { courseGrid, courseDetails } from "./course-ui.js?v=5";
+import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=5";
+import { waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=6";
+import { courseGrid, courseDetails } from "./course-ui.js?v=6";
 import { quietCards } from "./quiet-catalog.js?v=1";
-import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=4";
+import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=5";
 import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, toAsset } from "./game.js?v=24";
-import { momentArt, momentImage, rarity, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=7";
+import { momentArt, momentImage, rarity, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=8";
 
 export const categories = [
   ["courses", "Курсы", "courses"], ["moments", "Моменты", "wishes"],
@@ -135,7 +135,7 @@ function cardActions(state,wild,tab) {
     ${wild?action("use","Применить"):""}`;
 }
 
-export function cardGuide(profile,card,day,mask,preview,tab="info") {
+export function cardGuide(profile,card,day,mask,tab="info") {
   const wild=card.id==="wild";
   const art=wild ? mask : card;
   const state=wild ? mastery(profile,mask,cards) : status(profile,card);
@@ -144,7 +144,7 @@ export function cardGuide(profile,card,day,mask,preview,tab="info") {
   const count=wild ? state.points : state.pieces;
   let info;
   if (tab==="info") {
-    info=wild ? `<h2>${preview && preview!==level ? "Просмотр · Уровень "+preview : "Уровень "+level}</h2>${maskDetails(profile,mask,cards,status,"info",preview)}`
+    info=wild ? `<h2>Как улучшить маску</h2>${maskDetails(profile,mask,cards,status,"info")}`
       : (card.description ? `<p>${card.description}</p>` : "") + cardInfo(profile,card,day,state);
   } else {
     info=cardOptions(profile,card,tab,mask,state);
@@ -159,11 +159,11 @@ export function cardGuide(profile,card,day,mask,preview,tab="info") {
   return `<section class="page card-guide" data-rarity="${art.theme}">
     <header class="guide-scene">
       <button data-guide-back aria-label="К картам">‹</button>
-      <h1 tabindex="-1">${title}</h1><strong>${wild ? mask.section : rarity[card.rank]}</strong>
+      <h1>${title}</h1><strong>${wild ? mask.section : rarity[card.rank]}</strong>
       ${art.theme==="legendary" ? `<svg class="guide-corona" viewBox="0 0 360 260" aria-hidden="true">
         <path d="M22 164 5 124 27 131 15 84 54 94 44 43 90 66 116 22 143 43 173 8 217 49 259 25 257 51 324 30 302 68 346 71 330 118 355 106 329 164 342 161 296 226 313 190 265 221 261 207 215 240 136 226 72 236 77 218 13 202 39 186Z"/>
       </svg>` : ""}
-      <div class="guide-portrait" data-kind="${art.group}">${momentImage(art,preview || level)}</div>
+      <div class="guide-portrait" data-kind="${art.group}">${momentImage(art,level)}</div>
       <div class="guide-stars" aria-hidden="true">${Array.from({length:8},(_,i)=>
         `<i style="left:${[10,84,21,76,15,88,30,69][i]}%;top:${34+i*17%52}%;animation-delay:-${i*.69}s"></i>`).join("")}</div>
     </header>
@@ -176,6 +176,12 @@ export function cardGuide(profile,card,day,mask,preview,tab="info") {
         </div></div>
         <div class="guide-actions">${cardActions(state,wild,tab)}</div>
       </div>
+      ${tab==="info" ? `<div class="guide-preview" hidden role="group" aria-label="Просмотр уровней">
+        <button data-step-level="-1" aria-label="Предыдущий уровень">‹</button>
+        <button data-preview-return><img src="./assets/icons/lock.svg" alt="Закрыто" hidden>
+          <span aria-live="polite"></span><b aria-hidden="true">↓</b></button>
+        <button data-step-level="1" aria-label="Следующий уровень">›</button>
+      </div>` : ""}
       <div class="guide-content">${info}</div>
     </div>
   </section>`;
