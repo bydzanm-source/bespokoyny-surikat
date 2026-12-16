@@ -563,26 +563,28 @@ export function animateGrowth(canvas, card, level) {
 }
 
 // Share one clock across visible cards and keep the stills for reduced motion.
-export function animateCardArt(screen, dialog, paintQuiet) {
+export function animateCardArt(screen, dialog, paintQuiet, paintCourse) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const pictures = [...screen.querySelectorAll("img[data-illustration]")].map(image => {
     const canvas = document.createElement("canvas");
     const landscape = image.dataset.illustration === "quiet";
-    canvas.width = landscape ? 540 : 400;
-    canvas.height = landscape ? 360 : 350;
+    const portrait = image.dataset.illustration === "courses";
+    canvas.width = landscape || portrait ? 540 : 400;
+    canvas.height = portrait ? 420 : landscape ? 360 : 350;
     canvas.className = "live-plant";
     canvas.setAttribute("aria-hidden", "true");
     image.after(canvas);
-    return { image, canvas, landscape, id: image.dataset.artId, level: Number(image.dataset.level) };
+    return { image, canvas, portrait, landscape, id: image.dataset.artId, level: Number(image.dataset.level) };
   });
   let frameId, last = 0;
   const visible = new Set();
   function frame(now) {
     if (now - last >= 1000 / 30 - 1) {
       last = now;
-      for (const { image, canvas, id, level, landscape } of pictures) {
+      for (const { image, canvas, id, level, portrait, landscape } of pictures) {
         if (!visible.has(image)) continue;
-        if (landscape) paintQuiet(canvas, id, level, now / 1000);
+        if (portrait) paintCourse(canvas, id, level, now / 1000);
+        else if (landscape) paintQuiet(canvas, id, level, now / 1000);
         else paintGrowth(canvas, id, level, 0, now / 1000);
         if (!image.classList.contains("has-motion")) image.classList.add("has-motion");
       }

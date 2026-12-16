@@ -1,6 +1,8 @@
-import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=5";
-import { practice } from "./practice.js?v=5";
-import { animateGrowth, animateCardArt } from "./moment-growth.js?v=3";
+import { paintCourse } from "./course-art.js?v=1";
+import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=1";
+import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=6";
+import { practice } from "./practice.js?v=6";
+import { animateGrowth, animateCardArt } from "./moment-growth.js?v=4";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=1";
 import { quietPlayer } from "./quiet-player.js?v=1";
 import { saveQuietPosition } from "./quiet.js?v=1";
@@ -11,22 +13,22 @@ import {
   allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
   canAddMaterial, claimDailyGift, collectibleItems, craftItem, craftOf, craftPreview, craftStars, currencies, courses as courseCatalog,
   dailyGift, dailyRecovery, equipBundle, equipItem, faithOf, finishWish,
-  gradeLesson, happinessDecay, hasDoubleStars, itemBonus, itemById, lessonOn, lessonState, lessons,
+  gradeLesson, passedLesson, happinessDecay, hasDoubleStars, itemBonus, itemById, lessonOn, lessonState, lessons,
   courseAvailable, coursePrice, fragmentsNeeded, fragmentsOf, lessonAvailable, marketItemBought, marketOffers, marketSeconds, marketWindow, nextEquipment, planDailyLesson,
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile as persistProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
-} from "./game.js?v=21";
-import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=31";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=9";
+} from "./game.js?v=22";
+import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=32";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=10";
 import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=25";
+} from "./adventure.js?v=26";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=34";
+} from "./adventure_ui.js?v=35";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -107,6 +109,7 @@ dialog.addEventListener("close", () => { pendingPurchase = null; stopPreview(); 
 
 function navigate(next, filter = "all") {
   if (!routes.has(next) || next === route) return;
+  const returnToCourse = next === "courses" && (route === "course" || route === "card") && activeCard.course;
   if (next === "courses" && route === "course") group = "courses";
   if (!["card", "courses"].includes(next)) choosing = false;
   if (next === "tutorial") introStep = 0;
@@ -119,6 +122,7 @@ function navigate(next, filter = "all") {
   else history.pushState(routeState(next), "");
   route = next;
   render();
+  if (returnToCourse) screen.querySelector(`[data-card="${activeCard.id}"]`)?.scrollIntoView({block:"nearest"});
   if (route === "missions" && miraclePending) showMiracle();
 }
 window.addEventListener("popstate", () => {
@@ -767,19 +771,6 @@ function storyPage() {
     <h2>Скоро появится</h2></section>`;
 }
 
-function courseCover(course, pieces, cover = false) {
-  const image = toAsset(course.image);
-  const colored = !course.locked || pieces >= fragmentsNeeded;
-  return `<span class="course-art ${cover ? "course-lock-cover" : ""} ${colored ? "" : "course-art-incomplete"}"
-    style="--course-pieces:${pieces / fragmentsNeeded * 100}%"><img src="${image}" alt="">
-    ${!colored && pieces ? `<img class="course-art-fill" src="${image}" alt="">` : ""}</span>`;
-}
-
-function coursePieces(pieces) {
-  return `<span class="course-piece-row" aria-hidden="true">${Array.from({ length: fragmentsNeeded }, (_, index) =>
-    `<i class="${index < pieces ? "piece-found" : ""}"></i>`).join("")}</span>`;
-}
-
 function courses() {
   screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], choosing, stories);
 }
@@ -805,6 +796,9 @@ function growCard(wild) {
   saveProfile(profile);
   render();
   const level = status(profile, activeCard).level;
+  if (activeCard.course) {
+    return revealCourse(showDialog, dialog, activeCard, level);
+  }
   if (activeCard.group === "quiet") {
     const titles = activeCard.chapters.map(chapter => chapter.items[level-1][0]);
     showDialog(level === momentMax ? "Коллекция открыта!" : "Новый уровень!", `
@@ -883,33 +877,30 @@ function practicePage() {
   clean = practice(screen, activeCard, status(profile, activeCard).level, day);
 }
 
-const lessonSteps = [["video", "Видео"], ["text", "Текст"], ["test", "Тест"]];
+const lessonSteps = [["video", "Сюжет"], ["text", "Практика"], ["test", "Тест"]];
 
 function coursePage() {
   const course = courseCatalog.find((entry) => entry.id === courseId) ?? courseCatalog[0];
+  activeCard = cards.find(card => card.id === course.id);
   if (!courseAvailable(profile, course)) {
-    const pieces = fragmentsOf(profile, course);
-    screen.innerHTML = `<section class="page courses">${back("courses", "К курсам")}
-      ${courseCover(course, pieces, true)}
-      <h1>${course.title}</h1><p class="muted">${course.intro}</p>
-      <div class="course-meter"><strong>${pieces} из ${fragmentsNeeded} обрывков</strong>${coursePieces(pieces)}</div>
-      ${pieces === fragmentsNeeded ? `<button class="primary wide" type="button" data-purchase="course" data-purchase-id="${course.id}">Открыть курс за ${coursePrice} ${uiIcon("stars")}</button>`
-        : '<p>Обрывки попадаются в сундуках и на раскопках.</p><button class="primary wide" type="button" data-go="missions">Посмотреть сундуки</button>'}</section>`;
+    screen.innerHTML = cardDetails(profile, activeCard, day, false, "info");
     return;
   }
-  const completed = course.lessons.filter((item) => lessonState(profile, item).result).length;
+  const completed = course.lessons.filter(item => passedLesson(profile, item)).length;
   const current = lessonOn(profile, day).id;
-  screen.innerHTML = `<section class="page courses">${back("courses", "К курсам")}
+  screen.innerHTML = `<section class="page courses mentor-list">${back("courses", "К курсам")}
+    ${coursePortrait(profile,course)}
     <h1>${course.title}</h1><p class="muted">${course.intro}</p>
+    <button class="secondary wide" data-card="${course.id}">К карте · Ур. ${momentLevel(profile,course)}</button>
     <div class="course-meter"><p>Пройдено ${completed} из ${course.lessons.length}</p>${progressBar(completed, course.lessons.length)}</div>
     <h2 class="course-lessons-title">Уроки</h2>
     <div class="course-list">${course.lessons.map((item, index) => {
       const { stage, result } = lessonState(profile, item);
       const step = lessonSteps.find(([id]) => id === stage)?.[1];
       const available = lessonAvailable(profile, item);
-      const status = result ? "Пройден" : !available ? "После предыдущего урока" : stage === "video" ? "Начать" : `Продолжить · ${step}`;
-      return `<button class="course-card ${result ? "lesson-completed" : ""} ${available ? "" : "lesson-locked"}" type="button" data-read="${item.id}" ${available ? "" : "disabled"}>
-        <span class="course-index" aria-hidden="true">${result ? "✓" : available ? index + 1 : uiIcon("lock")}</span>
+      const status = result?.passed ? "Пройден" : result ? "Повторить" : !available ? "После предыдущего урока" : stage === "video" ? "Начать" : `Продолжить · ${step}`;
+      return `<button class="course-card ${result?.passed ? "lesson-completed" : ""} ${available ? "" : "lesson-locked"}" type="button" data-read="${item.id}" ${available ? "" : "disabled"}>
+        <span class="course-index" aria-hidden="true">${result?.passed ? "✓" : available ? index + 1 : uiIcon("lock")}</span>
         <span class="course-card-copy"><strong>${item.title}</strong>
           <small>${status}${result ? ` · ${result.score} из ${item.questions.length}` : ""}</small>
           ${item.id === current ? '<small class="course-today">Сегодня в хотелках</small>' : ""}</span>
@@ -926,7 +917,7 @@ function lessonQuiz(item, progress) {
   const answered = progress.draft.filter((answer) => answer != null).length;
   return `<form id="lesson-quiz" autocomplete="off"><div class="lesson-section-header"><h2>Проверь себя</h2>
       <p id="quiz-count" aria-live="polite">${answered} из ${item.questions.length}</p></div>
-    <p class="muted">У каждого вопроса один правильный ответ.</p>
+    <p class="muted">${item.questions.length===1 ? "Выбери один ответ. Если ошибёшься, попробуй ещё раз." : "У каждого вопроса один правильный ответ."}</p>
     ${item.questions.map((question, index) => `<fieldset class="quiz-question">
       <legend>${index + 1}. ${question.prompt}</legend>
       ${question.choices.map((choice, option) => `<label class="quiz-choice">
@@ -938,9 +929,11 @@ function lessonQuiz(item, progress) {
   </form>`;
 }
 
-function lessonResults(item, result, daily) {
+function lessonResults(item, result, daily, course) {
+  const next = course.lessons[course.lessons.indexOf(item)+1];
+  const unlocked = courseCatalog.filter(c=>c.requires?.includes(course.id));
   const done = Boolean(maskOn(profile, day) & 8);
-  return `<section class="lesson-score"><div><h2>Результат теста</h2><p>${daily && !done ? "Ответь на вопросы ещё раз, чтобы засчитать сегодняшнюю хотелку." : "Результат сохранён"}</p></div>
+  return `<section class="lesson-score"><div><h2>Результат теста</h2><p>${!result.passed ? "Попробуй ещё раз, чтобы открыть следующий шаг." : daily && !done ? "Ответь на вопросы ещё раз, чтобы засчитать сегодняшнюю хотелку." : "Результат сохранён"}</p></div>
     <strong>${result.score}<small> / ${item.questions.length}</small></strong></section>
     ${daily && done ? `<div class="wish-mascot lesson-result-mascot">${speech(wishReplies.lesson, "list-speech")}<img src="${sprite(profile.outfit, "happy")}" alt="Сурикат"></div>` : ""}
     <ol class="quiz-review">${item.questions.map(({ prompt, choices, correct, explanation }, index) => {
@@ -951,7 +944,11 @@ function lessonResults(item, result, daily) {
         ${right ? "" : `<p class="answer-status answer-right">Правильный ответ · ${choices[correct]}</p>`}
         <p class="muted">${explanation}</p></li>`;
     }).join("")}</ol>
-    ${lessonAction("test", "Повторить тест", daily && done)}
+    ${result.copies ? `<p class="course-won">За тест +${result.copies} ${result.copies === 1 ? "копия" : "копии"} · ${course.mentor}</p>` : ""}
+    ${result.passed && (!daily || !next) ? next ? `<button class="primary wide" data-read="${next.id}">Дальше · ${next.title}</button>`
+      : `<h2>Курс пройден!</h2>${unlocked.map(c=>`<button class="primary wide" data-card="${c.id}">Доступен курс «${c.mentor}»</button>`).join("")}` : ""}
+    ${!daily || result.copies ? `<button class="secondary wide" data-card="${course.id}" data-improve>К улучшению карты</button>` : ""}
+    ${lessonAction("test", "Повторить тест", result.passed)}
     ${daily ? finishFooter() : ""}`;
 }
 
@@ -969,9 +966,8 @@ function lessonPage(daily = true) {
   let content;
   switch (progress.stage) {
     case "video":
-      content = `<div class="lesson-video" role="img" aria-label="Место для видеоролика">
-        <img src="${toAsset(course.image)}" alt=""><span class="lesson-play" aria-hidden="true">▶</span><p>Видео появится здесь</p></div>
-        <p class="lesson-intro muted">${item.intro}</p>${progress.result ? "" : lessonAction("text", "Перейти к тексту")}`;
+      content = `${coursePortrait(profile,course)}
+        <p class="lesson-intro muted">${item.intro}</p>${lessonAction("text", "К практике")}`;
       break;
     case "text":
       content = `<article class="lesson-body" aria-label="Текст урока">
@@ -980,7 +976,7 @@ function lessonPage(daily = true) {
         </article>${progress.result ? "" : lessonAction("test", "Перейти к тесту")}`;
       break;
     case "test": content = lessonQuiz(item, progress); break;
-    case "result": content = lessonResults(item, progress.result, daily); break;
+    case "result": content = lessonResults(item, progress.result, daily, course); break;
   }
   const dailyResult = daily && progress.stage === "result";
   screen.innerHTML = `<section class="page lesson-screen ${dailyResult ? "task-page" : ""}">
@@ -1016,12 +1012,20 @@ function lessonPage(daily = true) {
       updateDay();
       if (daily) return;
     }
+    const wasPassed = passedLesson(profile,item);
+    const firstFinish = !wasPassed && item === course.lessons.at(-1);
     if (!gradeLesson(profile, item, day)) return;
-    if (item.id === lessonOn(profile, day).id && !(maskOn(profile, day) & 8)) {
+    const result = lessonState(profile,item).result;
+    if (result.score === item.questions.length) result.copies = lessonCopies(profile,course,day,wasPassed);
+    if (result.passed && item.id === lessonOn(profile, day).id && !(maskOn(profile, day) & 8)) {
       mark("lesson");
     } else {
       saveProfile(profile);
       render();
+    }
+    if (firstFinish && result.passed && !dialog.open) {
+      const card = cards.find(c=>c.id === course.id);
+      revealCourse(showDialog,dialog,card,momentLevel(profile,card),true);
     }
     if (!dialog.open) screen.querySelector(".lesson-screen h1").focus({ preventScroll: true });
   });
@@ -1549,7 +1553,7 @@ function chestCards(reward) {
     reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, balance: profile.stars, tone: "gold" },
     reward.item && { title: reward.item.label, art: itemArt(reward.item.slot, reward.item), count: "×1", note: itemGrade(reward.item), tone: `tier-${reward.item.tier}` },
     pieces && { title: pieces.card.title, art: `<img src="${pieces.card.art}" alt="">`, count: `×${pieces.amount}`, tone: "violet",
-      note: pieces.joker ? "Джокер собран!" : ["moments","quiet"].includes(pieces.card.group) ? "Копии карты" : "Обрывки карты" },
+      note: pieces.joker ? "Джокер собран!" : pieces.copies ? "Копии карты" : "Обрывки карты" },
     reward.bonusItem && { title: reward.bonusItem.label, art: itemArt(reward.bonusItem.slot, reward.bonusItem), count: "×1", note: "Бонус уровня", tone: `tier-${reward.bonusItem.tier}` },
     reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, balance: profile.crystals, tone: "violet" },
     (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: uiIcon("vitality"), tone: "mint",
@@ -2152,8 +2156,10 @@ function confirmPurchase() {
   }
   saveProfile(profile);
   if (kind === "course") {
-    dialog.close();
+    const card = cards.find(c=>c.id === id);
+    momentTab = "info";
     render();
+    revealCourse(showDialog,dialog,card,1);
     return;
   }
   if (route === "wardrobe") refreshInventory();
@@ -2384,7 +2390,7 @@ function render(preserveScroll = false) {
   }
   if (screen.querySelector("[data-illustration]")) {
     const stopPage = clean;
-    const stopArt = animateCardArt(screen, dialog, paintQuiet);
+    const stopArt = animateCardArt(screen, dialog, paintQuiet, paintCourse);
     clean = () => { stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;
@@ -2458,9 +2464,22 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return;
   }
   if (button.dataset.card) {
-    momentTab = choosing ? "upgrade" : "info";
+    momentTab = choosing || button.hasAttribute("data-improve") ? "upgrade" : "info";
     activeCard = cards.find(card => card.id === button.dataset.card);
+    group = activeCard.group;
+    if (route === "card") {
+      history.replaceState(routeState(), "");
+      return render();
+    }
     navigate("card");
+    return;
+  }
+  if (button.dataset.exercise) {
+    syncProfile(profile);
+    const bonus = completeExercise(profile,activeCard,Number(button.dataset.exercise));
+    saveProfile(profile);
+    render(true);
+    if (bonus) sparkle(screen.querySelector(".course-extra"), "#ffd67a", 48, 65);
     return;
   }
   if (button.hasAttribute("data-start-card")) return startCard();
@@ -2508,6 +2527,10 @@ document.querySelector("#app").addEventListener("click", (event) => {
   else if (button.dataset.companion) navigate(button.dataset.companion);
   if (button.dataset.read) {
     readingId = button.dataset.read;
+    if (route === "read") {
+      history.replaceState(routeState(), "");
+      return render();
+    }
     navigate("read");
   }
   if (button.dataset.course) {

@@ -1,3 +1,4 @@
+import { journeys } from "./course-catalog.js?v=1";
 import { discoveries } from "./discoveries.js?v=1";
 export const outfits = [
   { id: "plain", label: "В белой майке", rarity: "Обычный" },
@@ -244,7 +245,7 @@ export function loadProfile() {
     profile.heisenbergPurchased = stored.heisenbergPurchased === true;
     profile.coachPurchased = stored.coachPurchased === true;
     profile.unlockedCourses = Object.fromEntries(courses.filter((course) => course.locked &&
-      (stored.unlockedCourses?.[course.id] === true || (!Object.hasOwn(stored, "unlockedCourses") && fragmentsOf(profile, course) === fragmentsNeeded)))
+      (stored.unlockedCourses?.[course.id] === true || (course.classic && !Object.hasOwn(stored, "unlockedCourses") && fragmentsOf(profile, course) === fragmentsNeeded)))
       .map(({ id }) => [id, true]));
     profile.postcard = profile.postcard === true;
     for (const slot of Object.keys(wardrobeSlots)) {
@@ -552,7 +553,10 @@ export function finishWish(profile, day, id) {
   const wish = wishesOn(profile, day).find((item) => item.id === id);
   const mask = maskOn(profile, day);
   if (!wish || mask & wish.bit) return null;
-  if (id === "lesson" && lessonState(profile, lessonOn(profile, day)).result?.day !== day) return null;
+  if (id === "lesson") {
+    const result = lessonState(profile, lessonOn(profile, day)).result;
+    if (result?.day !== day || !result.passed) return null;
+  }
   const doubled = hasDoubleStars(profile, day);
   const stars = doubled ? 200 : 100;
   const happiness = Math.min(wishHappiness(profile), 100 - profile.happiness);
@@ -662,7 +666,7 @@ const pauseLessons = [
 
 export const fragmentsNeeded = 5;
 export const coursePrice = 500;
-export const courses = [
+const classics = [
   { id: "small-pauses", title: "Маленькие паузы", intro: "Пять коротких практик для обычного дня.",
     image: "cave_lesson.webp", lessons: pauseLessons },
   { id: "kind-habits", title: "Привычки без рывка", intro: "Три урока о том, как начать маленькое дело и к нему возвращаться.",
@@ -726,9 +730,17 @@ export const courses = [
       ] }
     ] }
 ];
+export const courses = [...journeys, ...classics.map((course, rank) => ({
+  ...course, classic: true, rank, mentor: ["Хранитель", "Проводник", "Друг"][rank], topic: course.title
+}))];
 export const lessons = courses.flatMap((course) => course.lessons);
 export const fragmentsOf = (profile, course) => Math.min(fragmentsNeeded, Math.max(0, Number(profile.courseFragments[course.id]) || 0));
-export const courseAvailable = (profile, course) => !course.locked || profile.unlockedCourses[course.id] === true;
+export function courseAvailable(profile, course) {
+  return !course.locked || profile.unlockedCourses[course.id] === true ||
+    !!course.requires?.some(id => courses.find(c => c.id === id).lessons.every(item => passedLesson(profile, item)));
+}
+
+export const passedLesson = (profile, lesson) => !!profile.lessonProgress[lesson.id]?.result?.passed;
 
 export function unlockCourse(profile, id) {
   const course = courses.find((entry) => entry.id === id);
@@ -742,12 +754,17 @@ export function lessonAvailable(profile, lesson) {
   const course = courses.find((entry) => entry.lessons.includes(lesson));
   if (!course || !courseAvailable(profile, course)) return false;
   const index = course.lessons.indexOf(lesson);
-  return Boolean(lessonState(profile, lesson).result || index === 0 || lessonState(profile, course.lessons[index - 1]).result);
+  return index === 0 || passedLesson(profile, lesson) || passedLesson(profile, course.lessons[index - 1]);
 }
 
 export function lessonOn(profile, day) {
-  const planned = pauseLessons.find((lesson) => lesson.id === profile.activityDays[day]?.dailyLesson);
-  if (planned) return planned;
+  const planned = lessons.find((lesson) => lesson.id === profile.activityDays[day]?.dailyLesson);
+  if (planned && lessonAvailable(profile,planned)) return planned;
+  const active = journeys.find(c => c.id === profile.currentCourse);
+  if (active && courseAvailable(profile,active)) {
+    const next = active.lessons.find(item => !passedLesson(profile,item));
+    if (next) return next;
+  }
   const preferred = (chapterOn(profile, day) - 1) % pauseLessons.length;
   return pauseLessons.slice(0, preferred).find((lesson) => !lessonState(profile, lesson).result) ?? pauseLessons[preferred];
 }
@@ -772,7 +789,8 @@ function normalizeLessonProgress(stored) {
     if (!entry && !read) continue;
     const answers = validAnswers(lesson, entry?.result?.answers);
     const result = answers.every((answer) => answer != null)
-      ? { answers, score: scoreAnswers(lesson, answers), day: Number.isSafeInteger(entry.result.day) ? entry.result.day : null }
+      ? { answers, score: scoreAnswers(lesson, answers),
+          passed: entry.result.passed !== false, copies: Number(entry.result.copies) || 0, day: Number.isSafeInteger(entry.result.day) ? entry.result.day : null }
       : null;
     const stage = ["video", "text", "test"].includes(entry?.stage) ? entry.stage : result ? "result" : read ? "test" : "video";
     records[lesson.id] = { stage, draft: validAnswers(lesson, entry?.draft), result };
@@ -790,8 +808,12 @@ export function gradeLesson(profile, lesson, day) {
   if (progress.stage !== "test") return false;
   const answers = validAnswers(lesson, progress.draft);
   if (answers.some((answer) => answer == null)) return false;
+  const score = scoreAnswers(lesson, answers);
+  const course = courses.find(c => c.lessons.includes(lesson));
+  if (!course.classic) profile.currentCourse = course.id;
+  const passed = !!progress.result?.passed || course.classic === true || score === lesson.questions.length;
   profile.lessonProgress[lesson.id] = {
-    stage: "result", draft: emptyAnswers(lesson), result: { answers, score: scoreAnswers(lesson, answers), day }
+    stage: "result", draft: emptyAnswers(lesson), result: { answers, score, passed, day }
   };
   return true;
 }

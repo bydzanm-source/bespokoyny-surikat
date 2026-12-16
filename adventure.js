@@ -1,8 +1,8 @@
-import { drawPieces } from "./cards.js?v=5";
+import { drawPieces } from "./cards.js?v=6";
 import {
-  collectibleItems, courses, dayMarketProgress, fragmentsNeeded, fragmentsOf,
+  collectibleItems, courses, courseAvailable, dayMarketProgress, fragmentsNeeded, fragmentsOf,
   hasDoubleStars, itemById, maskOn, quantityOf, walkGoal, wishCount
-} from "./game.js?v=21";
+} from "./game.js?v=22";
 
 export const chestTypes = {
   common: { title: "Походный сундук", rarity: "Обычный", glyph: "✦", stars: 25, price: 2 },
@@ -57,7 +57,7 @@ function grantItem(profile, id) {
   return item;
 }
 
-const incompleteCourses = (profile) => courses.filter((entry) => entry.locked && fragmentsOf(profile, entry) < fragmentsNeeded);
+const incompleteCourses = (profile) => courses.filter((entry) => !courseAvailable(profile, entry) && fragmentsOf(profile, entry) < fragmentsNeeded);
 
 function grantFragment(profile) {
   const course = pick(incompleteCourses(profile));
