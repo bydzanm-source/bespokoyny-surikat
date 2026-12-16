@@ -2249,11 +2249,10 @@ function render(preserveScroll = false) {
   const selected = route === "wardrobe" ? "courses" : route;
   tabs.hidden = !areas.some(([id]) => id === selected);
   caveReturn.hidden = !tabs.hidden || route === "welcome" || route === "tutorial";
-  const icons = { dailyshop: "store", courses: "cards" };
   tabs.innerHTML = areas.map(([id, label]) => {
     const gift = id === "dailyshop" && !profile.giftDays[day];
     return `<button class="tab" type="button" aria-label="${label}" data-go="${id}" ${selected === id ? 'aria-current="page"' : ""}>
-      <span class="tab-icon">${uiIcon(icons[id] ?? id)}${gift ? '<i class="shop-dot" aria-hidden="true"></i>' : ""}</span>
+      <span class="tab-icon">${uiIcon("nav/" + id)}${gift ? '<i class="shop-dot" aria-hidden="true"></i>' : ""}</span>
       ${selected === id ? label : ""}</button>`;
   }).join("");
   if (!tabs.hidden && previousTab && previousTab !== selected && !matchMedia("(prefers-reduced-motion: reduce)").matches) {

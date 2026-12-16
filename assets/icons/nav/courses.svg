@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="brass" x1=".1" y1=".1" x2=".86" y2="1">
+      <stop stop-color="#fff7c0"/><stop offset=".25" stop-color="#e4b469"/><stop offset=".5" stop-color="#89502e"/><stop offset=".75" stop-color="#ffdc8c"/><stop offset="1" stop-color="#a56937"/>
+    </linearGradient>
+    <linearGradient id="ink" x1=".05" y1="0" x2=".92" y2="1">
+      <stop stop-color="#769797"/><stop offset=".3" stop-color="#255769"/><stop offset=".65" stop-color="#142642"/><stop offset="1" stop-color="#0e162a"/>
+    </linearGradient>
+    <path id="card" d="M27 21 34 14H78L85 21V93L78 100H34L27 93Z"/>
+    <g id="back">
+      <use href="#card" fill="url(#brass)" stroke="#19101c" stroke-width="4"/>
+      <path d="M33 24 38 20H74L79 24V90L74 94H38L33 90Z" fill="currentColor"/>
+      <path d="M38 52V29L44 25H68L74 29V52L56 80Z" stroke="#ffde97" fill="none" stroke-width="1.8"/>
+    </g>
+  </defs>
+  <use href="#back" color="#843848" transform="rotate(-21 56 93)"/>
+  <use href="#back" color="#21635a" transform="rotate(21 56 93)"/>
+  <use href="#card" fill="url(#brass)" stroke="#201625" stroke-width="4"/>
+  <path d="M33 24 38 20H74L79 24V90L74 94H38L33 90Z" fill="url(#ink)" stroke="#55352a" stroke-width="2"/>
+  <g fill="none" stroke="#debb77" stroke-width="2">
+    <path d="M37 39V30Q44 30 44 24H68Q68 30 75 30V39M37 75V84Q44 84 44 90H68Q68 84 75 84V75"/>
+    <circle cx="56" cy="57" r="15"/>
+  </g>
+  <path d="M56 30 62 50 77 57 62 63 56 84 50 63 35 57 50 51Z" fill="url(#brass)" stroke="#211929" stroke-width="2"/>
+  <path d="M56 32V57L50 51ZM36 57H56L50 63ZM56 57 62 63 56 81ZM56 57 62 51 75 57Z" fill="#fff5c0"/>
+  <path d="M56 49 63 57 56 65 49 57Z" fill="#68e4d7" stroke="#553327" stroke-width="2.5"/>
+  <path d="M56 50V57H50Z" fill="#fff"/>
+</svg>

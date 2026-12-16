@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="stone" x1=".24" y1="0" x2=".62" y2="1">
+      <stop stop-color="#b7c8c8"/><stop offset=".32" stop-color="#65727d"/><stop offset=".67" stop-color="#424153"/><stop offset="1" stop-color="#251b2c"/>
+    </linearGradient>
+    <radialGradient id="fire" cy=".84" r=".86">
+      <stop stop-color="#fffbd2"/><stop offset=".28" stop-color="#ffc762"/><stop offset=".59" stop-color="#db6829"/><stop offset=".85" stop-color="#652425"/><stop offset="1" stop-color="#2c1423"/>
+    </radialGradient>
+    <linearGradient id="way" x2="0" y2="1">
+      <stop stop-color="#fff4ad"/><stop offset=".35" stop-color="#fea743"/><stop offset="1" stop-color="#974338"/>
+    </linearGradient>
+  </defs>
+  <path d="M5 89 12 62 21 54 28 34 42 27 53 13 70 17 81 33 90 38 97 56 105 67 109 88 93 95 17 95Z" fill="url(#stone)" stroke="#181323" stroke-width="4"/>
+  <path d="M9 83 14 62 24 55 31 35 44 28 55 15 67 18 56 24 55 31 36 42 30 59 20 67Z" fill="#b5bfc2"/>
+  <path d="M55 15 44 28 32 35 27 47 37 37 49 32 48 28 57 19 67 18Z" fill="#ffefc1"/>
+  <path d="M70 18 66 32 74 40 86 41 80 34ZM89 42 86 59 95 66 102 83 104 68 96 57Z" fill="#364053"/>
+  <path d="M20 88 28 58 45 39 61 34 77 42 87 55 95 89Z" fill="#2a2030" stroke="#151320" stroke-width="3"/>
+  <path d="M23 87 29 59 46 41 62 36 74 43 54 45 37 61 30 86Z" fill="#736157"/>
+  <path d="M30 89 37 62 51 49 64 46 76 57 84 76 85 89Z" fill="url(#fire)"/>
+  <path d="M34 87 40 67 45 62 41 76 43 84 54 82 62 83 72 79 74 67 81 86Z" fill="#ae4e25"/>
+  <path d="M46 83 67 82 78 87 70 91 92 100 17 100 46 91 37 88Z" fill="url(#way)" stroke="#43212a" stroke-width="2"/>
+  <path d="M39 88 72 87 51 90ZM34 96 54 92 71 94Z" fill="#ffe5a0"/>
+  <path d="M8 87 19 78 29 81 32 91 20 94 6 92ZM78 90 88 77 98 77 107 88 101 93 87 95Z" fill="#353040" stroke="#171725" stroke-width="3"/>
+  <path d="M8 87 19 79 28 82 17 84ZM81 89 89 78 97 78 92 82Z" fill="#ab9a80"/>
+  <path d="M62 46 76 55 84 74M30 83 37 63 51 49" stroke="#ffb053" stroke-width="2.6" fill="none"/>
+</svg>
