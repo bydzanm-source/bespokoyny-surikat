@@ -13,7 +13,9 @@ export function momentArt(card, level) {
   return `./assets/moments/${card.id}-${level}.webp`;
 }
 
-const art = (card, level) => `<img src="${momentArt(card, level)}" alt="" draggable="false">`;
+export function momentImage(card, level) {
+  return `<img src="${momentArt(card, level)}" data-plant="${card.id}" data-level="${level}" alt="" draggable="false">`;
+}
 
 export function momentLevel(profile, card) {
   return Math.min(momentMax, Math.max(1, Math.floor(Number(profile.cardLevels[card.id]) || 1)));
@@ -49,7 +51,7 @@ export function momentGrid(profile, cards, status) {
     const { level, need, pieces, ready } = status(profile, card);
     return `<button class="moment-card ${ready ? "is-ready" : ""}" type="button" data-card="${card.id}"
       data-rarity="${card.theme}" aria-label="${card.title}, ${rarity[card.rank]}, уровень ${level}${need ? `, копии ${pieces} из ${need}` : ""}">
-      <span class="moment-art">${art(card, level)}</span>
+      <span class="moment-art">${momentImage(card, level)}</span>
       <span class="moment-level">Ур. ${level}</span>
       <span class="moment-copies">${need ? `${pieces} / ${need}` : "Макс."}</span>
     </button>`;
@@ -63,7 +65,7 @@ export function momentDetails(profile, card, day, tab, state) {
   const copy = profile.activityDays[day]?.momentCopy;
   return `<section class="page courses deck moment-detail" data-rarity="${card.theme}">
     <button class="deck-back" data-go="courses">‹ К картам</button>
-    <div class="moment-hero">${art(card, level)}</div>
+    <div class="moment-hero">${momentImage(card, level)}</div>
     <div class="moment-heading"><span class="moment-rarity">${rarity[card.rank]}</span><h1>${card.title}</h1></div>
     <div class="moment-tabs" role="group" aria-label="Раздел карты">
       <button type="button" data-moment-tab="info" aria-pressed="${!upgrade}">Инфо</button>

@@ -1,7 +1,7 @@
-import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=3";
-import { practice } from "./practice.js?v=3";
-import { animateGrowth } from "./moment-growth.js?v=1";
-import { momentArt, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=2";
+import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=4";
+import { practice } from "./practice.js?v=4";
+import { animateGrowth, animateMoments } from "./moment-growth.js?v=2";
+import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=3";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { sparkle, revealCards } from "./effects.js?v=2";
 import {
@@ -19,11 +19,11 @@ import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=23";
+} from "./adventure.js?v=24";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=32";
+} from "./adventure_ui.js?v=33";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -819,7 +819,7 @@ function momentPractice() {
   const count = level * 6;
   screen.innerHTML = `<section class="page courses deck moment-detail moment-practice" data-rarity="${card.theme}">
     <button class="deck-back" type="button" data-go="card">‹ К карте</button>
-    <div class="moment-hero"><img src="${momentArt(card, level)}" alt=""></div>
+    <div class="moment-hero">${momentImage(card, level)}</div>
     <div class="moment-heading"><h1>${card.title}</h1></div>
     <div class="moment-panel">
       <blockquote aria-live="polite">«${escapeHtml(momentPhrase(card, level, day, momentOffset))}»</blockquote>
@@ -2353,6 +2353,7 @@ function render(preserveScroll = false) {
     case "course": coursePage(); break;
     case "album": albumPage(); break;
   }
+  if (screen.querySelector("[data-plant]")) clean = animateMoments(screen, dialog);
   screen.scrollTop = scroll;
 }
 
@@ -2402,15 +2403,13 @@ document.querySelector("#app").addEventListener("click", (event) => {
     if (route !== "courses") navigate("courses");
     else {
       history.replaceState(routeState(), "");
-      courses();
+      render(true);
     }
     return;
   }
   if (button.dataset.momentTab) {
     momentTab = button.dataset.momentTab;
-    const top = screen.scrollTop;
-    screen.innerHTML = cardDetails(profile, activeCard, day, choosing, momentTab);
-    screen.scrollTop = top;
+    render(true);
     screen.querySelector(`[data-moment-tab="${momentTab}"]`).focus({ preventScroll: true });
     return;
   }
