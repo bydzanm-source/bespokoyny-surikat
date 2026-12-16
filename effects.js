@@ -68,13 +68,14 @@ export function revealCards(stage, source) {
   const dx = source.x + source.width / 2 - dest.x - dest.width / 2;
   const dy = source.y + source.height / 2 - dest.y - dest.height / 2;
   const mouth = chest.querySelector(".chest-sparkles").getBoundingClientRect();
-  chest.animate([
+  if (dx || dy || source.width !== dest.width) chest.animate([
     { transform: `translate(${dx}px,${dy}px) scale(${source.width / dest.width})` },
     { transform: "translateY(-7px) scale(.97)", offset: .78 },
     { transform: "none" }
   ], { duration: 390, easing: "cubic-bezier(.22,.7,.35,1)" });
   stage.querySelectorAll(".chest-card-grid li").forEach((card, index) => {
     const box = card.getBoundingClientRect();
+    if (box.top >= window.innerHeight) return;
     const x = mouth.x - box.x - box.width / 2;
     const y = mouth.y - box.y - box.height / 2;
     card.animate([

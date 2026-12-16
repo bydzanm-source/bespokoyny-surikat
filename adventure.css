@@ -349,10 +349,29 @@
 .checkout-preview .item-art { display: grid; place-items: center; width: min(80%, 200px); height: 100px; background: #f7effa; }
 .checkout-preview strong { font: 700 19px/1.12 var(--serif); }
 .checkout-preview small { color: #695276; }
-.checkout-preview .loot-chest { --box: 63px; }
+.checkout-preview .loot-chest { --box: clamp(62px, 12dvh, 105px); }
 .checkout-timer, .checkout-balance { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px; font-size: 12px; color: #624e6e; text-align: center; }
 .checkout-balance .ui-icon, .checkout-pay .ui-icon { width: 20px; height: 20px; }
 .checkout-pay { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 18px; }
+#dialog:has(.chest-quantity) { text-align: center; max-height: 94dvh; }
+#dialog:has(.chest-quantity) h2 { font-size: clamp(17px, 5.3vw, 22px); }
+#dialog:has(.chest-quantity) .checkout-preview {
+  background: radial-gradient(ellipse at 50% 20%, #7768a2, #332958 76%);
+  box-shadow: inset 0 0 0 2px #402944, inset 0 0 0 4px #f2bf6e;
+  color: #fff1bb;
+}
+#dialog:has(.chest-quantity) .checkout-preview small { color: #fff0e1; }
+#dialog:has(.chest-quantity) .item-art { height: clamp(62px, 12dvh, 105px); background: none; }
+.chest-quantity { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 9px; margin: 0 auto 10px; max-width: 232px; }
+#dialog .chest-quantity button { font-size: 32px; line-height: 1; padding: 0 0 4px; }
+#dialog .chest-quantity input {
+  text-align: center; padding: 2px; font-size: 22px; font-weight: 900; color: #382342;
+  border: 2px solid #6f4833; border-radius: 12px; background: #fff9e6; box-shadow: inset 0 3px 4px #84491138, 0 2px #fff3bd;
+  appearance: textfield;
+}
+.chest-quantity input::-webkit-inner-spin-button, .chest-quantity input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+#dialog .chest-quantity-note { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: #335534; }
+#dialog .chest-quantity:has([aria-invalid=true]) + p { color: #912929; }
 .checkout-pay > span { font-size: 13px; }
 .inventory-groups { display: grid; gap: 7px; }
 .inventory-group { padding: 0 8px; border: 1px solid #dbc5e6; border-radius: 12px; background: #f9eef9; }

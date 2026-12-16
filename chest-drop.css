@@ -120,3 +120,27 @@
   from { transform:translateX(-100%); }
   to { transform:translateX(100%); }
 }
+
+#dialog:has(.open-stack) { max-height: 95dvh; }
+#dialog:has(.open-stack) .chest-preview-art .loot-chest { --box: clamp(70px, 16dvh, 136px); }
+#dialog:has(.open-stack) h2 { font-size: clamp(17px, 5.2vw, 22px); }
+.chest-preview .open-stack { margin-top: 14px; }
+.chest-batch { height: 100dvh; grid-template-rows: minmax(0, 1fr) auto; }
+.chest-batch .chest-stage { min-height: 0; grid-template-rows: auto minmax(0, 1fr); align-content: start; }
+.chest-batch .chest-stage .chest-prop { grid-row: 1; --prop-size: min(18dvh, 152px); }
+.chest-batch .chest-card-spot { align-content: start; grid-template-rows: auto minmax(0, 1fr); }
+.chest-batch .chest-card-spot h2 { font-size: clamp(17px, 5vw, 23px); color: #ffe9a7; }
+.chest-batch .chest-card-grid {
+  pointer-events: auto;
+  align-content: start;
+  width: min(100%, 356px);
+  padding: 8px 8px 16px;
+  row-gap: 16px;
+  overscroll-behavior: contain;
+}
+.chest-batch:not(.collecting) .chest-card-grid { overflow-y: auto; }
+.chest-batch .chest-card-grid li { font-size: 12px; }
+.chest-batch .chest-action { width: min(100%, 300px); }
+@media (max-width: 350px) {
+  .chest-batch .chest-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

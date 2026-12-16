@@ -31,16 +31,19 @@ const activityOn = (profile, day) => profile.activityDays[day] ??= {};
 const itemRoll = (tier) => pick(collectibleItems.filter((item) => item.tier === tier && item.currency && !item.exclusive)).id;
 
 export const chestCount = (profile, key) => Object.hasOwn(chestTypes, key) ? count(profile.chestCounts[key]) : 0;
-function addChest(profile, key) {
-  profile.chestCounts[key] = chestCount(profile, key) + 1;
+function addChest(profile, key, quantity = 1) {
+  profile.chestCounts[key] = chestCount(profile, key) + quantity;
 }
 
-export function buyChest(profile, key) {
-  if (!Object.hasOwn(chestTypes, key)) return false;
-  const { price } = chestTypes[key];
-  if (profile.crystals < price || chestCount(profile, key) >= Number.MAX_SAFE_INTEGER) return false;
-  profile.crystals -= price;
-  addChest(profile, key);
+export function chestLimit(profile, key) {
+  if (!Object.hasOwn(chestTypes, key)) return 0;
+  return Math.min(Math.floor(count(profile.crystals) / chestTypes[key].price), Number.MAX_SAFE_INTEGER - chestCount(profile, key));
+}
+
+export function buyChest(profile, key, quantity = 1) {
+  if (!count(quantity) || quantity > chestLimit(profile, key)) return false;
+  profile.crystals -= chestTypes[key].price * quantity;
+  addChest(profile, key, quantity);
   return true;
 }
 
@@ -76,10 +79,24 @@ function rollChest(profile, day, key) {
   };
 }
 
-export function openChest(profile, day, key) {
-  if (!chestCount(profile, key)) return null;
-  profile.chestCounts[key]--;
-  return rollChest(profile, day, key);
+export function openChest(profile, day, key, quantity = 1) {
+  if (!count(quantity) || quantity > chestCount(profile, key)) return null;
+  profile.chestCounts[key] -= quantity;
+  if (quantity === 1) return rollChest(profile, day, key);
+
+  // Roll in order so completed cards leave the pool before the next draw.
+  const items = new Map(), drops = new Map();
+  const before = profile.stars;
+  for (let i = 0; i < quantity; i++) {
+    const { item, pieces } = rollChest(profile, day, key);
+    if (item) items.set(item, (items.get(item) || 0) + 1);
+    const previous = drops.get(pieces.card.id);
+    if (previous) {
+      previous.amount += pieces.amount;
+      if (pieces.joker) previous.jokers++;
+    } else drops.set(pieces.card.id, { ...pieces, jokers: pieces.joker ? 1 : 0 });
+  }
+  return { key, quantity, stars: profile.stars - before, items, drops: [...drops.values()].sort((a,b) => b.card.rank - a.card.rank) };
 }
 
 export function claimLevelReward(profile, day, level) {

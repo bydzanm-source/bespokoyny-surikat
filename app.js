@@ -1,6 +1,6 @@
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
 import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=4";
-import { collectLoot } from "./chest-collect.js?v=1";
+import { collectLoot } from "./chest-collect.js?v=2";
 import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
@@ -18,7 +18,7 @@ import { quietPlayer } from "./quiet-player.js?v=2";
 import { saveQuietPosition } from "./quiet.js?v=5";
 import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=8";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
-import { sparkle, revealCards } from "./effects.js?v=2";
+import { sparkle, revealCards } from "./effects.js?v=3";
 import {
   allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
   canAddMaterial, claimDailyGift, collectibleItems, craftItem, craftOf, craftPreview, craftStars, currencies, courses as courseCatalog,
@@ -31,14 +31,14 @@ import {
 import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=33";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
 import {
-  buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
+  buyChest, chestCount, chestLimit, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=33";
+} from "./adventure.js?v=34";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=42";
+} from "./adventure_ui.js?v=43";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -1737,8 +1737,9 @@ function previewLevel(level) {
   showChestPreview(levelRewards[level - 1].chest, `Награда ${level}-го уровня`, level);
 }
 
-function showChestPreview(key, title, level) {
-  if (!Object.hasOwn(chestTypes, key) || (!level && !chestCount(profile, key))) return;
+function showChestPreview(key, title, level, quantity = 1) {
+  const stock = level ? 0 : chestCount(profile, key);
+  if (!level && !stock) return;
   const { title: name, rarity, stars } = chestTypes[key];
   const extra = level ? levelRewards[level - 1].extra : {};
   const starAmount = (stars + (extra.stars ?? 0)) * (hasDoubleStars(profile, day) ? 2 : 1);
@@ -1746,6 +1747,7 @@ function showChestPreview(key, title, level) {
   showDialog(title ?? name, `<section class="chest-preview chest-theme-${key}">
     <div class="chest-preview-art">${chestArt(key)}</div>
     ${title ? `<strong class="chest-preview-name">${name}</strong>` : ""}<p class="chest-rarity">${rarity}</p>
+    ${stock > 1 ? `<p class="chest-bonus">В запасе ×${prettyCount(stock)} · Награды за один</p>` : ""}
     <ul class="chest-preview-loot" aria-label="Содержимое сундука">
       <li>${uiIcon("stars")}<strong>+${prettyCount(starAmount)}</strong><small>Звёзды</small></li>
       <li>${uiIcon("wardrobe")}<strong>${bonusItem ? "×2" : "×1"}</strong><small>${bonusItem ? "Предмета" : "Предмет"}</small></li>
@@ -1754,7 +1756,8 @@ function showChestPreview(key, title, level) {
     ${bonusItem ? `<p class="chest-bonus">Бонус уровня · ${escapeHtml(bonusItem)}</p>` : ""}
     ${extra.crystals ? `<p class="chest-bonus">${uiIcon("crystals")} +${extra.crystals} кристаллов · до +${extra.vitality}% сил</p>` : ""}
     <button type="button" class="chest-action" data-reveal-chest="${key}"
-      ${level ? `data-reveal-level="${level}"` : ""}>Открыть сундук</button></section>`, "Позже");
+      ${level ? `data-reveal-level="${level}"` : ""}>${stock > 1 ? "Открыть один" : "Открыть сундук"}</button>
+    ${stock > 1 ? `<button type="button" class="chest-action open-stack" data-open-stack="${key}" data-open-count="${stock}">Открыть все ×${prettyCount(stock)}</button>` : ""}</section>`, quantity > 1 ? "Оставить в «Хотелках»" : "Позже");
   dialog.querySelector(".dialog-actions button").className = "secondary";
   const atlas = new Image();
   atlas.src = toAsset(`chest_${({ common: "wood", rare: "moon", epic: "crystal" })[key]}.png`);
@@ -1762,12 +1765,30 @@ function showChestPreview(key, title, level) {
   dialog.querySelector("[data-reveal-chest]").focus({ preventScroll: true });
 }
 
+function chestItem(item, amount = 1) {
+  return { title: item.label, art: itemArt(item.slot, item), count: "×" + amount, note: itemGrade(item), tone: `tier-${item.tier}` };
+}
+
 function chestCards(reward) {
   const { pieces } = reward;
+  if (reward.drops) {
+    const cards = chestCards({ stars: reward.stars });
+    for (const drop of reward.drops) {
+      const [card] = chestCards({ pieces: drop });
+      if (drop.card.id === "wild") {
+        card.title = drop.jokers ? "Обрывки · собрано джокеров ×" + drop.jokers : "Обрывок джокера";
+        card.count = "+" + drop.amount;
+        card.art = shardArt(false);
+      }
+      cards.push(card);
+    }
+    for (const [item, amount] of reward.items) cards.push(chestItem(item, amount));
+    return cards;
+  }
   const drop = pieces && ["common", "rare", "epic", "legendary"][pieces.card.rank];
   return [
     reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, currency: "stars", balance: profile.stars, tone: "gold" },
-    reward.item && { title: reward.item.label, art: itemArt(reward.item.slot, reward.item), count: "×1", note: itemGrade(reward.item), tone: `tier-${reward.item.tier}` },
+    reward.item && chestItem(reward.item),
     pieces && pieces.card.id === "wild" ? {
       title: pieces.joker ? "Джокер собран!" : "Обрывок джокера", art: shardArt(pieces.joker),
       count: pieces.joker ? "+1" : "1 / 2", tone: drop, drop,
@@ -1832,8 +1853,8 @@ function playChest(key, reward, focusAfter) {
       <div class="chest-card-spot" aria-live="polite"></div>
       <button class="chest-prop" type="button" aria-label="Открыть крышку">
         <span class="chest-sparkles" aria-hidden="true">${rewardSparks(13)}</span>
-        <span class="chest-shut">${chestArt(key)}</span>
-        <span class="chest-base">${chestArt(key, true)}</span><span class="chest-lid">${chestArt(key, true)}</span>
+        ${reward.drops ? chestArt(key, true) : `<span class="chest-shut">${chestArt(key)}</span>
+        <span class="chest-base">${chestArt(key, true)}</span><span class="chest-lid">${chestArt(key, true)}</span>`}
         <span class="chest-counter" hidden></span>
       </button>
     </div>
@@ -1861,6 +1882,7 @@ function playChest(key, reward, focusAfter) {
 
   function summary() {
     clearDrop();
+    if (reward.drops) stage.parentElement.classList.add("chest-batch");
     const start = prop.getBoundingClientRect();
     stage.querySelectorAll(".loot-trail, .gold-piece").forEach(el => el.remove());
     stage.classList.remove("first-chest-draw");
@@ -1868,13 +1890,13 @@ function playChest(key, reward, focusAfter) {
     stage.dataset.chestStage = "summary";
     counter.hidden = true;
     prop.disabled = true;
-    spot.innerHTML = `<h2 id="dialog-title">Твои награды</h2>
+    spot.innerHTML = `<h2 id="dialog-title">${reward.drops ? "Открыто сундуков · " + prettyCount(reward.quantity) : "Твои награды"}</h2>
       <ul class="chest-card-grid">${cards.map((card, index) => `<li style="--card-order:${index}">
         ${cardArt(card, true)}<b>${escapeHtml(card.title)}</b><span class="chest-sr-only"> ${card.count}</span></li>`).join("")}</ul>`;
     if (reward.pieces) action.insertAdjacentHTML("beforebegin",
       `<button class="chest-link" type="button" data-reward-card="${reward.pieces.card.id}">${reward.pieces.card.id==="wild"?"К джокерам":"К карте"}</button>`);
     drawItemArt(spot);
-    if (reward.pieces) mountFrames(spot);
+    if (reward.pieces || reward.drops) mountFrames(spot);
     revealCards(stage, start);
     action.textContent = "Забрать";
     action.focus({ preventScroll: true });
@@ -1964,15 +1986,22 @@ function playChest(key, reward, focusAfter) {
   }, { once: true });
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
-  prop.focus({ preventScroll: true });
+  if (reward.drops) action.click();
+  else prop.focus({ preventScroll: true });
 }
 
-function revealChest(key, level) {
+function revealChest(key, level, quantity = 1) {
   updateDay();
   syncProfile(profile);
-  const reward = level ? claimLevelReward(profile, day, level) : openChest(profile, day, key);
+  if (quantity > 1 && quantity !== chestCount(profile, key)) {
+    if (chestCount(profile, key)) showChestPreview(key);
+    else dialog.close();
+    return;
+  }
+  const reward = level ? claimLevelReward(profile, day, level) : openChest(profile, day, key, quantity);
   if (reward) {
     if (reward.pieces) rememberArrival(profile, reward.pieces);
+    for (const drop of reward.drops ?? []) rememberArrival(profile, drop);
     saveProfile(profile);
     markArrivals(profile);
   }
@@ -2311,6 +2340,33 @@ function purchaseOffer(kind, id, period) {
   return null;
 }
 
+function setupChestQuantity(order) {
+  const max = chestLimit(profile, order.id);
+  const input = dialog.querySelector("#chest-quantity");
+  const [less, more] = dialog.querySelectorAll(".chest-quantity button");
+  const pay = dialog.querySelector("[data-confirm-purchase]");
+  const note = dialog.querySelector(".chest-quantity-note");
+  input.max = Math.max(1, max);
+  function update() {
+    const n = input.valueAsNumber;
+    const valid = /^[0-9]+$/.test(input.value) && Number.isSafeInteger(n) && n > 0;
+    order.quantity = valid ? n : 0;
+    less.disabled = !valid || n <= 1;
+    more.disabled = !max || (valid && n >= max);
+    pay.disabled = !valid || n > max;
+    input.setAttribute("aria-invalid", String(pay.disabled));
+    pay.querySelector("b").textContent = valid && Number.isSafeInteger(n * order.price) ? prettyCount(n * order.price) : "—";
+    note.textContent = !max ? "Не хватает кристаллов" : !valid ? "Введи целое число от 1 до " + prettyCount(max)
+      : n > max ? "Доступно для покупки · " + prettyCount(max)
+      : "Останется кристаллов · " + prettyCount(profile.crystals - n * order.price);
+  }
+  input.addEventListener("input", update);
+  input.addEventListener("click", () => input.select());
+  less.onclick = () => { input.value = Math.max(1, Math.min(max, order.quantity - 1)); update(); };
+  more.onclick = () => { input.value = order.quantity + 1; update(); };
+  update();
+}
+
 function requestPurchase(button) {
   const { purchase: kind, purchaseId: id } = button.dataset;
   const period = Number(button.dataset.marketWindow);
@@ -2326,10 +2382,16 @@ function requestPurchase(button) {
     <div class="checkout-preview"><div class="item-art">${art}</div><strong>${title}</strong>
       ${chest ? `<small>${chest.rarity} · звёзды, предмет и обрывки карты</small>` : ""}</div>
     ${kind === "market" ? `<p class="checkout-timer">Предложение обновится через <b data-market-quote-time>${timerText(Date.now())}</b></p>` : ""}
-    <p class="checkout-balance">На счету ${uiIcon(currency)} <strong>${prettyCount(profile[currency])}</strong></p>
+    <p class="checkout-balance">${chest ? `За шт. ${uiIcon(currency)} <strong>${price}</strong> ·` : ""} На счету ${uiIcon(currency)} <strong>${prettyCount(profile[currency])}</strong></p>
+    ${chest ? `<div class="chest-quantity">
+      <button class="secondary" type="button" aria-label="Уменьшить количество">‹</button>
+      <input id="chest-quantity" aria-label="Количество сундуков" aria-describedby="quantity-note" type="number" inputmode="numeric" min="1" value="1">
+      <button class="secondary" type="button" aria-label="Увеличить количество">›</button>
+    </div><p class="chest-quantity-note" id="quantity-note" role="status"></p>` : ""}
     <button class="adventure-gold wide checkout-pay" type="button" data-confirm-purchase
-      ${kind === "market" ? `data-market-window="${period}"` : ""} ${enough ? "" : "disabled"}>${uiIcon(currency)} ${prettyCount(price)} <span>Оплатить</span></button>
-    ${enough ? "" : `<p class="purchase-note">${currency === "stars" ? "Не хватает звёзд." : "Не хватает кристаллов."}</p>`}`, "Отмена");
+      ${kind === "market" ? `data-market-window="${period}"` : ""} ${enough ? "" : "disabled"}>${uiIcon(currency)} <b>${prettyCount(price)}</b> <span>Оплатить</span></button>
+    ${enough || chest ? "" : `<p class="purchase-note">${currency === "stars" ? "Не хватает звёзд." : "Не хватает кристаллов."}</p>`}`, "Отмена");
+  if (chest) setupChestQuantity(pendingPurchase);
   drawItemArt(dialog);
   const cancel = dialog.querySelector(".dialog-actions button");
   cancel.className = "secondary";
@@ -2342,9 +2404,9 @@ function confirmPurchase() {
   if (!pending) return;
   updateDay();
   syncProfile(profile);
-  const { kind, id, period, price, currency } = pending;
+  const { kind, id, period, price, currency, quantity = 1 } = pending;
   const offer = purchaseOffer(kind, id, period);
-  if (!offer || offer.price !== price || offer.currency !== currency || profile[currency] < price) {
+  if (!offer || offer.price !== price || offer.currency !== currency || profile[currency] < price * quantity) {
     showDialog("Покупка недоступна", "<p>Баланс или предложение изменились.</p>", "Закрыть");
     return;
   }
@@ -2353,7 +2415,7 @@ function confirmPurchase() {
     case "item": bought = buyItem(profile, id); break;
     case "market": bought = buyMarketItem(profile, period, id); break;
     case "bundle": bought = buyBundle(profile, id); break;
-    case "chest": bought = buyChest(profile, id); break;
+    case "chest": bought = buyChest(profile, id, quantity); break;
     case "equipment": bought = upgradeEquipment(profile, id); break;
     case "course": bought = unlockCourse(profile, id); break;
   }
@@ -2372,7 +2434,7 @@ function confirmPurchase() {
   }
   if (route === "wardrobe") refreshInventory();
   else refreshShop();
-  if (kind === "chest") showChestPreview(id, "Сундук куплен!");
+  if (kind === "chest") showChestPreview(id, quantity > 1 ? `Куплено сундуков · ${prettyCount(quantity)}` : "Сундук куплен!", 0, quantity);
   else if (kind === "bundle") showPurchased(offer.bundle.items, offer.bundle);
   else {
     if (kind === "item" || kind === "equipment") roomComment = { line: furnishingReactions[offer.item.slot] };
@@ -2893,6 +2955,7 @@ dialog.addEventListener("click", (event) => {
   if (button.dataset.purchase) { requestPurchase(button); return; }
   if (button.hasAttribute("data-confirm-purchase")) { confirmPurchase(); return; }
   if (button.dataset.chestOpen) { showChestPreview(button.dataset.chestOpen); return; }
+  if (button.dataset.openStack) { revealChest(button.dataset.openStack, 0, Number(button.dataset.openCount)); return; }
   if (button.dataset.revealChest) { revealChest(button.dataset.revealChest, Number(button.dataset.revealLevel)); return; }
   if (button.dataset.contractSlot != null) {
     pickingSlot = Number(button.dataset.contractSlot);

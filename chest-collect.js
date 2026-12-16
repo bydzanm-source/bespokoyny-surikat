@@ -39,7 +39,7 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
     document.querySelector('#tabs:not([hidden]) [data-go="home"] img, #cave-return:not([hidden]) img');
   const flights = [];
   const restore = [];
-  let frameId, items = 0;
+  let frameId, items = 0, drops = 0;
 
   function impact(target, color, note, radius) {
     target.animate([{}, {scale:"1.24", filter:"brightness(1.7)", offset:.28}, {}], 240);
@@ -49,6 +49,11 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
 
   stage.querySelectorAll(".chest-card-grid .chest-card-art").forEach((art,index) => {
     const {currency, balance, drop, tone} = cards[index];
+    // For a long haul, animate the leading rows together rather than queuing dozens of flights.
+    if (reward.drops && index >= 9) {
+      art.style.visibility = "hidden";
+      return;
+    }
     const start = center(art);
     if (currency) {
       const digits = document.querySelector(`#player-bar:not([hidden]) [data-balance="${currency}"], .room-wallet [data-balance="${currency}"]`);
@@ -113,7 +118,7 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
       });
     }
     const color = drop ? colors[drop] : energy ? "#70faff" : getComputedStyle(art).getPropertyValue("--card-color").trim();
-    const delay = drop ? 410 : energy ? 330 : 145+items++*130;
+    const delay = drop ? 410 + drops++ * 30 : energy ? 330 : 145 + items++ * (reward.drops ? 68 : 130);
     flights.push({el:art, start, end, color, delay, drop, duration:drop ? 1110 : energy ? 715 : 805,
       pose(t) {
         const wave = Math.sin(Math.PI*t);
