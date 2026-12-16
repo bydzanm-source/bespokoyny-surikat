@@ -825,3 +825,14 @@ button:where(:not(.room-pet, .bowl, .foam-bubble, .welcome-button, .wishes-butto
   *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
   .room-pet img, .foam-bubble:not(.foam-cleared) { animation: none !important; }
 }
+
+#dialog.delivering-craft::backdrop { background:transparent; }
+#dialog[open].delivering-craft { background:transparent; overflow:clip; }
+.awaiting-craft .inventory-art > :is(img,canvas) { opacity:.15; }
+.craft-flight, .craft-ember { position:fixed; z-index:2; pointer-events:none; }
+.craft-flight > * { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 0 15px currentColor); }
+.craft-flight > i, .craft-ember {
+  display:block; background:radial-gradient(white 14%,currentColor 70%);
+  clip-path:polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,38% 61%,0 50%,38% 38%);
+}
+.craft-ember { width:15px; height:15px; margin:-7.5px; }

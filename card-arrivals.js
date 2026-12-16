@@ -31,7 +31,7 @@ export function markArrivals(profile) {
     if (!sign) {
       sign = document.createElement("span");
       sign.className = "item-badge";
-      sign.title = "Новые вещи из сундуков";
+      sign.title = "Новые вещи";
       host.append(sign);
     }
     sign.textContent = count;

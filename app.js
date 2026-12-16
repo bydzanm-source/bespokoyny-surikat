@@ -1,6 +1,6 @@
-import { fuse } from "./craft.js?v=2";
+import { fuse, deliverCraft } from "./craft.js?v=3";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=5";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=6";
 import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
@@ -1660,6 +1660,7 @@ function finishCraft() {
   }
   resetContract();
   if (!item) { showContract(); return; }
+  rememberItems(profile, { item });
   recordCraft(profile, day);
   saveProfile(profile);
   refreshInventory();
@@ -2987,6 +2988,20 @@ dialog.addEventListener("click", (event) => {
     showContract("[data-contract-slot]");
   }
   if (button.hasAttribute("data-craft-submit")) finishCraft();
+  if (button.dataset.takeCraft) {
+    const id = button.dataset.takeCraft;
+    const target = screen.querySelector(`[data-inventory-item="${id}"]`);
+    if (!target) { dialog.close(); return; }
+    target.scrollIntoView({ block: "center", behavior: "instant" });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      dialog.close();
+      target.focus({ preventScroll: true });
+      return;
+    }
+    const label = target.querySelector(".inventory-qty");
+    label.textContent = "×" + Math.max(0, quantityOf(profile, id) - (profile.itemArrivals?.[id] || 0));
+    deliverCraft(dialog, target, chestChime);
+  }
   if (button.dataset.useItem || button.dataset.clearItem) {
     const { itemSlot: slot, useItem, clearItem } = button.dataset;
     syncProfile(profile);

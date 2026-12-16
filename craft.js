@@ -1,3 +1,5 @@
+import { sparkle } from "./effects.js?v=3";
+
 const turn = Math.PI * 2;
 const unit = n => Math.max(0, Math.min(1, n));
 const ease = t => t * t * (3 - 2 * t);
@@ -16,7 +18,7 @@ export function fuse(dialog, item, art, bonus, chime) {
     <div class="forge-result" hidden>
       <strong>${item.label}</strong><small>Уровень ${royal ? "III" : "II"}${bonus ? " · "+bonus : ""}</small>
       <form method="dialog"><button class="primary" type="button" data-use-item="${item.id}" data-item-slot="${item.slot}">Использовать</button>
-        <button class="secondary">Готово</button></form>
+        <button class="secondary" type="button" data-take-craft="${item.id}">Готово</button></form>
     </div></section>`;
   dialog.scrollTop = 0;
   const scene = dialog.firstElementChild;
@@ -239,4 +241,71 @@ export function fuse(dialog, item, art, bonus, chime) {
   skip.onclick=finish;
   skip.focus({preventScroll:true});
   tick(start);
+}
+
+export function deliverCraft(dialog, target, chime) {
+  const scene = dialog.querySelector(".fusion");
+  const prize = scene.querySelector(".forge-prize");
+  const art = prize.querySelector("img")?.naturalWidth ? prize.firstElementChild.cloneNode() : document.createElement("i");
+  const start = prize.getBoundingClientRect();
+  const end = target.querySelector(".inventory-art").getBoundingClientRect();
+  const color = getComputedStyle(scene).getPropertyValue("--glint").trim();
+  const x = end.x + end.width / 2 - start.x - start.width / 2;
+  const y = end.y + end.height / 2 - start.y - start.height / 2;
+  const arc = x < 0 ? 1 : -1;
+  const box = document.createElement("div");
+  box.className = "craft-flight";
+  box.setAttribute("aria-hidden", "true");
+  Object.assign(box.style, { left: start.x+"px", top: start.y+"px",
+    width: start.width+"px", height: start.height+"px", color });
+  box.append(art);
+  dialog.append(box);
+
+  scene.inert = true;
+  prize.style.visibility = "hidden";
+  dialog.classList.add("delivering-craft");
+  target.classList.add("awaiting-craft");
+  dialog.focus({ preventScroll: true });
+  const sceneFade = scene.animate([{opacity:1},{opacity:0}], {duration:430, fill:"forwards"});
+  const pose = t => {
+    const wave = Math.sin(Math.PI * t);
+    return `translate(${x*t + arc*wave*49}px,${y*t - wave*64}px)`;
+  };
+  const path = Array.from({length:13}, (_, i) => {
+    const t = i / 12;
+    return { transform: `${pose(t)} rotate(${arc*Math.sin(t*Math.PI)*29}deg) scale(${1+.44*t-1.11*t*t})`,
+      opacity: t < .92 ? 1 : .65 };
+  });
+  const flight = box.animate(path, {duration:820, easing:"cubic-bezier(.44,.07,.45,1)", fill:"both"});
+  for (let i=0;i<13;i++) {
+    const spark = document.createElement("i");
+    spark.className = "craft-ember";
+    dialog.append(spark);
+    spark.style.left = start.x + start.width/2 + "px";
+    spark.style.top = start.y + start.height/2 + "px";
+    const trail = path.map((_,j) => {
+      const t = j/12, flare = Math.sin(Math.PI*t);
+      return { transform:`${pose(t)} translate(${Math.cos(i*2.4)*flare*(12+i*2)}px,${Math.sin(i*2.4)*flare*34}px) rotate(${j*17}deg) scale(${.35+flare*(i%4)*.26})`,
+        opacity: flare };
+    });
+    spark.animate(trail,{duration:820, delay:i*14, easing:"cubic-bezier(.44,.07,.45,1)", fill:"both"});
+  }
+
+  function cleanup() {
+    sceneFade.cancel();
+    dialog.classList.remove("delivering-craft");
+    target.classList.remove("awaiting-craft");
+    box.remove();
+    dialog.querySelectorAll(".craft-ember").forEach(spark=>spark.remove());
+  }
+  dialog.addEventListener("close", cleanup, {once:true});
+  chime(659);
+  flight.onfinish = () => {
+    if (!dialog.open || !scene.isConnected) return;
+    dialog.close();
+    if (!target.isConnected) return;
+    target.focus({preventScroll:true});
+    sparkle(target, color, 76);
+    chime(1047);
+  };
 }
