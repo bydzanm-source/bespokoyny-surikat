@@ -29,7 +29,7 @@ const caveReturn = document.querySelector("#cave-return");
 const dialog = document.querySelector("#dialog");
 const profile = loadProfile();
 const areas = [
-  ["home", "Пещерка"], ["dailyshop", "Лавка"], ["courses", "Коллекция"], ["story", "Сюжет"], ["profile", "Профиль"]
+  ["dailyshop", "Лавка"], ["courses", "Коллекция"], ["home", "Пещерка"], ["story", "Сюжет"], ["profile", "Профиль"]
 ];
 const routes = new Set([...areas.map(([id]) => id), "welcome", ...wishes.map(({ id }) => id), "course", "read", "chat", "shop", "wardrobe", "card", "practice", "album",
   "dig", "trail", "missions", "levels", "tutorial"]);
@@ -2235,14 +2235,14 @@ function renamePet() {
   dialog.showModal();
 }
 
-function render() {
+function render(preserveScroll = false) {
+  const scroll = preserveScroll ? screen.scrollTop : 0;
   clean();
   clean = () => {};
   if (wishes.some((wish) => wish.id === route) && !wishesOn(profile, day).some((wish) => wish.id === route)) {
     route = "missions";
     history.replaceState(routeState(), "");
   }
-  screen.scrollTop = 0;
   document.querySelector('meta[name="theme-color"]').content = ["welcome", "tutorial", "dig", "levels"].includes(route) ? "#221830" : "#f7f0fb";
   updatePlayerBar();
   const previousTab = tabs.querySelector("[aria-current]")?.dataset.go;
@@ -2261,8 +2261,7 @@ function render() {
     const from = tabs.querySelector(`[data-go="${previousTab}"]`).offsetLeft - current.offsetLeft;
     current.style.setProperty("--from-tab", `${from}px`);
     current.classList.add("arriving");
-    screen.animate([{ opacity: .7, transform: `translateX(${-Math.sign(from) * 14}px)` },
-      { opacity: 1, transform: "none" }], { duration: 210, easing: "ease-out" });
+    screen.animate([{ opacity: .7 }, { opacity: 1 }], { duration: 210, easing: "ease-out" });
   }
   switch (route) {
     case "welcome": welcome(); break;
@@ -2290,6 +2289,7 @@ function render() {
     case "course": coursePage(); break;
     case "album": albumPage(); break;
   }
+  screen.scrollTop = scroll;
 }
 
 function adventureClick(button, keyboard) {
@@ -2537,7 +2537,7 @@ window.addEventListener("storage", (event) => {
   if (route === "shop") refreshShop();
   if (route === "wardrobe") refreshInventory();
   if (route === "levels") renderLevels(true);
-  if (areas.some(([id]) => id === route) || route === "card") render();
+  if (areas.some(([id]) => id === route) || route === "card") render(true);
   else if (route === "missions" || route === "dig" || route === "trail") refreshAdventure();
 });
 
@@ -2553,7 +2553,7 @@ function updateDay() {
     saveProfile(profile);
   }
   if (wishes.some((wish) => wish.id === route)) navigate("missions");
-  else if (["home", "profile", "courses", "course", "album", "trail", "missions", "dig"].includes(route)) render();
+  else if (["home", "profile", "courses", "course", "album", "trail", "missions", "dig"].includes(route)) render(true);
   else if (route === "shop" || route === "dailyshop") {
     if (route === "dailyshop" && dialog.open) dialog.close();
     refreshShop();

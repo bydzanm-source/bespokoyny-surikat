@@ -1,5 +1,5 @@
 #tabs .tab { min-width: 0; font-size: clamp(10px, 2.85vw, 13px); }
-#tabs .tab[aria-current] { flex-grow: 1.28; }
+#app .wishes-button { width: clamp(204px, 65%, 282px); }
 #tabs .shop-dot {
   position: absolute;
   right: max(4%, 50% - 28px);
@@ -51,4 +51,13 @@
   height: clamp(210px, 100dvh - 315px - var(--safe-bottom), 490px);
   border: 2px solid #ffdc84;
   box-shadow: 0 0 0 3px #201535, 0 5px #582a40, 0 9px 16px #100f2877;
+}
+
+/* A pressed control stays under the finger throughout the tap. */
+@media (pointer: coarse) {
+  :is(#app, #dialog) button:enabled:is(:active, .is-pressed) {
+    transform: none !important;
+    translate: none !important;
+    scale: 1 !important;
+  }
 }
