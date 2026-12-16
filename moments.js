@@ -58,33 +58,10 @@ export function momentGrid(profile, cards, status) {
   }).join("")}</div>`;
 }
 
-export function momentDetails(profile, card, day, tab, state) {
-  const { level, pieces, need, ready } = state;
-  const upgrade = tab === "upgrade";
+export function momentDetails(profile, card, day, {level,need}) {
   const phrases = momentProgram(card, level);
   const copy = profile.activityDays[day]?.momentCopy;
-  return `<section class="page courses deck moment-detail" data-rarity="${card.theme}">
-    <button class="deck-back" data-go="courses">‹ К картам</button>
-    <div class="moment-hero">${momentImage(card, level)}</div>
-    <div class="moment-heading"><span class="moment-rarity">${rarity[card.rank]}</span><h1>${card.title}</h1></div>
-    <div class="moment-tabs" role="group" aria-label="Раздел карты">
-      <button type="button" data-moment-tab="info" aria-pressed="${!upgrade}">Инфо</button>
-      <button type="button" data-moment-tab="upgrade" aria-pressed="${upgrade}">Улучшение</button>
-    </div>
-    <div class="moment-panel">
-      ${upgrade ? `
-        <h2>Уровень ${level} из ${momentMax}</h2>
-        <ol class="moment-track" aria-label="Уровни карты">${Array.from({ length: momentMax }, (_, i) =>
-          `<li${i + 1 === level ? ' aria-current="step"' : ""}${i + 1 < level ? ' class="is-complete"' : ""}>${i + 1}</li>`).join("")}</ol>
-        ${need ? `<div class="moment-progress"><strong>Копии карты · ${pieces} / ${need}</strong>
-          <progress aria-label="Копии карты" max="${need}" value="${Math.min(pieces, need)}"></progress></div>
-          <p>Следующий уровень откроет три новые фразы и три варианта.</p>
-          <button type="button" class="primary wide moment-action" data-upgrade ${ready ? "" : "disabled"}>Улучшить за ${need} копии</button>` :
-          "<p>Карта выросла до максимального уровня. Открыты все 42 фразы.</p>"}
-        <p class="moment-note">Копии выпадают в сундуках. Одну копию в день можно получить за повторение фразы здесь или в «Хотелках».</p>
-      ` : `
-        <p>${card.description}</p>
-        <blockquote>«${momentPhrase(card, level, day)}»</blockquote>
+  return `<blockquote>«${momentPhrase(card, level, day)}»</blockquote>
         <button type="button" class="primary wide moment-action" data-start-card>Повторить фразу</button>
         ${need ? `<p class="moment-note">${copy ? "Дневная копия уже получена." : "За первое повторение сегодня получишь копию карты."}</p>` : ""}
         <details><summary>Открытые фразы · ${phrases.length} из ${momentPhrases[card.id].length}</summary>
@@ -93,7 +70,5 @@ export function momentDetails(profile, card, day, tab, state) {
             return `<h3>Уровень ${index + 1}</h3><ul>${phrases.slice(start, start + 3).map(text => `<li>${text}</li>`).join("")}</ul>
               <details><summary>Ещё три фразы</summary><ul>${phrases.slice(start + 3, start + 6).map(text => `<li>${text}</li>`).join("")}</ul></details>`;
           }).join("")}
-        </details>`}
-    </div>
-  </section>`;
+        </details>`;
 }

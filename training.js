@@ -1,7 +1,7 @@
 import { exercises } from "./oasis-data.js?v=1";
 import { activities } from "./training-data.js?v=1";
-import { momentImage, momentLevel, momentCopies, momentMax, momentCost } from "./moments.js?v=4";
-import { copiesLeft } from "./quiet.js?v=1";
+import { momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=5";
+import { copiesLeft } from "./quiet.js?v=2";
 
 const titles=["Блик","Тепло","Сияние","Зенит"];
 const hints=["Маленькая деталь дня. Хватит пары слов.","Тёплый эпизод, встреча или разговор.","Чувство или открытие, которое стоит запомнить.","Важный итог и то, что придаёт жизни смысл."];
@@ -74,9 +74,7 @@ function taskList(profile,card,level,day) {
   const available=open.map((_,i)=>i).filter(i=>!done.includes(i));
   const water=card.group==="positive";
   const next=available.length ? available[water ? 0 : Math.abs(day)%available.length] : Math.abs(day)%open.length;
-  return `<p>${card.description}</p>
-    ${!done.length && level===1 && momentCopies(profile,card)<momentCost ? `<p class="moment-note">${water?"За новое задание получишь каплю для оазиса и копию карты.":"Сохрани ответы на 4 разных задания, чтобы улучшить карту."}</p>` : ""}
-    <button class="primary wide" data-sun-task="${next}">${available.length?(water?"Начать":"Сегодня"):"Повторить"} · ${open[next][0]}</button>
+  return `<button class="primary wide" data-sun-task="${next}">${available.length?(water?"Начать":"Сегодня"):"Повторить"} · ${open[next][0]}</button>
     <div class="sun-tasks">${Array.from({length:momentMax},(_,i)=>{
       const rows=card.tasks.slice(i*6,i*6+6);
       if(i>=level)return `<p class="sun-locked">Уровень ${i+1} · Ещё 6 заданий</p>`;
@@ -88,35 +86,8 @@ function taskList(profile,card,level,day) {
     }).join("")}</div>`;
 }
 
-export function trainingDetails(profile,card,day,tab,state,task,nextTask) {
-  const {level,need,pieces,ready}=state;
-  const upgrade=tab==="upgrade";
-  const claimed=profile.activityDays[day]?.training?.includes(card.id);
-  const left=copiesLeft(level,pieces);
-  return `<section class="page courses deck moment-detail training-detail" data-rarity="${card.theme}">
-    <button class="deck-back" data-go="courses">‹ ${card.group==="positive"?"В оазис":"К тренажёрам"}</button>
-    <div class="moment-hero training-hero">${momentImage(card,level)}</div>
-    <div class="moment-heading"><span class="moment-rarity">${grade[card.rank]} · Ур. ${level}${card.tasks?" · Открыто "+level*6+" из 42":""}</span><h1>${card.title}</h1></div>
-    <div class="moment-tabs" role="group" aria-label="Раздел карты">
-      <button data-moment-tab="info" aria-pressed="${!upgrade}">Инфо</button>
-      <button data-moment-tab="upgrade" aria-pressed="${upgrade}">Улучшение${ready?" ↑":""}</button>
-    </div>
-    <div class="moment-panel">
-      ${upgrade ? `
-        <h2>Уровень ${level} из ${momentMax}</h2>
-        <ol class="moment-track">${Array.from({length:momentMax},(_,i)=>`<li${i===level-1?' aria-current="step"':i<level?' class="is-complete"':""}>${i+1}</li>`).join("")}</ol>
-        ${need ? `<div class="moment-progress"><strong>Копии карты · ${pieces>=need ? pieces+" в запасе" : pieces+" / "+need}</strong>
-          <progress aria-label="Копии" max="${need}" value="${Math.min(need,pieces)}"></progress></div>
-          <button class="primary wide" data-upgrade ${ready?"":"disabled"}>Улучшить за ${momentCost} копии</button>
-          ${profile.jokers && left?'<button class="secondary wide" data-wild>Улучшить за 1 джокер</button>':""}
-          <h2>На следующем уровне</h2>
-          <p>${card.tasks ? "Шесть новых заданий, включая «"+card.tasks[level*6][0]+"»." : nextTask}</p>
-          <p class="moment-note">${card.group==="positive"?"Каждое новое упражнение приносит копию карты, пока она нужна для улучшения.":card.tasks?"Первый ответ на каждое задание приносит копию карты.":"Заверши практику и получи одну копию карты в день."} Копии также выпадают в сундуках.</p>`
-          : `<p>${card.tasks?"Все 42 задания открыты.":"Карта достигла максимального уровня."}</p>`}`
-        : card.tasks ? taskList(profile,card,level,day) : `
-          <p>${card.description}</p>
-          <strong class="training-cue">${task}</strong>
-          <button class="primary wide" data-start-card>${card.id==="hike"?"На прогулку":"Начать"}</button>
-          ${left ? `<p class="moment-note">${claimed?"Сегодня копия уже получена.":"Первое завершение за день приносит копию карты."}</p>`:""}`}
-    </div></section>`;
+export function trainingDetails(profile,card,day,{level},task) {
+  if(card.tasks) return taskList(profile,card,level,day);
+  return `<strong class="training-cue">${task}</strong>
+    <button class="primary wide" data-start-card>${card.id==="hike"?"На прогулку":"Начать"}</button>`;
 }

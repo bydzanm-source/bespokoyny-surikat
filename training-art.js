@@ -171,7 +171,7 @@ export function paintTraining(canvas,id,level,time=0,upgrade=0) {
 export function celebrateTraining(canvas,id,level) {
   const started=performance.now(), reduced=matchMedia("(prefers-reduced-motion: reduce)");
   function frame(now){
-    if(!canvas.closest("dialog[open]"))return;
+    if(!canvas.isConnected)return;
     const t=reduced.matches?1:clamp((now-started)/2350);
     paintTraining(canvas,id,level-1+ease((t-.1)/.74),t*3,t);
     if(t<1)requestAnimationFrame(frame);

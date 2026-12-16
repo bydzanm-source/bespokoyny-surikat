@@ -1,8 +1,8 @@
 import { courses, courseAvailable, coursePrice, fragmentsNeeded, passedLesson } from "./game.js?v=23";
-import { momentImage, momentLevel, momentCopies, momentMax, momentCost } from "./moments.js?v=4";
-import { copiesLeft } from "./quiet.js?v=1";
+import { momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=5";
+import { copiesLeft } from "./quiet.js?v=2";
 import { exercises } from "./course-practices.js?v=1";
-import { celebrateCourse } from "./course-art.js?v=1";
+import { celebrateCourse } from "./course-art.js?v=2";
 
 const groups = ["Базовые", "Редкие", "Эпические", "Легендарные", "Классика"];
 const count = (profile,course) => course.lessons.filter(item=>passedLesson(profile,item)).length;
@@ -64,7 +64,7 @@ export function courseGrid(profile,cards,status) {
 
 function lockedInfo(course,pieces) {
   const paths=course.requires?.map(id=>byId(id)) || [];
-  return `<p>${course.intro}</p>
+  return `
     ${paths.length?`<h2>Бесплатное открытие</h2><p>Заверши ${paths.length>1?"любой из этих курсов":"этот курс"}, и карта откроется автоматически.</p>
     ${paths.map(c=>`<button class="secondary wide" data-card="${c.id}">${c.mentor} · ${c.topic} ›</button>`).join("")}`:""}
     <h2>Обрывки · ${pieces} / ${fragmentsNeeded}</h2>
@@ -74,44 +74,21 @@ function lockedInfo(course,pieces) {
       <button class="secondary wide" data-go="missions">К сундукам</button>`}`;
 }
 
-export function courseDetails(profile,card,tab,state) {
+export function courseDetails(profile,card,{level,locked,pieces}) {
   const {course}=card;
-  const {level,locked,need,pieces,ready}=state;
-  const upgrade=tab==="upgrade" && !locked;
+  if(locked) return lockedInfo(course,pieces);
   const done=count(profile,course);
   const tasks=exercises[card.id];
   const remaining=copiesLeft(level,pieces);
   const next=course.lessons.find(item=>!passedLesson(profile,item));
-  return `<section class="page courses deck moment-detail mentor-detail" data-rarity="${card.theme}">
-    <button class="deck-back" data-go="courses">‹ К курсам</button>
-    ${coursePortrait(profile,course)}
-    <div class="moment-heading"><span class="moment-rarity">${course.mentor} · ${locked?"Закрыто":"Ур. "+level} · ${course.lessons.length} уроков</span>
-      <h1>${course.title}</h1></div>
-    ${locked?"":`<div class="moment-tabs" role="group" aria-label="Раздел карты">
-      <button data-moment-tab="info" aria-pressed="${!upgrade}">Инфо</button>
-      <button data-moment-tab="upgrade" aria-pressed="${upgrade}">Улучшение${ready?" ↑":""}</button></div>`}
-    <div class="moment-panel">
-      ${locked ? lockedInfo(course,pieces) : upgrade ? `
-        <h2>Уровень ${level} из ${momentMax}</h2>
-        <ol class="moment-track">${tasks.map((_,i)=>`<li${i===level-1?' aria-current="step"':i<level?' class="is-complete"':""}>${i+1}</li>`).join("")}</ol>
-        ${need ? `<div class="moment-progress"><strong>Копии карты · ${pieces>=need ? pieces+" в запасе" : pieces+" / "+need}</strong>
-          <progress max="${need}" value="${Math.min(need,pieces)}" aria-label="Копии"></progress></div>
-          <button data-upgrade class="primary wide" ${ready?"":"disabled"}>Улучшить за ${momentCost} копии</button>
-          ${profile.jokers && remaining ? '<button data-wild class="secondary wide">Улучшить за 1 джокер</button>' : ""}
-          <h2>На следующем уровне</h2><p>${tasks[level]}</p>
-          <p class="moment-note">Две копии за первый безошибочный тест каждого урока. Ещё одна за повторный безошибочный тест раз в день на курс. Копии также выпадают в сундуках.</p>`
-          : "<p>Карта на максимальном уровне. Все задания наставника доступны во вкладке «Инфо».</p>"}
-      ` : `
-        <p>${course.intro}</p>
-        ${next?`<button class="primary wide" data-read="${next.id}">${done || profile.lessonProgress[next.id]?"Продолжить":"Начать"} · Урок ${done+1}</button>`:""}
+  return `${next?`<button class="primary wide" data-read="${next.id}">${done || profile.lessonProgress[next.id]?"Продолжить":"Начать"} · Урок ${done+1}</button>`:""}
         <button class="secondary wide" data-start-card>${next?"Все уроки":"✓ Курс пройден · Повторить"} · ${done} / ${course.lessons.length}</button>
         <div class="course-extra"><h2>Задания наставника</h2>
         ${tasks.slice(0,level).map((text,i)=>{
           const finished=profile.courseExercises?.[card.id]?.includes(i+1);
           return `<div><p><b>Ур. ${i+1}</b> · ${text}</p>
             ${finished ? "<strong>✓ Выполнено</strong>" : `<button class="secondary wide" data-exercise="${i+1}">Выполнено${remaining?" · +1 копия":""}</button>`}</div>`;
-        }).reverse().join("")}</div>`}
-    </div></section>`;
+        }).reverse().join("")}</div>`;
 }
 
 export function revealCourse(showDialog,dialog,card,level,finished=false) {

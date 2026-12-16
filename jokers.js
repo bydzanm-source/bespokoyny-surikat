@@ -1,6 +1,5 @@
-import { momentArt, momentImage, momentLevel, momentMax } from "./moments.js?v=4";
-import { copiesLeft } from "./quiet.js?v=1";
-import { exercises } from "./course-practices.js?v=1";
+import { momentArt, momentImage, momentLevel, momentMax } from "./moments.js?v=5";
+import { copiesLeft } from "./quiet.js?v=2";
 
 export const masks = [
   ["courses","Солнечный лев","Курсы","legendary"],
@@ -62,62 +61,35 @@ export function jokerGrid(profile,cards) {
         </span>
         <strong>${mask.section}</strong><small>${mask.title}</small>
       </button>`;
-    }).join("")}</div>
-    <div class="joker-rules">
-      <h2>Как работают маски</h2>
-      <p>Выбери маску нужного раздела. Один джокер поднимает уровень открытой карты на один и сохраняет её копии.</p>
-      <p>Каждые четыре улучшения карт раздела позволяют повысить уровень маски и получить обрывок. Обрывки также выпадают в сундуках. Два обрывка автоматически складываются в джокера.</p>
-      <p>Запас общий для четырёх масок. «Моменты» растут только за копии.</p>
-    </div>`;
+    }).join("")}</div>`;
 }
 
-export function maskDetails(profile,mask,cards,status,preview) {
-  const state=mastery(profile,mask,cards);
-  const {level,ready,points}=state;
+export function maskDetails(profile,mask,cards,status,tab,preview) {
+  const level=maskLevel(profile,mask);
   const shown=preview || level;
+  if(tab==="info") return `<div class="joker-levels" role="group" aria-label="Посмотреть уровни маски">${Array.from({length:momentMax},(_,i)=>
+    `<button data-preview-mask="${i+1}" aria-pressed="${shown===i+1}" ${level===i+1?'aria-current="step"':""} class="${i<level?"earned":""}">${i+1}</button>`).join("")}</div>
+    <small>4 улучшения → 1 обрывок · 2 обрывка → 1 джокер</small>`;
+  if(!profile.jokers) return `Обрывки · ${fragmentCount(profile)} / 2 · Ищи в сундуках`;
   const options=cards.filter(c=>c.group===mask.id).map(card=>({card,s:status(profile,card)}))
     .filter(({card,s})=>acceptsJoker(card,s))
     .sort((a,b)=>a.s.pieces-b.s.pieces);
-  return `<section class="page courses deck moment-detail joker-detail" data-rarity="${mask.theme}">
-    <div class="joker-top"><button class="deck-back" data-go="courses">‹ Джокеры</button><span>В запасе ×${profile.jokers}</span></div>
-    <div class="moment-hero joker-hero">${momentImage(mask,shown)}</div>
-    <div class="moment-heading"><span class="moment-rarity">${mask.section} · ${shown===level?"Ур. "+level+" из 7":"Просмотр · Ур. "+shown}</span><h1>${mask.title}</h1></div>
-    <div class="joker-levels" role="group" aria-label="Посмотреть уровни маски">${Array.from({length:momentMax},(_,i)=>
-      `<button data-preview-mask="${i+1}" aria-pressed="${shown===i+1}" ${level===i+1?'aria-current="step"':""} class="${i<level?"earned":""}">${i+1}</button>`).join("")}</div>
-    <div class="moment-panel joker-panel">
-      ${shown!==level ? `<button class="secondary wide" data-preview-mask="${level}">Вернуться к уровню ${level}</button>`
-        : level===momentMax ? "<p>Маска достигла высшего уровня. Джокеры по-прежнему улучшают карты.</p>"
-        : ready ? `<button data-upgrade-mask="${level}" class="primary wide">Улучшить маску · Ур. ${level+1}</button>
-          <p>Бесплатно · ${fragmentCount(profile)?"Второй обрывок соберёт джокера":"+1 обрывок джокера"}</p>`
-        : `<div class="joker-progress"><b>Улучшения карт</b><span>${points} / ${threshold}</span></div>
-          <progress aria-label="Улучшения карт раздела" value="${points}" max="${threshold}"></progress>
-          <p>Каждые четыре улучшения в этом разделе дают уровень маски и обрывок джокера. Можно улучшать одну и ту же карту.</p>`}
-    </div>
-    ${shown!==level ? "" : !profile.jokers ? `<p class="joker-empty">Джокеров пока нет. Обрывки в запасе — ${fragmentCount(profile)} из 2. Ищи их в сундуках или улучшай маски.</p>`
-      : !options.length ? '<p class="joker-empty">Все открытые карты уже на максимуме или у них достаточно копий до 7-го уровня.</p>'
-      : `<h2 class="joker-target-title">Куда направить джокера?</h2>
-      <div class="joker-targets">${options.map(({card,s})=>`
+  if(!options.length) return "Нет карт для улучшения";
+  return `<div class="joker-targets">${options.map(({card,s})=>`
         <button data-cast-id="${card.id}">
           <img src="${momentArt(card,s.level)}" alt="">
           <span><b>${label(card)}</b><small>${s.ready?"Хватает копий":"Копии · "+s.pieces+" / "+s.need}</small></span>
           <strong>Ур. ${s.level} → ${s.level+1}</strong>
-        </button>`).join("")}</div>`}
-    <button class="secondary wide" data-group="${mask.id}">Все карты · ${mask.section}</button>
-  </section>`;
+        </button>`).join("")}</div>`;
 }
 
-export function jokerPrompt(profile,mask,card,state,practice) {
-  const {level,ready,pieces}=state;
-  const opens=card.course ? exercises[card.id][level]
-    : card.chapters ? card.chapters.map(ch=>"«"+ch.items[level][0]+"»").join(" и ")
-    : card.tasks ? "Шесть заданий, начиная с «"+card.tasks[level*6][0]+"»." : /^\d+ с$/.test(practice) ? "Длительность практики · "+practice : practice;
-  return `<div class="joker-prompt" data-rarity="${mask.theme}">
-    <div class="joker-pair"><img src="${momentArt(mask,maskLevel(profile,mask))}" alt="${mask.title}">
-      <span>✦</span><img src="${momentArt(card,level+1)}" alt=""></div>
-    <h3>${label(card)} · <span>Ур. ${level} → ${level+1}</span></h3>
-    <p>${opens}</p>
-    ${ready?'<p class="joker-warning">Уже хватает копий. Можно сохранить джокер и улучшить карту за 4 копии.</p>':""}
-    <p>Джокеры · ${profile.jokers} → ${profile.jokers-1}${pieces?"<br>Копии сохранятся · "+pieces:""}</p>
-    <button class="primary wide" data-confirm-wild="${card.id}" data-from="${level}" data-balance="${profile.jokers}" data-copies="${pieces}">Применить 1 джокер</button>
+export function jokerPrompt(profile,card,{level,ready,pieces}) {
+  return `<div class="joker-prompt">
+    <strong>${label(card)} · Ур. ${level} → ${level+1}</strong>
+    ${ready?'<small>Уже хватает копий</small>':""}
+    <div class="card-actions">
+      <button data-cancel-wild>Отмена</button>
+      <button data-confirm-wild="${card.id}" data-from="${level}" data-balance="${profile.jokers}" data-copies="${pieces}">За 1 джокер</button>
+    </div>
   </div>`;
 }

@@ -1,5 +1,5 @@
 import { mountNote } from "./trainer-note.js?v=1";
-import { clockText } from "./quiet.js?v=1";
+import { clockText } from "./quiet.js?v=2";
 
 // Optional timer, in seconds. "Отдых для глаз" has two consecutive phases.
 const timers={

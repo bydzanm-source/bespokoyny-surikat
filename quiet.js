@@ -1,4 +1,4 @@
-import { momentImage, momentMax, momentCost, momentLevel, momentCopies } from "./moments.js?v=4";
+import { momentImage, momentMax, momentCost, momentLevel, momentCopies } from "./moments.js?v=5";
 
 const rarities = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
 const category = stories => stories ? "Сказки на ночь" : "Медитации";
@@ -41,35 +41,8 @@ function chapterList(profile,card,level) {
   }).join("");
 }
 
-export function quietDetails(profile,card,day,tab,state) {
-  const {level,need,pieces,ready} = state;
-  const remaining = copiesLeft(level,pieces);
-  const upgrade = tab==="upgrade";
-  const claimed = profile.activityDays[day]?.quietCopies?.includes(card.id);
-  return `<section class="page courses deck moment-detail quiet-detail" data-rarity="${card.theme}">
-    <button class="deck-back" data-go="courses">‹ К картам</button>
-    <div class="moment-hero">${momentImage(card,level)}</div>
-    <div class="moment-heading"><span class="moment-rarity">${rarities[card.rank]} · Ур. ${level} · ${level*2} из 14</span><h1>${card.title}</h1></div>
-    <div class="moment-tabs" role="group" aria-label="Раздел карты">
-      <button data-moment-tab="info" aria-pressed="${!upgrade}">Инфо</button>
-      <button data-moment-tab="upgrade" aria-pressed="${upgrade}">Улучшение${ready?" ↑":""}</button>
-    </div>
-    <div class="moment-panel">
-      ${upgrade ? `
-        <h2>Уровень ${level} из ${momentMax}</h2>
-        <ol class="moment-track" aria-label="Уровни">${Array.from({length:7},(_,i)=>
-          `<li${i===level-1?' aria-current="step"':i<level?' class="is-complete"':""}>${i+1}</li>`).join("")}</ol>
-        ${need ? `<div class="moment-progress"><strong>Копии карты · ${pieces} / ${need}</strong>
-          <progress aria-label="Копии" max="${need}" value="${Math.min(pieces,need)}"></progress></div>
-          <p>Следующий уровень откроет «${card.chapters[0].items[level][0]}» и «${card.chapters[1].items[level][0]}».</p>
-          <button class="primary wide moment-action" data-upgrade ${ready?"":"disabled"}>Улучшить за ${need} копии</button>
-          ${profile.jokers && remaining ? '<button class="secondary wide" data-wild>Улучшить за 1 джокер</button>' : ""}
-          <p class="moment-note">${remaining ? "Копии также выпадают в сундуках." : "У тебя уже хватает копий до седьмого уровня."}</p>`
-          : `<p>${card.stories?"Открыты все 14 сказок.":"Открыты все 14 медитаций."}</p>`}`
-        : chapterList(profile,card,level)}
-      ${remaining?`<p class="moment-note">${claimed ? "Сегодня ты уже получил копию этой карты." : "Дойди до конца и проведи в сеансе хотя бы 80% его времени. За это ты получишь копию карты один раз в день."}</p>`:""}
-    </div>
-  </section>`;
+export function quietDetails(profile,card,{level}) {
+  return chapterList(profile,card,level);
 }
 
 export function saveQuietPosition(profile,card,index,position,day,done,elapsed) {

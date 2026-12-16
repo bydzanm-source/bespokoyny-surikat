@@ -464,7 +464,7 @@ export function paintCourse(canvas,id,level,time=0,upgrade=0) {
 export function celebrateCourse(canvas,id,level,finished) {
   const start=performance.now();
   function frame(now) {
-    if(!canvas.closest("dialog[open]")) return;
+    if(!canvas.isConnected || canvas.closest("dialog:not([open])")) return;
     const t=matchMedia("(prefers-reduced-motion: reduce)").matches?1:clamp((now-start)/2300);
     paintCourse(canvas,id,finished ? level : Math.max(1,level-1+ease((t-.12)/.65)),t*3,t);
     if(t<1) requestAnimationFrame(frame);

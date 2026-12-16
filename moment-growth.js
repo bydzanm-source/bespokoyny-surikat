@@ -555,7 +555,7 @@ export function animateGrowth(canvas, card, level) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const start = performance.now();
   function frame(now) {
-    if (!canvas.isConnected || !canvas.closest("dialog[open]")) return;
+    if (!canvas.isConnected) return;
     const time = reduced.matches ? 1 : clamp((now-start)/2100);
     paintGrowth(canvas, card.id, level-1+ease((time-.14)/.67), time);
     if (time<1) requestAnimationFrame(frame);

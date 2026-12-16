@@ -469,7 +469,7 @@ export function animateQuietUpgrade(canvas, card, level) {
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const start=performance.now();
   function draw(now) {
-    if(!canvas.closest("dialog[open]")) return;
+    if(!canvas.isConnected) return;
     const t=reduced.matches ? 1 : clamp((now-start)/2300);
     paintQuiet(canvas,card.id,level-1+ease((t-.1)/.75),t*3,t);
     if(t<1) requestAnimationFrame(draw);
