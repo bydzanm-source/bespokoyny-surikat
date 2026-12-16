@@ -1,4 +1,4 @@
-import { fuse } from "./craft.js?v=1";
+import { fuse } from "./craft.js?v=2";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
 import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=5";
 import { collectLoot } from "./chest-collect.js?v=4";

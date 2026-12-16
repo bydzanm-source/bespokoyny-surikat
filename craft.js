@@ -22,6 +22,7 @@ export function fuse(dialog, item, art, bonus, chime) {
   const scene = dialog.firstElementChild;
   const skip = scene.querySelector(".forge-skip");
   const stage = scene.querySelector(".forge");
+  const prize = stage.querySelector(".forge-prize img");
   stage.append(...materials);
   const box = stage.getBoundingClientRect();
   const scale = 400 / box.width;
@@ -190,15 +191,31 @@ export function fuse(dialog, item, art, bonus, chime) {
     }
     glow(0,0,160,white);
     ctx.globalAlpha=1;
+    if (prize && !prize.naturalWidth) {
+      glow(0,0,83,light);
+      star(0,0,66,white);
+    }
   }
   let frame, note=0;
   const start = performance.now();
   function reveal() {
     materials.forEach(el=>el.remove());
+    skip.remove();
+    if (prize && !prize.complete) {
+      const timeout = setTimeout(showResult,1500);
+      prize.onload=prize.onerror=()=>{
+        clearTimeout(timeout);
+        if (!dialog.open || !scene.isConnected) return;
+        if (!frame) paint(hit+850);
+        if (!scene.classList.contains("forged")) showResult();
+      };
+    } else showResult();
+  }
+  function showResult() {
+    if (!dialog.open || !scene.isConnected) return;
     scene.classList.add("forged");
     scene.querySelector("h2").textContent="Предмет создан!";
     scene.querySelector(".forge-result").hidden=false;
-    skip.remove();
     scene.querySelector("[data-use-item]").focus({preventScroll:true});
   }
   function tick(now) {
@@ -210,10 +227,11 @@ export function fuse(dialog, item, art, bonus, chime) {
       reveal();
       (royal ? [330,659,988,1319,1661] : [523,784,1047]).forEach((hz,i)=>chime(hz,i*.085));
     }
-    if (ms<hit+850) frame=requestAnimationFrame(tick);
+    frame = ms<hit+850 ? requestAnimationFrame(tick) : null;
   }
   function finish() {
     cancelAnimationFrame(frame);
+    frame=null;
     paint(hit+850);
     reveal();
   }
