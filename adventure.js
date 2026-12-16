@@ -85,10 +85,11 @@ export function openChest(profile, day, key, quantity = 1) {
   if (quantity === 1) return rollChest(profile, day, key);
 
   // Roll in order so completed cards leave the pool before the next draw.
-  const items = new Map(), drops = new Map();
+  const items = new Map(), drops = new Map(), rolls = [];
   const before = profile.stars;
   for (let i = 0; i < quantity; i++) {
-    const { item, pieces } = rollChest(profile, day, key);
+    const { item, pieces, stars } = rollChest(profile, day, key);
+    rolls.push({ item, stars, id: pieces.card.id, amount: pieces.amount });
     if (item) items.set(item, (items.get(item) || 0) + 1);
     const previous = drops.get(pieces.card.id);
     if (previous) {
@@ -96,7 +97,7 @@ export function openChest(profile, day, key, quantity = 1) {
       if (pieces.joker) previous.jokers++;
     } else drops.set(pieces.card.id, { ...pieces, jokers: pieces.joker ? 1 : 0 });
   }
-  return { key, quantity, stars: profile.stars - before, items, drops: [...drops.values()].sort((a,b) => b.card.rank - a.card.rank) };
+  return { key, quantity, stars: profile.stars - before, rolls, items, drops: [...drops.values()].sort((a,b) => b.card.rank - a.card.rank) };
 }
 
 export function claimLevelReward(profile, day, level) {

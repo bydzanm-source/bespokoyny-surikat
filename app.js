@@ -1,6 +1,7 @@
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
 import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=4";
 import { collectLoot } from "./chest-collect.js?v=2";
+import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
@@ -34,11 +35,11 @@ import {
   buyChest, chestCount, chestLimit, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=34";
+} from "./adventure.js?v=35";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=43";
+} from "./adventure_ui.js?v=44";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -1872,8 +1873,9 @@ function playChest(key, reward, focusAfter) {
   const title = chestTypes[key].title;
   spot.innerHTML = `<h2 id="dialog-title">${title}</h2><p>Коснись сундука, чтобы открыть</p>`;
 
-  let stopArt, stopFlight;
+  let stopArt, stopFlight, stopWave;
   function clearDrop() {
+    stopWave?.();
     stopFlight?.();
     stopArt?.();
     stopArt = stopFlight = undefined;
@@ -1897,8 +1899,13 @@ function playChest(key, reward, focusAfter) {
       `<button class="chest-link" type="button" data-reward-card="${reward.pieces.card.id}">${reward.pieces.card.id==="wild"?"К джокерам":"К карте"}</button>`);
     drawItemArt(spot);
     if (reward.pieces || reward.drops) mountFrames(spot);
-    revealCards(stage, start);
-    action.textContent = "Забрать";
+    if (reward.drops && !reducedMotion.matches) {
+      stopWave = openWave(stage, reward, action, chestChime, feature =>
+        animateCardArt(feature, dialog, paintQuiet, paintCourse, paintTraining));
+    } else {
+      revealCards(stage, start);
+      action.textContent = "Забрать";
+    }
     action.focus({ preventScroll: true });
   }
 
@@ -1965,6 +1972,7 @@ function playChest(key, reward, focusAfter) {
     sparks.classList.add("is-burst");
   });
   action.addEventListener("click", () => {
+    if (stage.classList.contains("is-waving")) { stopWave(); return; }
     if (stage.dataset.chestStage === "summary") {
       if (stage.inert) return;
       if (reward.pieces && (route === "courses" || route === "card")) {

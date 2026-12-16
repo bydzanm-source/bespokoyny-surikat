@@ -144,3 +144,75 @@
 @media (max-width: 350px) {
   .chest-batch .chest-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* The upper part of the stage holds the wave. The lower part is the real reward list. */
+.chest-batch .chest-stage.is-waving { grid-template-rows: min(39dvh, 344px) minmax(0, 1fr); }
+.is-waving > .chest-prop { display:none; }
+.is-waving .chest-card-grid { overflow:hidden; }
+.is-waving .chest-card-grid li:not(.landed) > * { visibility:hidden; }
+.is-waving .chest-card-grid li:not(.landed) { position:relative; }
+.is-waving .chest-card-grid li:not(.landed)::before {
+  content:""; position:absolute; width:min(92%,11dvh,84px); aspect-ratio:1; top:4px;
+  border-radius:18%; border:1px solid #fff4cd29; background:#0c092638; box-shadow:inset 0 3px 9px #08032045;
+}
+.is-waving .chest-card-spot h2::after {
+  content:""; display:block; height:2px; margin:9px auto 0;
+  background:linear-gradient(90deg, transparent, var(--aura), #fffce5, var(--aura), transparent);
+}
+.wave-rack {
+  grid-area:1 / 1;
+  width:min(100%, calc(var(--size) * var(--columns) + 1px)); height:100%; display:flex; flex-wrap:wrap; align-content:center; justify-content:center;
+  --size:min(calc((100vw - 42px) / var(--columns)), calc((39dvh - 16px) / var(--rows)), calc(332px / var(--rows)), 152px);
+}
+.chest-batch .is-waving .wave-chest {
+  --prop-size:var(--size);
+  flex:none;
+  animation:wave-arrive .47s var(--wait) cubic-bezier(.15,.83,.3,1.14) backwards;
+}
+.is-waving .wave-chest:not(.unsealed) :is(.chest-base,.chest-lid,.chest-sparkles) { visibility:hidden; }
+.is-waving .wave-chest:not(.unsealed) .chest-shut { visibility:visible; animation:none; }
+.wave-chest.unsealed .chest-lid { animation:lift-chest-lid .34s cubic-bezier(.15,.83,.3,1.3); }
+.wave-chest.unsealed .chest-base { animation:chest-kick .38s ease-out; }
+.is-waving .wave-chest .chest-sparkles i { --ray-distance:calc(var(--size) * -.64); font-size:12px; }
+.is-waving .wave-chest .chest-sparkles::before { scale:.66; }
+.is-waving .wave-token {
+  position:absolute; z-index:5; pointer-events:none; padding:4px;
+  filter:drop-shadow(0 3px 6px var(--aura));
+}
+.wave-token.drop-art .moment-grid { width:200%; height:200%; transform:scale(.5); transform-origin:top left; }
+.wave-legend {
+  position:absolute; inset:0 -16px; z-index:6; display:grid; place-items:center;
+  --aura:#ffcc45; --card-speed:.86;
+  background:radial-gradient(ellipse at center,#a75c18bf,#1f122af7 66%,#0b0925);
+  animation:wave-veil .5s both;
+}
+.wave-legend::before {
+  content:""; position:absolute; width:150%; aspect-ratio:1;
+  background:repeating-conic-gradient(#ffbd463d 0deg,transparent 11deg 23deg);
+  mask-image:radial-gradient(closest-side,black,transparent);
+  animation:chest-rotate 18s linear infinite;
+}
+.wave-legend::after {
+  content:""; position:absolute; width:min(76vw,51dvh,355px); aspect-ratio:1; border-radius:50%;
+  border:1px solid #ffdc72a8; outline:3px double #ffc84980; outline-offset:8px;
+  box-shadow:0 0 42px #f90a,inset 0 0 52px #f905;
+  animation:wave-ring 1.4s 1.1s both;
+}
+@keyframes wave-ring {
+  from { opacity:0; transform:scale(.3); }
+  42% { opacity:1; }
+  to { opacity:0; transform:scale(1.34); }
+}
+.wave-legend .drop-feature {
+  position:relative; z-index:2; display:grid; justify-items:center; gap:14px; padding:0 12px;
+}
+.wave-legend .drop-art { width:min(53vw,33dvh,250px); margin-block:12px; }
+.wave-legend .drop-feature > :not(.drop-art) { animation:wave-label .36s var(--reveal-at) both; }
+.wave-legend strong { font:900 clamp(20px,6vw,29px)/1.1 Jost,var(--serif); color:#fff6c1; text-shadow:0 3px #4e2010; text-wrap:balance; }
+.wave-legend .drop-count { color:#ffde72; font-size:24px; }
+@keyframes wave-arrive {
+  0% { opacity:0; transform:translateY(-46px) rotate(-13deg) scale(.24); }
+  68% { opacity:1; transform:translateY(4px) rotate(3deg) scale(1.06); }
+}
+@keyframes wave-veil { from { background-color:transparent; opacity:0; } }
+@keyframes wave-label { from { opacity:0; transform:translateY(10px) scale(.85); } }
