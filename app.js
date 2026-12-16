@@ -1,6 +1,6 @@
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals } from "./card-arrivals.js?v=4";
-import { collectLoot } from "./chest-collect.js?v=3";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=5";
+import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";
@@ -1488,7 +1488,7 @@ const tiers = ["", "I", "II", "III"];
 const tierLabel = (tier) => `Уровень ${tiers[tier]}`;
 const itemGrade = (item) => item.tier ? tierLabel(item.tier) : ["postcard", "lantern"].includes(item.id) ? "Памятный" : "Базовый";
 
-function wardrobe() {
+function wardrobe(focus = false) {
   const upgrade = nextEquipment(profile);
   const categories = Object.entries(wardrobeSlots).map(([slot, category]) => {
     const items = availableOptions(profile, slot).filter((item) => item.id !== "empty")
@@ -1510,11 +1510,14 @@ function wardrobe() {
     <div class="inventory-groups">${categories.join("")}</div>
   </section>`;
   drawItemArt(screen);
+  clean = watchItems(screen,dialog,profile,focus,chestChime);
 }
 
 function refreshInventory() {
   const scroll = screen.scrollTop;
+  clean();
   wardrobe();
+  markArrivals(profile);
   screen.scrollTop = scroll;
 }
 
@@ -1648,6 +1651,12 @@ function addContractMaterial(id) {
 function finishCraft() {
   syncProfile(profile);
   const item = craftItem(profile, contractSlots);
+  if (item && profile.itemArrivals) {
+    for (const id of contractSlots) {
+      if (!quantityOf(profile,id)) delete profile.itemArrivals[id];
+      else if (profile.itemArrivals[id]) profile.itemArrivals[id] = Math.min(profile.itemArrivals[id],quantityOf(profile,id));
+    }
+  }
   resetContract();
   if (!item) { showContract(); return; }
   recordCraft(profile, day);
@@ -2008,6 +2017,7 @@ function revealChest(key, level, quantity = 1) {
   }
   const reward = level ? claimLevelReward(profile, day, level) : openChest(profile, day, key, quantity);
   if (reward) {
+    rememberItems(profile,reward);
     if (reward.pieces) rememberArrival(profile, reward.pieces);
     for (const drop of reward.drops ?? []) rememberArrival(profile, drop);
     saveProfile(profile);
@@ -2211,6 +2221,7 @@ function refreshShop() {
   const scroll = screen.scrollTop;
   if (route === "dailyshop") dailyShop();
   else shop();
+  markArrivals(profile);
   screen.scrollTop = scroll;
 }
 
@@ -2653,7 +2664,7 @@ function render(preserveScroll = false) {
     case "music": musicWish(); break;
     case "gratitude": gratitudePage(); break;
     case "postcard": postcardPage(); break;
-    case "wardrobe": wardrobe(); break;
+    case "wardrobe": wardrobe(!preserveScroll); break;
     case "story": storyPage(); break;
     case "profile": profilePage(); break;
     case "levels": renderLevels(); break;
@@ -2780,6 +2791,10 @@ document.querySelector("#app").addEventListener("click", (event) => {
   if (!button || button.disabled) return;
   if (button.hasAttribute("data-unlocked")) return revealNewLevel(button);
   if (button.hasAttribute("data-guide-back")) return leaveGuide();
+  if (event.target.closest(".item-badge")) {
+    if (route === "wardrobe") return focusItem(screen, profile);
+    return navigate("wardrobe");
+  }
   if (button.dataset.go==="courses" || button.matches(".deck-groups [data-group]")) {
     const next = latestArrival(profile, button.dataset.group);
     if (next) return openArrivals(next);

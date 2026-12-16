@@ -175,6 +175,10 @@ export function collectLoot(dialog, stage, cards, reward, chime) {
       land() {
         if (batch) {
           const last = order+1 === (drop ? reward.drops.length : reward.items.size);
+          if (!drop && last && target.closest(".loot-inventory")) {
+            const badge = document.querySelector("#tabs .item-badge");
+            if (badge) target.parentElement.append(badge.cloneNode(true));
+          }
           const note = [523,659,784,880,1047,1319][order%6];
           impact(target,color,drop ? note : note/2,last || drop==="legendary" ? 65 : order%3===0 ? 32 : 0);
           if (drop==="legendary") chime(1976,.09);

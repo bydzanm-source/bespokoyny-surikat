@@ -152,3 +152,51 @@
   26%,78% { transform:scale(1.16); }
 }
 @keyframes arrival-flash { 40% { background:#fffbd8; box-shadow:0 0 8px white; } }
+
+/* Chest items have their own satchel, separate from the red card count. */
+.item-badge, .loot-inventory .item-badge {
+  position:relative; z-index:4; display:inline-flex; align-items:center; justify-content:center;
+  min-width:22px; min-height:21px; margin-left:5px; padding:0 4px; vertical-align:middle;
+  border:2px solid #9cfff0; border-radius:14px; color:white;
+  background:linear-gradient(#23e4c2,#008491 60%,#00587a);
+  font:900 13px/1 Jost,var(--serif); text-shadow:0 1px 2px #032337;
+  box-shadow:0 0 0 1.5px #181527,0 2px 3px #10072a,0 0 10px #30ffdda1;
+  -webkit-text-stroke:0;
+}
+.tab-icon .item-badge, .loot-inventory .item-badge { position:absolute; bottom:-2px; left:0; margin:0; }
+.tab-icon .item-badge { left:1px; min-width:21px; padding:0 2px; font-size:12px; }
+.tab-icon .item-badge::before, .deck-switch [data-go=wardrobe]::before {
+  content:""; display:inline-block; width:24px; height:24px; vertical-align:middle;
+  background:url("./assets/icons/wardrobe.svg") center/contain no-repeat;
+  filter:drop-shadow(0 1px 1px #241128);
+}
+.tab-icon .item-badge::before { position:absolute; left:50%; translate:-50% 0; top:-18px; width:19px; height:19px; }
+.deck-switch [data-go=wardrobe]::before { margin-right:5px; }
+.loot-inventory .item-badge { left:auto; right:6px; bottom:54px; }
+#app .inventory-cell.receiving {
+  position:relative; --moment-rim:var(--rim-light);
+  outline:2px solid #fff3af; outline-offset:1px;
+}
+.inventory-cell.receiving .inventory-art { overflow:hidden; }
+.inventory-cell.receiving .arrival-gain { left:23%; top:56px; min-width:32px; font-size:16px; text-align:center; padding:3px 6px; }
+.inventory-cell.receiving .inventory-qty { z-index:2; transform-origin:top right; }
+@media (prefers-reduced-motion:no-preference) {
+  .item-badge { animation:arrival-pop .35s both,arrival-pulse 3.2s .5s ease-in-out infinite; }
+  .inventory-cell.receiving .inventory-art::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(112deg,transparent 30%,#fff5b65c 43%,#fffde4eb 50%,transparent 66%);
+    animation:arrival-sweep 1.05s .08s both;
+  }
+  .inventory-cell.receiving .inventory-art > :is(img,canvas) { animation:item-reveal 1.55s both; }
+  .inventory-cell.receiving .inventory-qty { animation:item-amount 1.55s both; }
+}
+@keyframes item-reveal {
+  0%,100% { transform:none; }
+  26% { transform:translateY(-3px) rotate(-6deg) scale(1.09); filter:brightness(1.3); }
+  52% { transform:translateY(1px) rotate(4deg) scale(1.03); }
+  75% { transform:translateY(-2px) rotate(-2deg); }
+}
+@keyframes item-amount {
+  30%,70% { transform:scale(1.25); color:#ffed93; }
+  52% { transform:scale(1.37); color:#fff; }
+}

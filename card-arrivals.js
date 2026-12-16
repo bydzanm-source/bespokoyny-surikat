@@ -1,5 +1,5 @@
 import { cards, status, collectionGroup } from "./cards.js?v=13";
-import { saveProfile } from "./game.js?v=24";
+import { saveProfile, quantityOf } from "./game.js?v=24";
 import { sparkle } from "./effects.js?v=2";
 
 // Store just the unseen delta. Copy totals and unlocks still belong to the game.
@@ -23,6 +23,20 @@ export function markArrivals(profile) {
   const tab = document.querySelector('#tabs [data-go="courses"]');
   tab.setAttribute("aria-label",pending.length ? "Коллекция, пополнений: "+pending.length : "Коллекция");
   const icon = tab.querySelector(".tab-icon");
+  const count = Object.keys(profile.itemArrivals || {}).length;
+  if (count) tab.setAttribute("aria-label",tab.getAttribute("aria-label")+", новых вещей: "+count);
+  for (const host of [icon,...document.querySelectorAll('#screen :is(.deck-switch button,.shop-collection,.text-button)[data-go="wardrobe"]')]) {
+    let sign = host.querySelector(".item-badge");
+    if (!count) { sign?.remove(); continue; }
+    if (!sign) {
+      sign = document.createElement("span");
+      sign.className = "item-badge";
+      sign.title = "Новые вещи из сундуков";
+      host.append(sign);
+    }
+    sign.textContent = count;
+    sign.setAttribute("aria-label","Новых вещей: "+count);
+  }
   let badge = icon.querySelector(".arrival-badge");
   if (pending.length) {
     if (!badge) {
@@ -185,6 +199,110 @@ export function watchArrivals(screen,dialog,profile,focus,chime) {
     cancelAnimationFrame(init);
     frames.forEach(cancelAnimationFrame);
     observer.disconnect();
+    document.removeEventListener("visibilitychange",start);
+    dialog.removeEventListener("close",start);
+  };
+}
+
+export function rememberItems(profile,reward) {
+  function add(item,n) {
+    if (!item) return;
+    const pending = profile.itemArrivals ??= {};
+    pending[item.id] = (pending[item.id] || 0) + n;
+  }
+  if (reward.items) for (const [item,n] of reward.items) add(item,n);
+  else add(reward.item,1);
+  add(reward.bonusItem,1);
+}
+
+export function focusItem(screen,profile) {
+  const tile = [...screen.querySelectorAll("[data-inventory-item]")].find(el=>profile.itemArrivals?.[el.dataset.inventoryItem]);
+  if (!tile) return;
+  const r = tile.getBoundingClientRect(), box = screen.getBoundingClientRect();
+  if (r.top<box.top || r.bottom>box.bottom) screen.scrollTop += r.top-box.top-box.height*.23;
+}
+
+export function watchItems(screen,dialog,profile,focus,chime) {
+  const tiles = [...screen.querySelectorAll("[data-inventory-item]")].filter(el=>profile.itemArrivals?.[el.dataset.inventoryItem]);
+  if (!tiles.length) return () => {};
+  const quiet = matchMedia("(prefers-reduced-motion: reduce)");
+  const running = new Map();
+  function stop(tile) {
+    cancelAnimationFrame(running.get(tile));
+    running.delete(tile);
+    tile.classList.remove("receiving");
+    tile.querySelectorAll(".arrival-gain,.copy-spark").forEach(el=>el.remove());
+    tile.querySelector(".inventory-qty").textContent = "×"+quantityOf(profile,tile.dataset.inventoryItem);
+  }
+  function show(tile,delay) {
+    const id = tile.dataset.inventoryItem;
+    const amount = profile.itemArrivals[id];
+    const total = quantityOf(profile,id);
+    const label = tile.querySelector(".inventory-qty");
+    const start = performance.now() + delay;
+    const tag = document.createElement("span");
+    tag.className = "arrival-gain";
+    tag.setAttribute("aria-hidden","true");
+    tag.textContent = "+"+amount;
+    function tick(now) {
+      if (dialog.open || document.hidden) return stop(tile);
+      const age = now-start;
+      if (age >= 0 && !tag.isConnected) {
+        tile.classList.add("receiving");
+        tile.append(tag);
+        if (!quiet.matches) sendSparks(tile,tag,label);
+      }
+      const t = quiet.matches ? 1 : Math.max(0,Math.min(1,(age-330)/700));
+      label.textContent = "×"+(total-Math.round(amount*(1-t)**2));
+      if (age < 1180) {
+        running.set(tile,requestAnimationFrame(tick));
+        return;
+      }
+      running.delete(tile);
+      observer.unobserve(tile);
+      if (!quiet.matches) {
+        sparkle(label,getComputedStyle(tile).getPropertyValue("--rim-light").trim(),36);
+        label.animate([{scale:1.55,filter:"brightness(2)"},{scale:1}],340);
+        chime(784+delay);
+      }
+      setTimeout(()=>{ tag.remove();tile.classList.remove("receiving"); },650);
+      if (profile.itemArrivals?.[id]===amount) {
+        delete profile.itemArrivals[id];
+        saveProfile(profile);
+        markArrivals(profile);
+      }
+    }
+    running.set(tile,requestAnimationFrame(tick));
+  }
+  const observer = new IntersectionObserver(entries=>{
+    let delay = 0;
+    for (const entry of entries) {
+      const tile = entry.target;
+      if (entry.intersectionRatio < .65) {
+        if (running.has(tile)) stop(tile);
+      } else if (!dialog.open && !document.hidden && !running.has(tile)) {
+        show(tile,delay);
+        delay += 95;
+      }
+    }
+  },{root:screen,threshold:.65});
+  function start() {
+    if (document.hidden) {
+      running.forEach((frame,tile)=>stop(tile));
+      return;
+    }
+    if (dialog.open) return;
+    if (focus) { focusItem(screen,profile); focus=false; }
+    observer.disconnect();
+    for (const tile of tiles) if (profile.itemArrivals?.[tile.dataset.inventoryItem]) observer.observe(tile);
+  }
+  const init = requestAnimationFrame(start);
+  document.addEventListener("visibilitychange",start);
+  dialog.addEventListener("close",start);
+  return () => {
+    cancelAnimationFrame(init);
+    observer.disconnect();
+    running.forEach((frame,tile)=>stop(tile));
     document.removeEventListener("visibilitychange",start);
     dialog.removeEventListener("close",start);
   };
