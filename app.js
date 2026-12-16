@@ -1,12 +1,14 @@
+import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=1";
+import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=1";
 import { animateOasis } from "./oasis-land.js?v=1";
 import { grantTraining, oasisCount } from "./training.js?v=2";
 import { dayStage } from "./day-stage.js?v=2";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=2";
 import { paintCourse } from "./course-art.js?v=1";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=2";
-import { cards, cardGrid, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=8";
-import { practice } from "./practice.js?v=8";
-import { animateGrowth, animateCardArt } from "./moment-growth.js?v=6";
+import { cards, cardGrid, cardDetails, status, upgradeCard, practiceText, collectionHeader } from "./cards.js?v=9";
+import { practice } from "./practice.js?v=9";
+import { animateGrowth, animateCardArt } from "./moment-growth.js?v=7";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=1";
 import { quietPlayer } from "./quiet-player.js?v=1";
 import { saveQuietPosition } from "./quiet.js?v=1";
@@ -28,11 +30,11 @@ import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=28";
+} from "./adventure.js?v=29";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=37";
+} from "./adventure_ui.js?v=38";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -58,7 +60,9 @@ let chatFrom = history.state?.chatFrom === "home" ? "home" : "profile";
 let readingId = history.state?.readingId;
 let group = history.state?.group ?? "courses";
 let activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
-let choosing = false;
+const currentMask = () => masks.find(mask=>mask.id===history.state?.maskId) ?? masks[0];
+let activeMask = currentMask();
+let maskPreview = 0;
 let momentTab = "info";
 let classic = history.state?.classic === true;
 let stories = history.state?.stories === true;
@@ -95,7 +99,7 @@ try {
   else invite = localStorage.getItem("meerkat-preview-pass");
 } catch { /* A private browsing session can still use the current invite. */ }
 const routeState = (page = route) => ({
-  route: page, group, stories, classic, episode, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
+  route: page, group, stories, classic, episode, maskId: activeMask.id, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
   introStep: ["welcome", "tutorial"].includes(page) ? introStep : undefined
 });
 history.replaceState(routeState(), "", location.pathname + location.search);
@@ -116,7 +120,7 @@ function navigate(next, filter = "all") {
   if (!routes.has(next) || next === route) return;
   const returnToCourse = next === "courses" && (route === "course" || route === "card") && (activeCard.course || activeCard.group === "training" || activeCard.group === "positive");
   if (next === "courses" && route === "course") group = "courses";
-  if (!["card", "courses"].includes(next)) choosing = false;
+  maskPreview = 0;
   if (next === "tutorial") introStep = 0;
   if (next === "shop") {
     shopFrom = shopOrigins.includes(route) ? route : "home";
@@ -144,7 +148,8 @@ window.addEventListener("popstate", () => {
   stories = history.state?.stories === true;
   episode = history.state?.episode ?? 0;
   activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
-  choosing = false;
+  activeMask = currentMask();
+  maskPreview = 0;
   courseId = history.state?.courseId;
   render();
   if (wasTutorial && route === "profile") screen.querySelector('[data-go="tutorial"]')?.focus({ preventScroll: true });
@@ -789,7 +794,7 @@ function storyPage() {
 }
 
 function courses() {
-  screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], choosing, stories, classic);
+  screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day], stories, classic);
   if (group === "positive") clean = animateOasis(screen.querySelector("[data-landscape]"),oasisCount(profile));
 }
 
@@ -807,12 +812,63 @@ function startCard() {
   } else navigate("practice");
 }
 
-function growCard(wild) {
-  syncProfile(profile);
-  if (!upgradeCard(profile, activeCard, wild)) return render();
-  choosing = false;
-  saveProfile(profile);
+function openMask(id) {
+  activeMask = masks.find(mask=>mask.id===id);
+  maskPreview = 0;
+  activeCard = cards.find(card=>card.id==="wild");
+  group = "joker";
+  if (route !== "card") return navigate("card");
+  history.pushState(routeState(), "");
   render();
+}
+
+function improveMask(expected) {
+  syncProfile(profile);
+  const result = upgradeMask(profile,activeMask,cards,expected);
+  if (!result) return render();
+  saveProfile(profile);
+  maskPreview = 0;
+  render();
+  revealMask(showDialog,dialog,activeMask,result,chestChime);
+}
+
+function askJoker(card) {
+  syncProfile(profile);
+  const mask = masks.find(m=>m.id===card.group);
+  const state = status(profile,card);
+  if (!profile.jokers || !acceptsJoker(card,state)) return render();
+  showDialog("Применить джокер?",jokerPrompt(profile,mask,card,state,practiceText(card,state.level+1)),"Отмена");
+  const cancel = dialog.querySelector(".dialog-actions button");
+  cancel.className = "secondary";
+  cancel.focus({preventScroll:true});
+  dialog.scrollTop = 0;
+}
+
+function growCard(confirmation) {
+  syncProfile(profile);
+  const card = confirmation ? cards.find(c=>c.id===confirmation.confirmWild) : activeCard;
+  const state = status(profile,card);
+  if (confirmation && (state.level!==Number(confirmation.from) || state.pieces!==Number(confirmation.copies) ||
+      profile.jokers!==Number(confirmation.balance) || !acceptsJoker(card,state))) {
+    render();
+    showDialog("Данные изменились","<p>Проверь уровень карты и запас джокеров. Ничего не списано.</p>");
+    return;
+  }
+  if (!upgradeCard(profile,card,!!confirmation)) return render();
+  saveProfile(profile);
+  render(activeCard.id==="wild");
+  const mask = masks.find(m=>m.id===card.group);
+  if (confirmation) {
+    const paint = card.course ? paintCourse : card.group==="quiet" ? paintQuiet : paintTraining;
+    castJoker(showDialog,dialog,mask,maskLevel(profile,mask),card,state.level+1,paint,chestChime,activeCard.id==="wild");
+  } else showCardGrowth();
+  if (mask && mastery(profile,mask,cards).ready) {
+    dialog.querySelector(".dialog-actions").insertAdjacentHTML("beforebegin",
+      `<button class="joker-link" data-open-mask="${mask.id}">Маска «${mask.title}» готова к улучшению ›</button>`);
+  }
+}
+
+function showCardGrowth() {
   const level = status(profile, activeCard).level;
   if (activeCard.course) {
     return revealCourse(showDialog, dialog, activeCard, level);
@@ -951,7 +1007,7 @@ function coursePage() {
   const course = courseCatalog.find((entry) => entry.id === courseId) ?? courseCatalog[0];
   activeCard = cards.find(card => card.id === course.id);
   if (!courseAvailable(profile, course)) {
-    screen.innerHTML = cardDetails(profile, activeCard, day, false, "info");
+    screen.innerHTML = cardDetails(profile, activeCard, day, "info");
     return;
   }
   const completed = course.lessons.filter(item => passedLesson(profile, item)).length;
@@ -1624,8 +1680,12 @@ function chestCards(reward) {
   return [
     reward.stars && { title: "Звёзды", art: uiIcon("stars"), count: `+${prettyCount(reward.stars)}`, balance: profile.stars, tone: "gold" },
     reward.item && { title: reward.item.label, art: itemArt(reward.item.slot, reward.item), count: "×1", note: itemGrade(reward.item), tone: `tier-${reward.item.tier}` },
-    pieces && { title: pieces.card.title, art: `<img src="${pieces.card.art}" alt="">`, count: `×${pieces.amount}`, tone: "violet",
-      note: pieces.joker ? "Джокер собран!" : pieces.copies ? "Копии карты" : "Обрывки карты" },
+    pieces && pieces.card.id === "wild" ? {
+      title: pieces.joker ? "Джокер собран!" : "Обрывок джокера", art: shardArt(pieces.joker),
+      count: pieces.joker ? "+1" : "1 / 2", tone: "violet",
+      note: pieces.joker ? "В запасе ×" + profile.jokers : "Ещё один обрывок до сборки"
+    } : pieces && { title: pieces.card.title, art: `<img src="${pieces.card.art}" alt="">`, count: `×${pieces.amount}`, tone: "violet",
+      note: pieces.copies ? "Копии карты" : "Обрывки карты" },
     reward.bonusItem && { title: reward.bonusItem.label, art: itemArt(reward.bonusItem.slot, reward.bonusItem), count: "×1", note: "Бонус уровня", tone: `tier-${reward.bonusItem.tier}` },
     reward.crystals && { title: "Кристаллы", art: uiIcon("crystals"), count: `+${reward.crystals}`, balance: profile.crystals, tone: "violet" },
     (reward.vitality || reward.vitalityCap) && { title: "Жизненные силы", art: uiIcon("vitality"), tone: "mint",
@@ -1764,7 +1824,7 @@ function playChest(key, reward, focusAfter) {
       <ul class="chest-card-grid">${cards.map((card, index) => `<li style="--card-order:${index}">
         ${cardArt(card)}<b>${escapeHtml(card.title)}</b><span class="chest-sr-only"> ${card.count}</span></li>`).join("")}</ul>`;
     if (reward.pieces) action.insertAdjacentHTML("beforebegin",
-      `<button class="chest-link" type="button" data-reward-card="${reward.pieces.card.id}">К карте</button>`);
+      `<button class="chest-link" type="button" data-reward-card="${reward.pieces.card.id}">${reward.pieces.card.id==="wild"?"К джокерам":"К карте"}</button>`);
     drawItemArt(spot);
     revealCards(stage, start);
     action.textContent = "Забрать";
@@ -2456,7 +2516,7 @@ function render(preserveScroll = false) {
     case "dailyshop": dailyShop(); break;
     case "chat": chatPage(); break;
     case "courses": courses(); break;
-    case "card": screen.innerHTML = cardDetails(profile, activeCard, day, choosing, momentTab); break;
+    case "card": screen.innerHTML = cardDetails(profile, activeCard, day, momentTab, activeMask, maskPreview); break;
     case "practice": practicePage(); break;
     case "course": coursePage(); break;
     case "album": albumPage(); break;
@@ -2467,8 +2527,8 @@ function render(preserveScroll = false) {
     clean = () => { stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;
-  if (route === "courses" && group === "positive" && !scroll) {
-    const grid = screen.querySelector(".oasis-grid");
+  if (route === "courses" && (group === "positive" || group === "joker") && !scroll) {
+    const grid = screen.querySelector(".oasis-grid, .joker-grid");
     const nav = screen.querySelector(".deck-groups");
     const overflow = grid.getBoundingClientRect().bottom - tabs.getBoundingClientRect().top + 8;
     screen.scrollTop = Math.max(0, Math.min(overflow, nav.getBoundingClientRect().top - screen.getBoundingClientRect().top));
@@ -2515,9 +2575,17 @@ function adventureClick(button, keyboard) {
 document.querySelector("#app").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
-  if (button.dataset.group || button.hasAttribute("data-choose-wild") || button.hasAttribute("data-cancel-wild")) {
-    choosing = button.hasAttribute("data-choose-wild") || (choosing && !!button.dataset.group && button.dataset.group !== "joker");
-    group = button.dataset.group ?? (choosing ? "training" : "joker");
+  if (button.dataset.mask) return openMask(button.dataset.mask);
+  if (button.dataset.previewMask) {
+    maskPreview = Number(button.dataset.previewMask);
+    render(true);
+    screen.querySelector('[data-preview-mask][aria-pressed=true]').focus({preventScroll:true});
+    return;
+  }
+  if (button.dataset.upgradeMask) return improveMask(Number(button.dataset.upgradeMask));
+  if (button.dataset.castId) return askJoker(cards.find(card=>card.id===button.dataset.castId));
+  if (button.dataset.group) {
+    group = button.dataset.group;
     if (route !== "courses") navigate("courses");
     else {
       history.replaceState(routeState(), "");
@@ -2552,7 +2620,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return;
   }
   if (button.dataset.card) {
-    momentTab = choosing || button.hasAttribute("data-improve") ? "upgrade" : "info";
+    momentTab = button.hasAttribute("data-improve") ? "upgrade" : "info";
     activeCard = cards.find(card => card.id === button.dataset.card);
     group = activeCard.group;
     if (route === "card") {
@@ -2571,11 +2639,8 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return;
   }
   if (button.hasAttribute("data-start-card")) return startCard();
-  if (button.hasAttribute("data-upgrade")) return growCard(false);
-  if (button.hasAttribute("data-wild")) {
-    showDialog("Применить джокер?", `<p>${activeCard.title} · +1 уровень</p><button class="primary wide" data-confirm-wild>Применить</button>`, "Отмена");
-    return;
-  }
+  if (button.hasAttribute("data-upgrade")) return growCard();
+  if (button.hasAttribute("data-wild")) return askJoker(activeCard);
   if (button.hasAttribute("data-enter")) {
     enterCave();
     return;
@@ -2664,13 +2729,23 @@ document.querySelector("#app").addEventListener("click", (event) => {
 dialog.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
-  if (button.hasAttribute("data-confirm-wild")) {
+  if (button.dataset.confirmWild && dialog.open) {
+    button.disabled = true;
+    return growCard(button.dataset);
+  }
+  if (button.dataset.openMask) {
     dialog.close();
-    return growCard(true);
+    return openMask(button.dataset.openMask);
   }
   if (button.dataset.rewardCard) {
     momentTab = "upgrade";
     dialog.close();
+    if (button.dataset.rewardCard==="wild") {
+      group = "joker";
+      if (route!=="courses") return navigate("courses");
+      history.replaceState(routeState(),"");
+      return render();
+    }
     activeCard = cards.find(card => card.id === button.dataset.rewardCard);
     group = activeCard.group;
     if (activeCard.group === "quiet") stories = activeCard.stories;

@@ -1,4 +1,4 @@
-import { drawPieces } from "./cards.js?v=8";
+import { drawPieces } from "./cards.js?v=9";
 import {
   collectibleItems, courses, courseAvailable, dayMarketProgress, fragmentsNeeded, fragmentsOf,
   hasDoubleStars, itemById, maskOn, quantityOf, walkGoal, wishCount

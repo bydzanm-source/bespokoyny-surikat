@@ -1,3 +1,4 @@
+import { paintJoker } from "./joker-art.js?v=1";
 // The stills and the upgrade sequence share the same drawing at integer levels.
 const colors = { seed: "#67dfff", affirmation: "#baff62", trunk: "#ce94ff", flower: "#ffcb62" };
 const turn = Math.PI * 2;
@@ -568,7 +569,7 @@ export function animateCardArt(screen, dialog, paintQuiet, paintCourse, paintTra
   const pictures = [...screen.querySelectorAll("img[data-illustration]")].map(image => {
     const canvas = document.createElement("canvas");
     const landscape = image.dataset.illustration === "quiet";
-    const portrait = image.dataset.illustration === "courses" ? paintCourse : ["training","positive"].includes(image.dataset.illustration) ? paintTraining : null;
+    const portrait = image.dataset.illustration === "joker" ? paintJoker : image.dataset.illustration === "courses" ? paintCourse : ["training","positive"].includes(image.dataset.illustration) ? paintTraining : null;
     canvas.width = landscape || portrait ? 540 : 400;
     canvas.height = portrait ? 420 : landscape ? 360 : 350;
     canvas.className = "live-plant";

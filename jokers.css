@@ -1,0 +1,130 @@
+[data-rarity="flame"] { --moment-rim:#ff986b; --moment-shadow:#8c3049; }
+[data-rarity="jade"] { --moment-rim:#67edcc; --moment-shadow:#096669; }
+.joker-wallet {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:13px 0 15px;
+  padding:7px 12px;
+  border:1px solid #ba885e;
+  border-radius:17px;
+  background:linear-gradient(112deg,#71387866,transparent 58%),linear-gradient(#2c2150,#130f29);
+  box-shadow:inset 0 0 0 3px #150f2d,0 3px #100e20;
+}
+.joker-wallet img {
+  width:47px;
+  border-radius:9px;
+  border:1px solid #ffdc84;
+  transform:rotate(-8deg);
+  box-shadow:0 3px 6px #0008;
+}
+.joker-wallet div { flex:1; text-align:center; }
+.joker-wallet div+div { border-left:1px solid #b691b980; }
+.joker-wallet small { display:block; font-size:14px; color:#f6edef; }
+.joker-wallet b { color:#ffe49e; font:850 21px/1.1 Jost,var(--serif); }
+.joker-grid .is-ready .moment-copies { color:#ffe297; border-color:#ffda69; background:#44225b; }
+.joker-rules,.joker-empty {
+  background:#14102fe6;
+  border-radius:18px;
+  color:#e4daf5;
+  margin:16px 0;
+  padding:14px;
+  font-size:15px;
+  line-height:1.45;
+}
+.joker-rules h2,.joker-target-title { color:#ffedc0; font-size:20px; margin:4px 0; }
+.joker-rules p { margin:8px 0 0; }
+.joker-top,.joker-progress { display:flex; align-items:center; justify-content:space-between; }
+.joker-top span { color:#ffdf92; background:#120e2dd4; padding:7px 12px; border-radius:12px; }
+.joker-detail .joker-hero { aspect-ratio:9/7; width:min(73%,264px); margin:4px auto 10px; }
+.joker-detail .moment-heading h1 { font-size:clamp(23px,6.1vw,30px); }
+.joker-levels { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin-bottom:8px; }
+.joker-levels button {
+  min-width:0; min-height:44px;
+  color:#cac1df;
+  border-radius:12px;
+  border:1px solid #73548d;
+  background:#140e30dc;
+  box-shadow:inset 0 2px #ffffff20,0 3px #150e27;
+  font-weight:850;
+}
+.joker-levels .earned { color:var(--moment-rim); border-color:var(--moment-rim); }
+.joker-levels button[aria-current] { box-shadow:inset 0 -4px var(--moment-rim); }
+.joker-levels button[aria-pressed=true] { background:linear-gradient(#fff5cf,var(--moment-rim)); color:#251538; }
+.joker-detail .joker-panel { margin:12px 0; padding:12px; }
+.joker-panel progress { height:12px; width:100%; accent-color:var(--moment-rim); }
+.joker-panel p { margin:4px 0; font-size:14px; line-height:1.35; }
+.joker-panel .wide { font-size:16px; margin-bottom:8px; }
+.joker-targets { display:grid; gap:9px; margin:12px 0 18px; }
+.joker-targets button {
+  display:flex; align-items:center; gap:10px; padding:7px; border:1px solid #a48acf8a;
+  box-shadow:0 3px 0 #120e27,inset 0 1px #ffffff38;
+  background:linear-gradient(#392958,#1d1535); color:#fff9e3;
+  text-align:left; border-radius:15px;
+}
+.joker-targets img { width:20%; border-radius:10px; }
+.joker-targets span { flex:1; min-width:0; font-size:16px; line-height:1.2; }
+.joker-targets small { display:block; font-size:13px; color:#d5c6e7; margin-top:4px; }
+.joker-targets strong { color:var(--moment-rim); font-size:14px; }
+.joker-targets button:active,.joker-levels button:active { transform:translateY(2px); }
+.joker-pair { display:flex; justify-content:space-evenly; align-items:center; margin:16px 0; }
+.joker-pair img { border:2px solid #ffe2a2; width:39%; border-radius:13px; box-shadow:0 3px 9px #0e072dbf; transform:rotate(-6deg); }
+.joker-pair img+img { transform:rotate(6deg); }
+.joker-pair span { font-size:23px; color:#fff4ab; }
+#dialog:has(.joker-prompt) {
+  background:radial-gradient(ellipse at 50% 30%,#503369,#17152f 76%);
+  color:#ffedc2;
+  text-align:center;
+  border:2px solid #ffc96a;
+  box-shadow:inset 0 0 0 4px #251935,inset 0 0 0 5px #9a6f45,0 14px 36px #08051bc9;
+}
+.joker-prompt h3 { font-size:20px; line-height:1.2; margin-bottom:9px; color:var(--moment-rim); }
+.joker-prompt p { font-size:15px; line-height:1.36; color:#f1e7ff; }
+.joker-prompt .joker-warning { border-radius:10px; padding:8px; color:#ffdf91; background:#ffbe450f; }
+.joker-prompt .primary { margin:3px auto 10px; width:100%; }
+
+.joker-show canvas { aspect-ratio:9/7; margin:12px auto; border-radius:15px; }
+.joker-link { display:block; width:100%; min-height:44px; margin:7px auto; padding:7px; border-radius:12px; background:#403166; color:#ffe5a0; border:1px solid #cfa364; font-weight:800; }
+.joker-bonus { display:flex; align-items:center; justify-content:center; gap:10px; margin:10px auto; font-size:15px; }
+.joker-shard { display:block; width:48px; aspect-ratio:1; position:relative; }
+.chest-card-art .joker-shard { width:100%; }
+.joker-shard i {
+  position:absolute; inset:0;
+  border-radius:14%; border:2px solid #ffce7e; background:center/cover url("./assets/card_wild.webp");
+  clip-path:polygon(0 0,58% 0,43% 35%,60% 48%,39% 69%,51% 100%,0 100%);
+}
+.joker-shard i+i { clip-path:polygon(57% 0,100% 0,100% 100%,50% 100%,38% 69%,59% 48%,42% 35%); }
+.joker-shard:not(.is-whole) i+i { opacity:.2; }
+@media(prefers-reduced-motion:no-preference) {
+  .joker-bonus .joker-shard { animation:moment-bloom .4s 1.18s both; }
+  .joker-bonus .is-whole,.chest-feature .is-whole { filter:drop-shadow(0 0 7px #ffcf52aa); }
+  .joker-bonus .is-whole i,.chest-feature .is-whole i { animation:join-joker .84s .6s both; --pull:-62%; }
+  .joker-bonus .is-whole i+i,.chest-feature .is-whole i+i { --pull:62%; }
+  .joker-bonus .is-whole i { animation-delay:1.35s; }
+  .joker-pair span { animation:moment-bloom .58s both; }
+}
+@keyframes join-joker {
+  0% { transform:translateX(var(--pull)) rotate(-20deg); }
+  52% { transform:translateX(0) scale(.93); filter:brightness(1.95); }
+  75% { transform:scale(1.12); }
+  100% { transform:none; }
+}
+
+.joker-prompt h3 span { white-space:nowrap; }
+#dialog:has(.joker-prompt) .dialog-actions button { margin:0; }
+@media(max-height:660px) {
+  #dialog:has(.joker-prompt), #dialog:has(.joker-show) { padding:13px 15px; max-height:94dvh; }
+  #dialog:has(.joker-prompt) h2, #dialog:has(.joker-show) h2 { font-size:21px; margin:2px 0; }
+  .joker-pair { margin:11px 0; }
+  .joker-pair img { max-width:76px; }
+  .joker-prompt h3 { font-size:17px; margin:6px 0; }
+  #dialog .joker-prompt p { font-size:14px; margin:5px 0; }
+  #dialog .joker-show canvas { max-height:31dvh; }
+}
+.deck-groups [data-group=joker] { position:relative; }
+.mask-ready {
+  position:absolute; top:0; right:5%; display:grid; place-items:center;
+  width:19px; height:19px; border-radius:50%; font:900 15px/1 var(--serif);
+  color:#342042; background:linear-gradient(#fff6b8,#ffba32); border:1px solid #66351e;
+  box-shadow:0 2px 3px #100f29;
+}

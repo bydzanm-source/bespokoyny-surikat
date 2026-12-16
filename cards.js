@@ -1,3 +1,4 @@
+import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=1";
 import { waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=2";
 import { courseGrid, courseDetails } from "./course-ui.js?v=2";
 import { quietCards } from "./quiet-catalog.js?v=1";
@@ -65,25 +66,19 @@ export function drawPieces(profile, chest) {
   if (state.locked) {
     amount = Math.min(amount, fragmentsNeeded - state.pieces);
     profile.courseFragments[card.id] = state.pieces + amount;
+  } else if (card.id === "wild") {
+    return { card, amount, joker:addFragment(profile) };
   } else {
     profile.cardPieces[card.id] = state.pieces + amount;
-    if (card.id === "wild" && profile.cardPieces.wild >= 2) {
-      profile.cardPieces.wild -= 2;
-      profile.jokers++;
-      return { card, amount, joker: true };
-    }
   }
-  if (card.id !== "wild") {
-    return { copies: !state.locked, card: { ...card, art: momentArt(card, state.level) }, amount };
-  }
-  return { card, amount };
+  return { copies: !state.locked, card: { ...card, art: momentArt(card, state.level) }, amount };
 }
 
 export function upgradeCard(profile, card, wild) {
   const state = status(profile, card);
   if (state.locked || !state.need || card.id === "wild") return false;
   if (wild) {
-    if (!profile.jokers || card.group === "moments") return false;
+    if (!profile.jokers || !acceptsJoker(card,state)) return false;
     profile.jokers--;
   } else {
     if (!state.ready) return false;
@@ -107,41 +102,23 @@ export function collectionHeader(group, gift) {
     <div class="deck-switch"><button data-go="courses" aria-pressed="${group !== "items"}">Карты</button>
     <button data-go="wardrobe" aria-pressed="${group === "items"}">Вещи</button></div>`;
 }
-const meter = state => `<span class="piece-bar ${state.ready ? "ready" : ""}"><i style="width:${state.need ? Math.min(100, 100 * state.pieces / state.need) : 100}%"></i>
-  <b>${state.need ? state.pieces + " / " + state.need : "Макс."}</b></span>`;
-export function cardGrid(profile, group, gift, choosing, stories = false, classic = false) {
-  const selected = cards.filter(card => card.group === group && (!choosing || (card.id !== "wild" && card.group !== "moments"))).sort((a,b) => a.rank - b.rank);
+export function cardGrid(profile, group, gift, stories = false, classic = false) {
+  const maskReady = masks.some(mask => mastery(profile,mask,cards).ready);
+  const selected = cards.filter(card => card.group === group).sort((a,b) => a.rank - b.rank);
   return `<section class="page courses deck">${collectionHeader(group, gift)}
     <nav class="deck-groups" aria-label="Категории карт">${categories.map(([id, label, icon]) =>
-      `<button data-group="${id}" ${id==="positive"?'aria-label="Позитивная психология · Оазис"':""} ${choosing && id === "moments" ? "disabled" : ""} aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + (id==="positive" ? ".svg" : ".webp"))}" alt="">${label}</button>`).join("")}</nav>
-    ${choosing ? '<button class="deck-cancel" data-cancel-wild>Выбери карту для джокера · Отмена</button>' : ""}
+      `<button data-group="${id}" ${id==="positive"?'aria-label="Позитивная психология · Оазис"':""} aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + (id==="positive" ? ".svg" : ".webp"))}" alt="">${label}${id==="joker" && maskReady ? '<span class="mask-ready" aria-label="Доступно улучшение маски">↑</span>' : ""}</button>`).join("")}</nav>
     ${group === "training" || group === "positive" ? trainingGrid(profile,selected,status,group === "training" && classic) : group === "courses" ? courseGrid(profile, selected, status) : group === "quiet" ? quietGrid(profile, selected, status, stories) : group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
       <p class="moment-intro">Выбери карту и повтори фразу. Собирай копии, чтобы открыть новые аффирмации.</p>
-      ${momentGrid(profile, selected, status)}` : `<div class="deck-heading"><h2>${categories.find(([id]) => id === group)[1]}</h2>
-    <button data-group="joker">Джокеры ×${profile.jokers}</button></div>
-    <div class="card-grid">${selected.map((card, index) => {
-      const s = status(profile, card);
-      return `<button class="collectible rarity-${card.rank}" style="--index:${index}" data-card="${card.id}">
-        <span class="card-frame"><img src="${card.art}" alt=""><b>${card.id === "wild" ? "×" + profile.jokers : s.locked ? "Закрыто" : "Ур. " + s.level}</b></span>
-        ${meter(s)}<strong>${card.title}</strong><small>${rarity[card.rank]}</small></button>`;
-    }).join("")}</div>
-    <p class="deck-help">В сундуках можно найти обрывки и копии карт.</p>`}
+      ${momentGrid(profile, selected, status)}` : jokerGrid(profile,cards)}
     </section>`;
 }
-export function cardDetails(profile, card, day, choosing, momentTab) {
+export function cardDetails(profile, card, day, momentTab, mask=masks[0], preview=0) {
   const s = status(profile, card);
   if (card.course) return courseDetails(profile, card, momentTab, s);
   if (card.group === "quiet") return quietDetails(profile, card, day, momentTab, s);
   if (card.group === "moments") return momentDetails(profile, card, day, momentTab, s);
   if (card.group === "training" || card.group === "positive") return trainingDetails(profile,card,day,momentTab,s,
     practiceText(card,s.level),s.need ? practiceText(card,s.level+1) : "");
-  return `<section class="page courses deck detail rarity-${card.rank}">
-    <button class="deck-back" data-go="courses">‹ К картам</button>
-    <div class="card-hero"><img src="${card.art}" alt=""></div>
-    <small>Легендарная · В наличии ×${profile.jokers}</small>
-    <h1>${card.title}</h1><p>${card.description}</p>
-    ${meter(s)}
-    <p>Два обрывка собираются в джокер автоматически.</p>
-    <button class="primary wide" data-choose-wild ${profile.jokers ? "" : "disabled"}>Выбрать карту</button>
-  </section>`;
+  return maskDetails(profile,mask,cards,status,preview);
 }
