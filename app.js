@@ -1,6 +1,7 @@
-import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=2";
-import { practice } from "./practice.js?v=2";
-import { dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=1";
+import { cards, cardGrid, cardDetails, status, upgradeCard, program, practiceText, collectionHeader } from "./cards.js?v=3";
+import { practice } from "./practice.js?v=3";
+import { animateGrowth } from "./moment-growth.js?v=1";
+import { momentArt, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=2";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { sparkle, revealCards } from "./effects.js?v=2";
 import {
@@ -18,11 +19,11 @@ import {
   buyChest, chestCount, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=22";
+} from "./adventure.js?v=23";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=31";
+} from "./adventure_ui.js?v=32";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -798,9 +799,13 @@ function growCard(wild) {
   render();
   const level = status(profile, activeCard).level;
   if (activeCard.group === "moments") {
-    showDialog("Карта выросла!", `<div class="moment-level-up" data-rarity="${activeCard.theme}"><img src="${activeCard.art}" alt=""></div>
-      <p>${activeCard.title} · Уровень ${level}</p><p>Открыты три фразы и три варианта.</p>`, "Отлично");
-    sparkle(dialog.querySelector(".moment-level-up"), ["#82cfff","#99ec73","#cf8df7","#ffd47c"][activeCard.rank], 90);
+    showDialog(level === momentMax ? "Вершина роста!" : "Карта выросла!", `
+      <div class="moment-growth" data-rarity="${activeCard.theme}">
+        <canvas width="640" height="560" role="img" aria-label="${activeCard.title}, уровень ${level}"></canvas>
+        <strong>${activeCard.title} · Уровень ${level}</strong>
+      </div>
+      <p>${level === momentMax ? "Открыты все 42 фразы." : "Открыты три фразы и три варианта."}</p>`, "Отлично");
+    animateGrowth(dialog.querySelector(".moment-growth canvas"), activeCard, level);
     return;
   }
   showDialog("Карта выросла!", `<img class="grown-art" src="${activeCard.art}" alt="">
@@ -814,7 +819,7 @@ function momentPractice() {
   const count = level * 6;
   screen.innerHTML = `<section class="page courses deck moment-detail moment-practice" data-rarity="${card.theme}">
     <button class="deck-back" type="button" data-go="card">‹ К карте</button>
-    <div class="moment-hero"><img src="${card.art}" alt=""></div>
+    <div class="moment-hero"><img src="${momentArt(card, level)}" alt=""></div>
     <div class="moment-heading"><h1>${card.title}</h1></div>
     <div class="moment-panel">
       <blockquote aria-live="polite">«${escapeHtml(momentPhrase(card, level, day, momentOffset))}»</blockquote>
@@ -835,7 +840,7 @@ function momentPractice() {
     if (granted) saveProfile(profile);
     navigate("card");
     if (granted) {
-      showDialog("Копия получена", `<div class="moment-level-up" data-rarity="${card.theme}"><img src="${card.art}" alt=""></div>
+      showDialog("Копия получена", `<div class="moment-level-up" data-rarity="${card.theme}"><img src="${momentArt(card, momentLevel(profile, card))}" alt=""></div>
         <p>+1 копия карты «${card.title}»</p>`, "Продолжить");
       sparkle(dialog.querySelector(".moment-level-up"), "#ffd47c", 70);
     }

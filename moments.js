@@ -3,13 +3,17 @@ import { momentPhrases } from "./moment-phrases.js?v=1";
 export const momentMax = 7;
 export const momentCost = 4;
 export const momentCards = [
-  { id: "seed", title: "Семя", rank: 0, theme: "common", art: "./assets/cave_seed.webp", description: "Короткие фразы, чтобы замедлиться и собраться с мыслями." },
-  { id: "affirmation", title: "Росток", rank: 1, theme: "rare", art: "./assets/cave_sprout.webp", description: "Фразы о поддержке себя, отношениях и переменах." },
-  { id: "trunk", title: "Ствол", rank: 2, theme: "epic", art: "./assets/cave_tree.webp", description: "Фразы о самоценности, личных границах и внутренней опоре." },
-  { id: "flower", title: "Цветок", rank: 3, theme: "legendary", art: "./assets/market_orchid.png", description: "Фразы о благодарности, творчестве и смысле." }
+  { id: "seed", title: "Семя", rank: 0, theme: "common", description: "Короткие фразы, чтобы замедлиться и собраться с мыслями." },
+  { id: "affirmation", title: "Росток", rank: 1, theme: "rare", description: "Фразы о поддержке себя, отношениях и переменах." },
+  { id: "trunk", title: "Ствол", rank: 2, theme: "epic", description: "Фразы о самоценности, личных границах и внутренней опоре." },
+  { id: "flower", title: "Цветок", rank: 3, theme: "legendary", description: "Фразы о благодарности, творчестве и смысле." }
 ].map(card => ({ ...card, group: "moments" }));
 const rarity = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
-const art = card => `<img src="${card.art}" alt="" draggable="false">`;
+export function momentArt(card, level) {
+  return `./assets/moments/${card.id}-${level}.webp`;
+}
+
+const art = (card, level) => `<img src="${momentArt(card, level)}" alt="" draggable="false">`;
 
 export function momentLevel(profile, card) {
   return Math.min(momentMax, Math.max(1, Math.floor(Number(profile.cardLevels[card.id]) || 1)));
@@ -45,7 +49,7 @@ export function momentGrid(profile, cards, status) {
     const { level, need, pieces, ready } = status(profile, card);
     return `<button class="moment-card ${ready ? "is-ready" : ""}" type="button" data-card="${card.id}"
       data-rarity="${card.theme}" aria-label="${card.title}, ${rarity[card.rank]}, уровень ${level}${need ? `, копии ${pieces} из ${need}` : ""}">
-      <span class="moment-art">${art(card)}</span>
+      <span class="moment-art">${art(card, level)}</span>
       <span class="moment-level">Ур. ${level}</span>
       <span class="moment-copies">${need ? `${pieces} / ${need}` : "Макс."}</span>
     </button>`;
@@ -59,7 +63,7 @@ export function momentDetails(profile, card, day, tab, state) {
   const copy = profile.activityDays[day]?.momentCopy;
   return `<section class="page courses deck moment-detail" data-rarity="${card.theme}">
     <button class="deck-back" data-go="courses">‹ К картам</button>
-    <div class="moment-hero">${art(card)}</div>
+    <div class="moment-hero">${art(card, level)}</div>
     <div class="moment-heading"><span class="moment-rarity">${rarity[card.rank]}</span><h1>${card.title}</h1></div>
     <div class="moment-tabs" role="group" aria-label="Раздел карты">
       <button type="button" data-moment-tab="info" aria-pressed="${!upgrade}">Инфо</button>

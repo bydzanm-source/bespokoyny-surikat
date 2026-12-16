@@ -1,4 +1,4 @@
-import { duration, practiceText } from "./cards.js?v=2";
+import { duration, practiceText } from "./cards.js?v=3";
 
 // Look for a repeatable optical signal in both halves of the recording.
 export function estimate(samples) {

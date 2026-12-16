@@ -1,5 +1,5 @@
 import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, lessonState, toAsset } from "./game.js?v=21";
-import { momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=1";
+import { momentArt, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=2";
 
 export const categories = [
   ["courses", "Курсы", "courses"], ["training", "Тренажёры", "timer"],
@@ -73,6 +73,9 @@ export function drawPieces(profile, chest) {
       profile.jokers++;
       return { card, amount, joker: true };
     }
+  }
+  if (card.group === "moments") {
+    return { card: { ...card, art: momentArt(card, state.level) }, amount };
   }
   return { card, amount };
 }
