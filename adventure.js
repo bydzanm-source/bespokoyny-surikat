@@ -1,8 +1,8 @@
-import { drawPieces } from "./cards.js?v=10";
+import { drawPieces } from "./cards.js?v=11";
 import {
   collectibleItems, courses, courseAvailable, dayMarketProgress, fragmentsNeeded, fragmentsOf,
   hasDoubleStars, itemById, maskOn, quantityOf, walkGoal, wishCount
-} from "./game.js?v=23";
+} from "./game.js?v=24";
 
 export const chestTypes = {
   common: { title: "Походный сундук", rarity: "Обычный", glyph: "✦", stars: 25, price: 2 },

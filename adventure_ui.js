@@ -1,9 +1,9 @@
 import { meerkatArt } from "./meerkat.js?v=11";
-import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=23";
+import { itemById, sprite, toAsset, walkGoal } from "./game.js?v=24";
 import {
   activitiesOn, chestCount, chestTypes, digCapacity, digCost, digLayers, digLimit, digRepairOffers,
   digSize, digTaskGoal, digTaskProgress, levelRewards, levelRewardState, missionBoard, stepsOn, walkChestOn
-} from "./adventure.js?v=30";
+} from "./adventure.js?v=31";
 
 const numberFormat = new Intl.NumberFormat("ru");
 export const prettyCount = (value) => numberFormat.format(value);

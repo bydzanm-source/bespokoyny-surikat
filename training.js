@@ -1,7 +1,7 @@
 import { exercises } from "./oasis-data.js?v=1";
 import { activities } from "./training-data.js?v=1";
-import { momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=5";
-import { copiesLeft } from "./quiet.js?v=2";
+import { momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=6";
+import { copiesLeft } from "./quiet.js?v=3";
 
 const titles=["Блик","Тепло","Сияние","Зенит"];
 const hints=["Маленькая деталь дня. Хватит пары слов.","Тёплый эпизод, встреча или разговор.","Чувство или открытие, которое стоит запомнить.","Важный итог и то, что придаёт жизни смысл."];
@@ -22,7 +22,6 @@ function landscapeTitle(count) {
   return count>=6?"Первые ростки":"Вода у норки";
 }
 
-const pages=["Момент дня","Практики"];
 const grade=["Обычная","Редкая","Эпическая","Легендарная"];
 const journal=card=>card.group==="positive" ? "oasisProgress" : "sunlight";
 const doneFor=(profile,card)=>profile[journal(card)]?.[card.id] || [];
@@ -52,9 +51,7 @@ export function trainingGrid(profile,selected,status,classic) {
   const count=water ? oasisCount(profile) : sunlight.reduce((n,card)=>n+doneFor(profile,card).length,0);
   const heading=water ? `<div class="training-heading oasis-title"><h2>Позитивная психология</h2><span>${count} / 168</span></div>
     <div class="oasis-view"><canvas data-landscape width="840" height="224" role="img" aria-label="Оазис у норки"></canvas>
-      <span>${landscapeTitle(count)}</span></div>` : `<div class="quiet-switch" role="group" aria-label="Тренажёры">${pages.map((title,i)=>
-    `<button data-training-page="${i}" aria-pressed="${classic===!!i}">${title}</button>`).join("")}</div>
-    <div class="training-heading"><h2>${classic?"Практики":"Момент дня"}</h2><span>${classic?"9 тренажёров":count+" / 168"}</span></div>`;
+      <span>${landscapeTitle(count)}</span></div>` : `<div class="training-heading"><h2>${classic?"Практики":"Момент дня"}</h2><span>${classic?"9 практик":count+" / 168"}</span></div>`;
   return `${heading}<div class="moment-grid training-grid${water ? " oasis-grid":""}">${selected.filter(card=>!!card.tasks!==classic).map(card=>{
       const {level,need,ready,pieces}=status(profile,card);
       return `<button class="moment-card training-tile ${ready?"is-ready":""}" data-card="${card.id}" data-rarity="${card.theme}">

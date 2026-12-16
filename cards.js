@@ -1,15 +1,17 @@
-import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=2";
-import { waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=3";
-import { courseGrid, courseDetails } from "./course-ui.js?v=3";
+import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=3";
+import { waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=4";
+import { courseGrid, courseDetails } from "./course-ui.js?v=4";
 import { quietCards } from "./quiet-catalog.js?v=1";
-import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=2";
-import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, toAsset } from "./game.js?v=23";
-import { momentArt, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=5";
+import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=3";
+import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, toAsset } from "./game.js?v=24";
+import { momentArt, momentImage, rarity, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=6";
 
 export const categories = [
-  ["courses", "Курсы", "courses"], ["training", "Тренажёры", "timer"],
-  ["positive", "Оазис", "oasis"], ["moments", "Моменты", "wishes"], ["quiet", "Тишина", "quiet"], ["joker", "Джокеры", "joker"]
+  ["courses", "Курсы", "courses"], ["moments", "Моменты", "wishes"],
+  ["quiet", "Тишина", "quiet"], ["joker", "Джокеры", "joker"]
 ];
+const paths = [["moments","Аффирмации"], ["training","Момент дня"], ["positive","Позитивная психология"], ["classic","Практики"]];
+export const collectionGroup = group => group==="training" || group==="positive" ? "moments" : group;
 const names = [
   ...courses.map(course => [course.id, course.title, course.rank, "courses", course.intro]),
   ["erase", "Сотри обиду", 2, "training", "Вспомни небольшую размолвку с близким. Сотри штрихи пальцем и выбери, что хочешь сказать."],
@@ -21,7 +23,7 @@ const names = [
   ["treat", "Угощение", 0, "training", "Нажми на миску трижды, чтобы накормить суриката."],
   ["wash", "Ванная", 1, "training", "Убери пену с суриката движением пальца."],
   ["kind", "Для себя", 2, "training", "Выбери маленькую радость и удели ей пару минут."],
-  ["wild", "Джокер", 3, "joker", "Джокер повышает открытую карту курса, тренажёра, оазиса или тишины на один уровень. Моменты растут за копии."]
+  ["wild", "Джокер", 3, "joker", "Джокер повышает открытую карту на один уровень. Для аффирмаций нужны копии."]
 ];
 export const cards = [...names.map(([id, title, rank, group, description]) => ({
   id, title, rank, group, description, art: toAsset("card_" + id.replaceAll("-", "_") + ".webp"),
@@ -102,13 +104,17 @@ export function collectionHeader(group, gift) {
     <div class="deck-switch"><button data-go="courses" aria-pressed="${group !== "items"}">Карты</button>
     <button data-go="wardrobe" aria-pressed="${group === "items"}">Вещи</button></div>`;
 }
-export function cardGrid(profile, group, gift, stories = false, classic = false) {
+export function cardGrid(profile, group, gift, classic = false) {
+  const parent = collectionGroup(group);
+  const path = group==="training" && classic ? "classic" : group;
   const maskReady = masks.some(mask => mastery(profile,mask,cards).ready);
   const selected = cards.filter(card => card.group === group).sort((a,b) => a.rank - b.rank);
   return `<section class="page courses deck">${collectionHeader(group, gift)}
     <nav class="deck-groups" aria-label="Категории карт">${categories.map(([id, label, icon]) =>
-      `<button data-group="${id}" ${id==="positive"?'aria-label="Позитивная психология · Оазис"':""} aria-pressed="${group === id}"><img src="${toAsset("cave_" + icon + (id==="positive" ? ".svg" : ".webp"))}" alt="">${label}${id==="joker" && maskReady ? '<span class="mask-ready" aria-label="Доступно улучшение маски">↑</span>' : ""}</button>`).join("")}</nav>
-    ${group === "training" || group === "positive" ? trainingGrid(profile,selected,status,group === "training" && classic) : group === "courses" ? courseGrid(profile, selected, status) : group === "quiet" ? quietGrid(profile, selected, status, stories) : group === "moments" ? `<div class="deck-heading"><h2>Моменты</h2></div>
+      `<button data-group="${id}" aria-pressed="${parent === id}"><img src="${toAsset("cave_" + icon + ".webp")}" alt="">${label}${id==="joker" && maskReady ? '<span class="mask-ready" aria-label="Доступно улучшение маски">↑</span>' : ""}</button>`).join("")}</nav>
+    ${parent==="moments" ? `<nav class="moment-paths" aria-label="Моменты">${paths.map(([id,label])=>
+      `<button data-path="${id}" aria-pressed="${path===id}">${label}</button>`).join("")}</nav>` : ""}
+    ${group === "training" || group === "positive" ? trainingGrid(profile,selected,status,group === "training" && classic) : group === "courses" ? courseGrid(profile, selected, status) : group === "quiet" ? quietGrid(profile, selected, status) : group === "moments" ? `<div class="deck-heading"><h2>Аффирмации</h2></div>
       ${momentGrid(profile, selected, status)}` : jokerGrid(profile,cards)}
     </section>`;
 }
@@ -119,32 +125,87 @@ function cardInfo(profile,card,day,state) {
   return trainingDetails(profile,card,day,state,practiceText(card,state.level));
 }
 
-export function cardDetails(profile,card,day,tab,mask,preview) {
+function cardActions(state,wild,tab) {
+  const {level,locked,ready}=state;
+  const max=level===momentMax;
+  const action=(id,label)=>`<button data-moment-tab="${id}" aria-pressed="${tab===id}"
+    ${id==="upgrade" ? max?"disabled":ready?'class="upgrade-ready"':"" : ""}>${label}</button>`;
+  return `${action("info","Инфо")}
+    ${locked?"":action("upgrade",max?"Макс.":ready?"↑ Улучшить":"Улучшение")}
+    ${wild?action("use","Применить"):""}`;
+}
+
+export function cardGuide(profile,card,day,mask,preview,tab="info") {
   const wild=card.id==="wild";
+  const art=wild ? mask : card;
   const state=wild ? mastery(profile,mask,cards) : status(profile,card);
+  const {level,locked}=state;
+  const title=card.course?.topic || art.title;
+  const count=wild ? state.points : state.pieces;
+  let info;
+  if (tab==="info") {
+    info=wild ? `<h2>Уровень ${preview || level}</h2>${maskDetails(profile,mask,cards,status,"info",preview)}`
+      : (card.description ? `<p>${card.description}</p>` : "") + cardInfo(profile,card,day,state);
+  } else {
+    info=cardOptions(profile,card,tab,mask,state);
+    if (tab==="upgrade" && level<momentMax && !locked) {
+      const gain=wild ? "Обрывок джокера" : card.course ? "Новое задание курса" :
+        card.chapters ? (card.stories ? "Две новые сказки" : "Две новые медитации") :
+        card.tasks ? "6 новых заданий" : card.group==="moments" ? "6 новых аффирмаций" : practiceText(card,level+1);
+      info=`<div class="upgrade-preview"><img src="${momentArt(art,level+1)}" alt="">
+        <div><h2>Уровень ${level+1}</h2>${gain}</div></div>`+info;
+    }
+  }
+  return `<section class="page card-guide" data-rarity="${art.theme}">
+    <header class="guide-scene">
+      <button data-guide-back aria-label="К картам">‹</button>
+      <h1>${title}</h1><strong>${wild ? mask.section : rarity[card.rank]}</strong>
+      ${art.theme==="legendary" ? `<svg class="guide-corona" viewBox="0 0 360 260" aria-hidden="true">
+        <path d="M22 164 5 124 27 131 15 84 54 94 44 43 90 66 116 22 143 43 173 8 217 49 259 25 257 51 324 30 302 68 346 71 330 118 355 106 329 164 342 161 296 226 313 190 265 221 261 207 215 240 136 226 72 236 77 218 13 202 39 186Z"/>
+      </svg>` : ""}
+      <div class="guide-portrait" data-kind="${art.group}">${momentImage(art,preview || level)}</div>
+      <div class="guide-stars" aria-hidden="true">${Array.from({length:8},(_,i)=>
+        `<i style="left:${[10,84,21,76,15,88,30,69][i]}%;top:${34+i*17%52}%;animation-delay:-${i*.69}s"></i>`).join("")}</div>
+    </header>
+    <div class="guide-panel">
+      <div class="guide-toolbar">
+        <div class="moment-grid guide-mini"><div class="moment-card" data-rarity="${art.theme}">
+          <span class="moment-art"><img src="${momentArt(art,level)}" alt=""></span>
+          <span class="moment-level">${locked?"Закрыто":"Ур. "+level}</span>
+          <span class="moment-copies">${level===momentMax?"Макс.":count+" / "+(wild?4:state.need)}</span>
+        </div></div>
+        <div class="guide-actions">${cardActions(state,wild,tab)}</div>
+      </div>
+      <div class="guide-content">${info}</div>
+    </div>
+  </section>`;
+}
+
+function cardOptions(profile,card,tab,mask,state) {
+  const wild=card.id==="wild";
   const {level,locked,ready}=state;
   const max=level===momentMax;
   const count=wild ? state.points : state.pieces;
-  const type=wild ? "joker" : card.course ? "mentor" : card.chapters ? "quiet" : "training";
   const canCast=!wild && profile.jokers && acceptsJoker(card,state);
-  const action=(id,label)=>`<button data-moment-tab="${id}" aria-expanded="${tab===id}">${label}</button>`;
-  let content="";
   if(tab==="upgrade" && !locked) {
-    content=max ? "Максимальный уровень" : `<div class="card-cost">
+    return max ? "Максимальный уровень" : `<div class="card-cost">
       <strong>Ур. ${level} → ${level+1}</strong>
       ${wild ? `<button class="primary" data-upgrade-mask="${level}" ${ready?"":"disabled"}>${ready?"Улучшить · +1 обрывок":"Улучшения · "+count+" / 4"}</button>`
         : `<button class="primary" data-upgrade ${ready?"":"disabled"}>${ready?"За 4 копии":"Копии · "+count+" / 4"}</button>`}
     </div>
     ${canCast?'<button class="joker-link" data-wild>За 1 джокер</button>':""}`;
-  } else if(tab) {
-    content=wild ? maskDetails(profile,mask,cards,status,tab,preview) : cardInfo(profile,card,day,state);
+  } else if(tab==="use" && wild) {
+    return maskDetails(profile,mask,cards,status,tab);
   }
+  return "";
+}
+
+export function cardDetails(profile,card,tab,mask) {
+  const wild=card.id==="wild";
+  const state=wild ? mastery(profile,mask,cards) : status(profile,card);
+  const type=wild ? "joker" : card.course ? "mentor" : card.chapters ? "quiet" : "training";
   return `<section class="card-tools moment-detail ${type}-detail" data-rarity="${wild?mask.theme:card.theme}">
-    <div class="card-actions">
-      ${action("info",locked?"Как открыть":"Инфо")}
-      ${locked?"":action("upgrade",max?"Макс.":ready?"↑ Улучшить":"Улучшение")}
-      ${wild?action("use","Применить"):""}
-    </div>
-    <div class="moment-panel" aria-live="polite">${content}</div>
+    <div class="card-actions">${cardActions(state,wild,tab)}</div>
+    <div class="moment-panel" aria-live="polite">${cardOptions(profile,card,tab,mask,state)}</div>
   </section>`;
 }

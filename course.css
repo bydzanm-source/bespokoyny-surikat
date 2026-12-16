@@ -11,7 +11,6 @@
 .mentor-tile .moment-art img { padding:0; position:absolute; inset:0; }
 .mentor-tile .moment-art :is(.moment-level,.moment-copies) { top:auto; bottom:4px; padding:3px 6px; font-size:12px; }
 .mentor-tile strong { color:var(--moment-rim); font-size:clamp(14px,4vw,18px); padding:7px 3px 2px; }
-.mentor-topic { font-weight:750; font-size:clamp(12px,3.55vw,15px); line-height:1.15; padding:0 5px 5px; }
 .mentor-tile small { color:#e7dcff; font-size:12px; margin-top:auto; }
 .mentor-tile progress,.mentor-detail progress { width:88%; height:7px; margin-top:5px; accent-color:var(--moment-rim); }
 .mentor-tile progress { appearance:none; border:none; background:#0b0b1c; border-radius:6px; overflow:hidden; }

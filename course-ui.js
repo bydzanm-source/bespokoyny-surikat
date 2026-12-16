@@ -1,6 +1,6 @@
-import { courses, courseAvailable, coursePrice, fragmentsNeeded, passedLesson } from "./game.js?v=23";
-import { momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=5";
-import { copiesLeft } from "./quiet.js?v=2";
+import { courses, courseAvailable, coursePrice, fragmentsNeeded, passedLesson } from "./game.js?v=24";
+import { momentImage, momentLevel, momentCopies, momentMax } from "./moments.js?v=6";
+import { copiesLeft } from "./quiet.js?v=3";
 import { exercises } from "./course-practices.js?v=1";
 import { celebrateCourse } from "./course-art.js?v=2";
 
@@ -49,12 +49,12 @@ export function courseGrid(profile,cards,status) {
         const {level,locked,need,pieces,ready}=status(profile,card);
         const done=count(profile,course);
         const total=course.lessons.length;
-        return `<button data-card="${card.id}" data-rarity="${card.theme}" class="moment-card mentor-tile ${ready?"is-ready":""}">
+        return `<button data-card="${card.id}" data-rarity="${card.theme}" class="moment-card mentor-tile ${ready&&!locked?"is-ready":""}">
           <span class="moment-art">${momentImage(card,level)}
             <span class="moment-level">${locked?"Закрыто":"Ур. "+level}</span>
             <span class="moment-copies">${locked ? pieces+" / "+need : !need?"Макс.":ready?"↑ "+pieces:pieces+" / "+need}</span>
           </span>
-          <strong>${course.mentor}</strong><span class="mentor-topic">${course.topic}</span>
+          <strong>${course.topic}</strong>
           <small>${locked ? "Как открыть ›" : done===total?"✓ Курс пройден":done?"Пройдено "+done+" из "+total:total+" уроков"}</small>
           <progress aria-label="Пройдено уроков" value="${done}" max="${total}"></progress>
         </button>`;
@@ -66,7 +66,7 @@ function lockedInfo(course,pieces) {
   const paths=course.requires?.map(id=>byId(id)) || [];
   return `
     ${paths.length?`<h2>Бесплатное открытие</h2><p>Заверши ${paths.length>1?"любой из этих курсов":"этот курс"}, и карта откроется автоматически.</p>
-    ${paths.map(c=>`<button class="secondary wide" data-card="${c.id}">${c.mentor} · ${c.topic} ›</button>`).join("")}`:""}
+    ${paths.map(c=>`<button class="secondary wide" data-card="${c.id}">${c.topic} ›</button>`).join("")}`:""}
     <h2>Обрывки · ${pieces} / ${fragmentsNeeded}</h2>
     <progress value="${pieces}" max="${fragmentsNeeded}" aria-label="Обрывки карты"></progress>
     ${pieces===fragmentsNeeded ? `<button class="primary wide" data-purchase="course" data-purchase-id="${course.id}">Открыть за ${coursePrice} ★</button>`
@@ -92,12 +92,12 @@ export function courseDetails(profile,card,{level,locked,pieces}) {
 }
 
 export function revealCourse(showDialog,dialog,card,level,finished=false) {
-  const next=courses.filter(c=>c.requires?.includes(card.id)).map(c=>c.mentor);
+  const next=courses.filter(c=>c.requires?.includes(card.id)).map(c=>c.topic);
   const summary=next.length ? "Теперь доступен курс «"+next.join("», «")+"»." : "Все уроки пройдены. К ним можно вернуться в любое время.";
   showDialog(finished?"Курс пройден!":level===1?"Курс открыт!":level===momentMax?"Мастер курса!":"Новый уровень!",`
     <div class="moment-growth mentor-reveal" data-rarity="${card.theme}">
-      <canvas width="720" height="560" role="img" aria-label="${card.course.mentor}, уровень ${level}"></canvas>
-      <strong>${card.course.mentor} · Ур. ${level}</strong>
+      <canvas width="720" height="560" role="img" aria-label="${card.course.topic}, уровень ${level}"></canvas>
+      <strong>${card.course.topic} · Ур. ${level}</strong>
     </div><p>${finished?summary:exercises[card.id][level-1]}</p>`, "Отлично");
   celebrateCourse(dialog.querySelector("canvas"),card.id,level,finished);
 }

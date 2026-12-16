@@ -1,10 +1,10 @@
-import { momentArt, momentImage, momentLevel, momentMax } from "./moments.js?v=5";
-import { copiesLeft } from "./quiet.js?v=2";
+import { momentArt, momentImage, momentLevel, momentMax } from "./moments.js?v=6";
+import { copiesLeft } from "./quiet.js?v=3";
 
 export const masks = [
   ["courses","Солнечный лев","Курсы","legendary"],
-  ["training","Огненный лис","Тренажёры","flame"],
-  ["positive","Изумрудный павлин","Оазис","jade"],
+  ["training","Огненный лис","Момент дня и практики","flame"],
+  ["positive","Изумрудный павлин","Позитивная психология","jade"],
   ["quiet","Лунная сова","Тишина","epic"]
 ].map(([id,title,section,theme])=>({id,title,section,theme,group:"joker"}));
 
@@ -41,7 +41,7 @@ export function acceptsJoker(card,state) {
   return masks.some(m=>m.id===card.group) && !state.locked && copiesLeft(state.level,state.pieces)>0;
 }
 
-const label = card => card.course?.mentor || card.title;
+const label = card => card.course?.topic || card.title;
 const fragmentCount = profile => Number(profile.cardPieces.wild)===1 ? 1 : 0;
 const meter = ({level,ready,points}) => level===momentMax ? "Макс." : ready ? "↑ Улучшить" : points+" / "+threshold;
 const wallet = profile => `<div class="joker-wallet">

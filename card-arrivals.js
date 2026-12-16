@@ -1,5 +1,5 @@
-import { cards, status } from "./cards.js?v=10";
-import { saveProfile } from "./game.js?v=23";
+import { cards, status, collectionGroup } from "./cards.js?v=11";
+import { saveProfile } from "./game.js?v=24";
 import { sparkle } from "./effects.js?v=2";
 
 // Store just the unseen delta. Copy totals and unlocks still belong to the game.
@@ -15,7 +15,7 @@ function arrivals(profile) {
 }
 
 export function latestArrival(profile, group) {
-  return arrivals(profile).reverse().find(card=>!group || card.group===group);
+  return arrivals(profile).reverse().find(card=>!group || collectionGroup(card.group)===group);
 }
 
 export function markArrivals(profile) {
@@ -33,11 +33,10 @@ export function markArrivals(profile) {
     }
     badge.textContent = pending.length;
   } else badge?.remove();
-  document.querySelectorAll(".deck-groups button,.quiet-switch button").forEach(button=>{
-    const {group,quietMode,trainingPage} = button.dataset;
-    const unread = pending.some(card=>group ? card.group===group :
-      quietMode ? card.group==="quiet" && card.stories===(quietMode==="stories") :
-      card.group==="training" && Boolean(card.tasks)===(trainingPage==="0"));
+  document.querySelectorAll(".deck-groups button,.moment-paths button").forEach(button=>{
+    const {group,path} = button.dataset;
+    const unread = pending.some(card=>group ? collectionGroup(card.group)===group :
+      (card.group==="training" && !card.tasks ? "classic" : card.group)===path);
     button.classList.toggle("has-arrivals",unread);
   });
 }

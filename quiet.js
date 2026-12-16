@@ -1,7 +1,6 @@
-import { momentImage, momentMax, momentCost, momentLevel, momentCopies } from "./moments.js?v=5";
+import { momentImage, momentMax, momentCost, momentLevel, momentCopies } from "./moments.js?v=6";
 
 const rarities = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
-const category = stories => stories ? "Сказки на ночь" : "Медитации";
 export const clockText = seconds => Math.floor(seconds/60) + ":" + String(Math.floor(seconds%60)).padStart(2,"0");
 export const episodeKey = (card, index) => card.id + "-" + index;
 export const episodeAt = (card, index) => card.chapters[Math.floor(index / 7)].items[index % 7];
@@ -10,11 +9,8 @@ export function copiesLeft(level,pieces) {
   return Math.max(0,(momentMax-level)*momentCost-pieces);
 }
 
-export function quietGrid(profile, selected, status, stories) {
-  return `<div class="quiet-switch" role="group" aria-label="Тишина">
-    ${[false,true].map(mode=>`<button data-quiet-mode="${mode ? "stories" : "meditation"}" aria-pressed="${stories===mode}">${category(mode)}</button>`).join("")}
-    </div>
-    <div class="quiet-heading"><h2>${stories ? "Ночь и Сны" : "Звуки и Покой"}</h2><span>${stories ? "5–30 мин" : "1:30–20 мин"}</span></div>
+export function quietGrid(profile, selected, status) {
+  return [false,true].map(stories=>`<div class="quiet-heading"><h2>${stories ? "Сказки на ночь" : "Звуки и покой"}</h2><span>${stories ? "5–30 мин" : "1:30–20 мин"}</span></div>
     <div class="moment-grid quiet-grid">${selected.filter(card=>card.stories===stories).map(card=>{
       const {level,need,ready,pieces} = status(profile,card);
       return `<button class="moment-card ${ready ? "is-ready" : ""}" type="button" data-card="${card.id}"
@@ -23,7 +19,7 @@ export function quietGrid(profile, selected, status, stories) {
         <span class="moment-level">Ур. ${level}</span>
         <span class="moment-copies">${need ? pieces+" / "+need : "Макс."}</span>
         <strong>${card.title}</strong></button>`;
-    }).join("")}</div>`;
+    }).join("")}</div>`).join("");
 }
 
 function chapterList(profile,card,level) {

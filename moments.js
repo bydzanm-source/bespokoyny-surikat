@@ -8,7 +8,7 @@ export const momentCards = [
   { id: "trunk", title: "Ствол", rank: 2, theme: "epic", description: "Фразы о самоценности, личных границах и внутренней опоре." },
   { id: "flower", title: "Цветок", rank: 3, theme: "legendary", description: "Фразы о благодарности, творчестве и смысле." }
 ].map(card => ({ ...card, group: "moments" }));
-const rarity = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
+export const rarity = ["Обычная", "Редкая", "Эпическая", "Легендарная"];
 export function momentArt(card, level) {
   return `./assets/${card.group}/${card.id}-${level}.webp`;
 }
@@ -64,11 +64,17 @@ export function momentDetails(profile, card, day, {level,need}) {
   return `<blockquote>«${momentPhrase(card, level, day)}»</blockquote>
         <button type="button" class="primary wide moment-action" data-start-card>Повторить фразу</button>
         ${need ? `<p class="moment-note">${copy ? "Дневная копия уже получена." : "За первое повторение сегодня получишь копию карты."}</p>` : ""}
-        <details><summary>Открытые фразы · ${phrases.length} из ${momentPhrases[card.id].length}</summary>
-          ${Array.from({ length: level }, (_, index) => {
-            const start = index * 6;
-            return `<h3>Уровень ${index + 1}</h3><ul>${phrases.slice(start, start + 3).map(text => `<li>${text}</li>`).join("")}</ul>
-              <details><summary>Ещё три фразы</summary><ul>${phrases.slice(start + 3, start + 6).map(text => `<li>${text}</li>`).join("")}</ul></details>`;
-          }).join("")}
-        </details>`;
+        <h2>Аффирмации · ${phrases.length} из ${momentPhrases[card.id].length}</h2>
+        ${Array.from({length:momentMax},(_,index)=>{
+          const n=index+1;
+          const locked=n>level;
+          return `<section class="phrase-level ${locked?"locked":""}">
+            <div><h3>Уровень ${n}</h3>
+            ${locked ? `<p>Ещё 6 фраз на уровне ${n}</p>` :
+              `<ul>${phrases.slice(index*6,n*6).map(text=>`<li>${text}</li>`).join("")}</ul>`}</div>
+            <div class="phrase-preview"><img src="${momentArt(card,n)}" alt="">
+              ${locked ? '<img class="phrase-lock" src="./assets/icons/lock.svg" alt="Закрыто">' : ""}
+              <b>Ур. ${n}</b></div>
+          </section>`;
+        }).join("")}`;
 }

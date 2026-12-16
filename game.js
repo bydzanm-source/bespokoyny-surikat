@@ -1,4 +1,4 @@
-import { journeys } from "./course-catalog.js?v=1";
+import { journeys } from "./course-catalog.js?v=2";
 import { discoveries } from "./discoveries.js?v=1";
 export const outfits = [
   { id: "plain", label: "В белой майке", rarity: "Обычный" },
@@ -731,7 +731,7 @@ const classics = [
     ] }
 ];
 export const courses = [...journeys, ...classics.map((course, rank) => ({
-  ...course, classic: true, rank, mentor: ["Хранитель", "Проводник", "Друг"][rank], topic: course.title
+  ...course, classic: true, rank, topic: course.title
 }))];
 export const lessons = courses.flatMap((course) => course.lessons);
 export const fragmentsOf = (profile, course) => Math.min(fragmentsNeeded, Math.max(0, Number(profile.courseFragments[course.id]) || 0));
