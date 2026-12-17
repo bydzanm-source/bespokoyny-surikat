@@ -1,5 +1,5 @@
+import { dispatchPostcard, unfoldPostcard } from "./postcard-delivery.js?v=1";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
-import { sparkle } from "./effects.js?v=3";
 
 const themes = [
   ["me","Утро с запасом","cave_sunrise.webp","#863e39","Пусть сегодня найдётся одно дело, которое я сделаю в своём темпе."],
@@ -27,10 +27,37 @@ function stored(profile) {
     stamps[card.stamp] && typeof card.text==="string") : [];
 }
 
+function markDelivered(update,id){
+  update(profile=>{
+    const item=stored(profile).find(card=>card.id===id);
+    if(item)delete item.queued;
+  });
+}
+
+function shelfCaption(entries) {
+  const unread=entries.filter(item=>item.queued).length;
+  return unread ? "Новых открыток · "+unread : entries.length ? "В альбоме · "+entries.length : "Создать открытку";
+}
+
 export function postcardShelf(profile) {
-  const count=stored(profile).length;
   return `<button class="postcard-album-entry secondary wide" type="button" data-go="postcard-studio">
-    <img src="./assets/icons/postcard.svg" alt=""><span>Мои открытки<small>${count ? "В альбоме · "+count : "Создать открытку"}</small></span><b aria-hidden="true">›</b></button>`;
+    <img src="./assets/icons/postcard.svg" alt=""><span>Мои открытки<small>${shelfCaption(stored(profile))}</small></span><b aria-hidden="true">›</b></button>
+    <div data-postcard-arrival></div>`;
+}
+
+export function mountPostcardArrival(host,profile,update,onSeen) {
+  const item=stored(profile).slice().reverse().find(card=>card.queued);
+  if(!host || !item)return ()=>{};
+  const [,title,art,tint]=themes[item.theme];
+  host.innerHTML=`<section class="postal-arrival" aria-label="Новая открытка">
+    <article class="postal-arrival-card"><img src="./assets/${art}" alt="">
+      <small class="postal-arrival-badge">✦ Новая открытка</small><strong>${title}</strong><p></p></article></section>`;
+  const arrival=host.firstElementChild;
+  arrival.querySelector("p").textContent=item.text;
+  return unfoldPostcard(arrival,"./assets/"+art,tint,stamps[item.stamp][0],()=>{
+    markDelivered(update,item.id);
+    onSeen?.(item.id,shelfCaption(stored(profile)));
+  });
 }
 
 function inkLines(ctx, text, width) {
@@ -92,8 +119,8 @@ async function exportCard(card) {
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 
-export function mountPostcards(screen,profile,persist,back,openAlbum,onSaved,fromAlbum=false) {
-  let card={theme:0,stamp:0,text:themes[0][4]}, saved=false, view=0, stopPet;
+export function mountPostcards(screen,profile,back,openAlbum,update,fromAlbum=false) {
+  let card={theme:0,stamp:0,text:themes[0][4]}, saved=false, view=0, stopPet, stopMail, stopArrival;
   screen.innerHTML=`<section class="page postcard-studio">
     <button class="deck-back postcard-studio-back" type="button">‹ Назад</button>
     <h1>Почта пещеры</h1>
@@ -112,11 +139,14 @@ export function mountPostcards(screen,profile,persist,back,openAlbum,onSaved,fro
   function show(next) {
     view=next;
     stopPet?.();stopPet=null;
+    stopMail?.();stopMail=null;
+    stopArrival?.();stopArrival=null;
     for(const button of root.querySelectorAll("[data-studio-tab]"))button.setAttribute("aria-pressed",String(Number(button.dataset.studioTab)===view));
     if(view===0)return editor();
     const entries=stored(profile);
-    host.innerHTML=entries.length ? '<div class="studio-archive"></div>' :
+    host.innerHTML=entries.length ? '<div data-postcard-arrival></div><div class="studio-archive"></div>' :
       '<p class="studio-empty">Здесь будут твои открытки. Выбери рисунок, напиши пару слов и поставь печать.</p>';
+    const labels=new Map();
     for(const item of entries.slice().reverse()){
       const [,title,art]=themes[item.theme];
       const button=document.createElement("button");
@@ -125,13 +155,21 @@ export function mountPostcards(screen,profile,persist,back,openAlbum,onSaved,fro
       const excerpt=document.createElement("small");
       excerpt.textContent=item.text;
       button.append(excerpt);
+      if(item.queued){
+        const label=document.createElement("small");
+        label.className="studio-mail-new";label.textContent="Новое";
+        labels.set(item.id,label);
+        button.append(label);
+      }
       host.querySelector(".studio-archive").append(button);
       button.onclick=()=>{
+        if(item.queued)markDelivered(update,item.id);
         card={...item};saved=true;
         show(0);
         screen.scrollTop=0;
       };
     }
+    stopArrival=mountPostcardArrival(host.querySelector("[data-postcard-arrival]"),profile,update,id=>labels.get(id)?.remove());
   }
 
   function editor(){
@@ -149,7 +187,7 @@ export function mountPostcards(screen,profile,persist,back,openAlbum,onSaved,fro
         <button class="primary wide" type="button" data-studio-save>Запечатать и сохранить</button>
         <button class="secondary wide" type="button" data-studio-download>Скачать PNG</button>
         <button class="secondary wide" type="button" data-studio-new hidden>Создать ещё одну</button></div>
-      <div class="studio-success" hidden><span class="studio-pet"></span><span class="studio-fresh-seal" aria-hidden="true"></span><p role="status"></p><button type="button" class="secondary wide" data-open-postcard-album>К открыткам в альбоме ›</button></div>
+      <div class="studio-success" hidden><span class="studio-pet"></span><span class="studio-fresh-seal" aria-hidden="true"></span><div class="studio-postal-stage" hidden></div><p role="status"></p><button type="button" class="secondary wide" data-open-postcard-album>К открыткам в альбоме ›</button></div>
     </div>
     <div class="studio-themes">${groups.map(([group,label])=>`<section><h2>${label}</h2><div>${themes.map(([theme,title,art],i)=>group===theme ?
       `<button type="button" data-studio-theme="${i}"><img src="./assets/${art}" alt="" loading="lazy"><span>${title}</span></button>`:"").join("")}</div></section>`).join("")}</div>`;
@@ -175,7 +213,7 @@ export function mountPostcards(screen,profile,persist,back,openAlbum,onSaved,fro
       host.querySelectorAll("[data-studio-theme]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.studioTheme)===card.theme)));
     }
     function edit(){
-      saved=false;success.hidden=true;stopPet?.();stopPet=null;paint();
+      saved=false;success.hidden=true;stopPet?.();stopPet=null;stopMail?.();stopMail=null;paint();
     }
     message.oninput=()=>{card.text=message.value;edit();};
     find("[data-studio-preset]").onclick=()=>{card.text=message.value=themes[card.theme][4];edit();};
@@ -202,33 +240,38 @@ export function mountPostcards(screen,profile,persist,back,openAlbum,onSaved,fro
       card.text=message.value=message.value.trim();
       card.id ??= crypto.randomUUID();
       const entry={...card};
-      onSaved(latest=>{
+      update(latest=>{
         const entries=stored(latest);
         const index=entries.findIndex(item=>item.id===entry.id);
-        if(index<0)entries.push(entry);else entries[index]=entry;
+        if(index<0)entries.push({...entry,queued:true});else entries[index]={...entry,queued:entries[index].queued};
         latest[archiveKey]=entries;
-        persist(latest);
       });
       saved=true;paint();
       success.hidden=false;
-      success.querySelector("p").textContent="Сурикат поставил печать. Открытка в альбоме!";
+      const [,,art,tint]=themes[card.theme];
+      const status=success.querySelector("p");
+      const target=find("[data-open-postcard-album]");
+      const stage=find(".studio-postal-stage");
+      const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+      status.textContent=still ? "Открытка сохранена в альбоме." : "Сурикат запечатывает конверт…";
       success.querySelector(".studio-pet").innerHTML=meerkatArt(profile.outfit,"happy","");
       const imprint=success.querySelector(".studio-fresh-seal");
-      imprint.style.setProperty("--studio-ink",themes[card.theme][3]);
+      imprint.style.setProperty("--studio-ink",tint);
       imprint.textContent=stamps[card.stamp][0];
+      if(!still)stage.hidden=false;
       success.scrollIntoView({block:"nearest"});
-      if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
-        const pet=animateMeerkat(success.querySelector(".meerkat-rig"),{mood:"happy",action:"hop"});
-        pet.play("hop",780);
+      let pet;
+      if(!still){
+        pet=animateMeerkat(success.querySelector(".meerkat-rig"),{mood:"happy",action:"read"});
+        pet.play("read",740);
         let running=true;
-        const pause=()=>{
-          if(running){running=false;pet.stop();}
-        };
+        const pause=()=>{if(running){running=false;pet.stop();}};
         const timeout=setTimeout(pause,2600);
         stopPet=()=>{clearTimeout(timeout);pause();};
-        seal.animate([{scale:1.55,rotate:"-22deg"},{scale:.92,rotate:"8deg",offset:.65},{scale:1,rotate:"0deg"}],{duration:480,easing:"ease-out"});
-        sparkle(imprint,"#ffcc7b",56,180);
       }
+      stopMail=dispatchPostcard(stage,target,"./assets/"+art,tint,stamps[card.stamp][0],
+        ()=>pet?.play("hop",780),
+        ()=>{status.textContent="Письмо доставлено в альбом!";});
     };
     download.onclick=async()=>{
       download.disabled=true;
@@ -239,5 +282,5 @@ export function mountPostcards(screen,profile,persist,back,openAlbum,onSaved,fro
     paint();
   }
   show(fromAlbum && stored(profile).length ? 1 : 0);
-  return ()=>stopPet?.();
+  return ()=>{stopPet?.();stopMail?.();stopArrival?.();};
 }

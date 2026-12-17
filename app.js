@@ -1,4 +1,4 @@
-import { mountPostcards, postcardShelf } from "./postcard-studio.js?v=1";
+import { mountPostcards, postcardShelf, mountPostcardArrival } from "./postcard-studio.js?v=2";
 import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=1";
 import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=2";
 import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
@@ -1650,6 +1650,12 @@ function albumScenes() {
   show();
 }
 
+function updatePostcards(write) {
+  syncProfile(profile);
+  write(profile);
+  saveProfile(profile);
+}
+
 function albumPage() {
   const count = profile.memoryKeys.length;
   screen.innerHTML = `<section class="page album">
@@ -1679,6 +1685,9 @@ function albumPage() {
     }).join("")}</div>
   </section>`;
   albumScenes();
+  clean=mountPostcardArrival(screen.querySelector("[data-postcard-arrival]"),profile,updatePostcards,(_id,caption)=>{
+    screen.querySelector(".postcard-album-entry small").textContent=caption;
+  });
 }
 
 function showMemory(id) {
@@ -2906,10 +2915,7 @@ function render(preserveScroll = false) {
       break;
     case "album": albumPage(); break;
     case "postcard-studio":
-      clean=mountPostcards(screen,profile,saveProfile,()=>navigate(postcardFrom),()=>navigate("album"),write=>{
-        syncProfile(profile);
-        write(profile);
-      },postcardFrom==="album");
+      clean=mountPostcards(screen,profile,()=>navigate(postcardFrom),()=>navigate("album"),updatePostcards,postcardFrom==="album");
       break;
   }
   if (practiceEntry) {
