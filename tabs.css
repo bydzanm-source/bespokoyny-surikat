@@ -14,26 +14,8 @@
 .story-scene { position: relative; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   #tabs .shop-dot { animation: gift-beacon 3.2s ease-in-out infinite; }
-  .story-scene i {
-    position: absolute;
-    left: var(--x);
-    bottom: var(--y);
-    width: 4px;
-    height: 4px;
-    background: #fffed2;
-    border-radius: 50%;
-    box-shadow: 0 0 5px 2px #ffcc47, 0 0 16px 5px #ffad2e87;
-    animation: story-lights 6s var(--delay) ease-in-out infinite both;
-  }
 }
 @keyframes gift-beacon { 0%, 15%, 30% { scale: 1; } 8%, 22% { scale: 1.25; } }
-@keyframes story-lights {
-  0%,100% { opacity: 0; }
-  24%,78% { opacity: .9; }
-  40% { transform: translate(15px,-24px); opacity: .5; }
-  72% { transform: translate(-6px,-43px); }
-  100% { transform: translate(12px,-75px); }
-}
 .story-page .story-scene {
   min-height: 210px;
   height: clamp(210px, 100dvh - 315px - var(--safe-bottom), 490px);
@@ -51,7 +33,7 @@
 }
 
 .story-page .story-scene { container-type:size; isolation:isolate; }
-.story-lantern {
+.story-art-layer {
   position:absolute;
   pointer-events:none;
   /* Match the cover crop and centre 63% alignment of the original illustration. */
@@ -60,7 +42,23 @@
   width:max(100cqw, calc(100cqh * 657 / 740));
   aspect-ratio:657 / 740;
   translate:-50% -63%;
-  mix-blend-mode:screen;
+}
+.story-lantern, .story-sky { mix-blend-mode:screen; }
+#screen .story-page .story-scene::before { content:none; }
+.story-sky i {
+  position:absolute; width:var(--size); aspect-ratio:1;
+  translate:-50% -50%; border-radius:50%;
+  background:radial-gradient(circle,#fff 8%,#d1e8ffa6 23%,#91bdf853 43%,transparent 71%);
+  opacity:.25;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .story-sky i { animation:story-twinkle var(--cycle) var(--phase) ease-in-out infinite; }
+}
+@keyframes story-twinkle {
+  0%,100% { opacity:.15; scale:.8; }
+  32% { opacity:.3; }
+  65% { opacity:.94; scale:1.55; }
+  77% { opacity:.66; scale:1.14; }
 }
 .story-lantern::before, .story-lantern::after {
   content:"";

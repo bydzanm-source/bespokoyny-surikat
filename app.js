@@ -1,3 +1,4 @@
+import { storyLayers, animateStory } from "./story-motion.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
 import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=7";
@@ -800,11 +801,11 @@ function musicWish() {
 function storyPage() {
   screen.innerHTML = `<section class="page story-page"><h1>Сюжет</h1>
     <div class="story-scene" role="img" aria-label="Сурикат выглядывает из пещеры">
-      <span class="story-lantern" aria-hidden="true"></span>
-      ${Array.from({ length: 10 }, (_, i) =>
-        `<i style="--x:${8 + i * 37 % 86}%;--y:${7 + i * 17 % 42}%;--delay:-${i * .59}s"></i>`).join("")}
+      ${storyLayers()}
+      <span class="story-art-layer story-lantern" aria-hidden="true"></span>
     </div>
     <h2>Скоро появится</h2></section>`;
+  clean = animateStory(screen.querySelector(".story-movement"), toAsset("cave_entrance.webp"));
 }
 
 function courses() {
