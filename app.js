@@ -1,3 +1,4 @@
+import { stageLevelUnlock } from "./level-unlock.js?v=1";
 import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
 import { storyLayers, animateStory } from "./story-motion.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
@@ -120,6 +121,7 @@ const back = (where, label, emphasized = false) => `<button class="back ${where 
   data-go="${where}" type="button"><span aria-hidden="true">‹</span> ${label}</button>`;
 const progressBar = (current, total) => `<div class="stage-progress" aria-hidden="true"><span style="width:${current / total * 100}%"></span></div>`;
 let previewActor;
+let openLevelReveal;
 function stopPreview() {
   previewActor?.stop();
   previewActor = null;
@@ -925,7 +927,7 @@ function selectCard(id,tab) {
   fitTools();
 }
 
-function showResult(message,shape=9/7,transfer=false) {
+function showResult(message,shape=9/7,transfer=false,unlock=true) {
   const panel = screen.querySelector(".card-tools .moment-panel,.guide-content");
   if (momentTab!=="info") panel.replaceChildren();
   panel.insertAdjacentHTML("afterbegin",`<div class="upgrade-result"><canvas class="card-reveal" width="640" height="${Math.round(640/shape)}" aria-hidden="true"></canvas>${message}</div>`);
@@ -933,7 +935,6 @@ function showResult(message,shape=9/7,transfer=false) {
   if (momentTab==="info" && !transfer) {
     screen.scrollTop = 0;
     screen.querySelector(".guide-portrait").append(canvas);
-    panel.firstElementChild.insertAdjacentHTML("beforeend",'<button class="jump-level" data-unlocked>К новому уровню ↓</button>');
     // Hand the portrait back to its idle animation after the longest reveal.
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still) canvas.remove();
@@ -944,19 +945,39 @@ function showResult(message,shape=9/7,transfer=false) {
     }
   } else if (momentTab==="info") panel.firstElementChild.scrollIntoView({block:"nearest"});
   else fitTools();
+  if (momentTab==="info" && unlock) scheduleLevelReveal(panel);
   return canvas;
 }
 
-function revealNewLevel(button) {
-  const row = screen.querySelector(".phrase-level[aria-current]");
-  const tasks = row.querySelector("details");
-  if (tasks) tasks.open = true;
-  button.remove();
-  row.scrollIntoView({block:"start"});
-  row.focus({preventScroll:true});
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  row.classList.add("just-opened");
-  sparkle(row.querySelector("h3"),"#ffbc26",62,200);
+function scheduleLevelReveal(panel) {
+  const row=panel.querySelector(".phrase-level[aria-current]");
+  const guide=panel.closest(".card-guide");
+  const tile=guide.querySelector("[data-earned]");
+  if (!row || !tile) return;
+  panel.firstElementChild.insertAdjacentHTML("beforeend",'<button class="jump-level" data-unlocked>К новому уровню ↓</button>');
+  const button=panel.querySelector("[data-unlocked]");
+  const trigger=stageLevelUnlock(guide,row,tile);
+  const stopPage=clean;
+  let stopReveal;
+  const timer=setTimeout(()=>{
+    if (screen.scrollTop<=80 && !guide.hasAttribute("data-previewing")) openLevelReveal?.();
+    else delete row.dataset.unlockAwait;
+  },2600);
+  openLevelReveal=(focus=false)=>{
+    clearTimeout(timer);
+    openLevelReveal=undefined;
+    previewCardLevel(tile);
+    button.remove();
+    tile.closest(".guide-toolbar").scrollIntoView({block:"start"});
+    if (focus) tile.focus({preventScroll:true});
+    stopReveal=trigger(true);
+  };
+  clean=()=>{
+    clearTimeout(timer);
+    openLevelReveal=undefined;
+    if (stopReveal) stopReveal(); else trigger();
+    stopPage();
+  };
 }
 
 function improveMask(expected) {
@@ -1025,7 +1046,7 @@ function finishCardUpgrade(card,state,confirmation,burst=false) {
   const title = `${card.course?.topic || card.title} · Ур. ${level}`;
   const message = activeCard.id==="wild" ? `<button class="joker-link" data-card="${card.id}">${title} ›</button>` : `<strong>${title}</strong>`;
   const aspect = card.chapters ? 1.5 : card.group==="moments" ? 8/7 : 9/7;
-  const canvas = showResult(message,confirmation ? 9/7 : aspect,!!confirmation);
+  const canvas = showResult(message,confirmation ? 9/7 : aspect,!!confirmation,!confirmation || activeCard===card);
   if (confirmation) {
     const paint = card.course ? paintCourse : card.group==="quiet" ? paintQuiet : paintTraining;
     castJoker(canvas,mask,maskLevel(profile,mask),card,level,paint,chestChime);
@@ -2885,7 +2906,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (route==="card" && !button && !event.target.closest(".card-tools,.card-guide")) return foldCard();
   if (!button || button.disabled) return;
-  if (button.hasAttribute("data-unlocked")) return revealNewLevel(button);
+  if (button.hasAttribute("data-unlocked")) return openLevelReveal?.(true);
   if (button.hasAttribute("data-guide-back")) return leaveGuide();
   if (event.target.closest(".item-badge")) {
     if (route === "wardrobe") return focusItem(screen, profile);
@@ -2911,7 +2932,10 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return fitTools();
   }
   if (button.dataset.mask) return openMask(button.dataset.mask);
-  if (button.matches(".guide-levels button")) return previewCardLevel(button);
+  if (button.matches(".guide-levels button")) {
+    if (openLevelReveal && button.hasAttribute("data-earned")) return openLevelReveal(true);
+    return previewCardLevel(button);
+  }
   if (button.dataset.upgradeMask) return improveMask(Number(button.dataset.upgradeMask));
   if (button.dataset.castId) return askJoker(cards.find(card=>card.id===button.dataset.castId));
   if (button.dataset.group) {
