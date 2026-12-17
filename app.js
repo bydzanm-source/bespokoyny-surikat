@@ -1,3 +1,5 @@
+import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=1";
+import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
 import { stageLevelUnlock } from "./level-unlock.js?v=1";
 import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
 import { storyLayers, animateStory } from "./story-motion.js?v=1";
@@ -75,7 +77,8 @@ const currentMask = () => masks.find(mask=>mask.id===history.state?.maskId) ?? m
 let activeMask = currentMask();
 let momentTab = history.state?.momentTab ?? "";
 let episode = history.state?.episode ?? 0;
-let momentOffset = 0;
+let phraseIndex = history.state?.phraseIndex;
+let practiceEntry = false;
 let diaryArrival;
 const upgradedCards = new Map();
 let courseId = history.state?.courseId;
@@ -110,7 +113,7 @@ try {
   else invite = localStorage.getItem("meerkat-preview-pass");
 } catch { /* A private browsing session can still use the current invite. */ }
 const routeState = (page = route) => ({
-  route: page, group, momentTab, episode, maskId: activeMask.id, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
+  route: page, group, momentTab, episode, phraseIndex, maskId: activeMask.id, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
   introStep: ["welcome", "tutorial"].includes(page) ? introStep : undefined
 });
 history.replaceState(routeState(), "", location.pathname + location.search);
@@ -158,6 +161,7 @@ window.addEventListener("popstate", () => {
   group = collectionGroup(history.state?.group ?? "courses");
   momentTab = history.state?.momentTab ?? "";
   episode = history.state?.episode ?? 0;
+  phraseIndex = history.state?.phraseIndex;
   activeCard = cards.find(card => card.id === history.state?.cardId) ?? cards[0];
   activeMask = currentMask();
   courseId = history.state?.courseId;
@@ -746,6 +750,7 @@ function affirmation() {
       <p>«${escapeHtml(momentPhrase(card, momentLevel(profile, card), day))}»</p><small>Повтори за мной вслух или про себя.</small></div>`)}</div>
     ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="affirmation">Я повторил(а)</button>'}
   </section>`;
+  if (!done) readNewPractice(card,Math.abs(day)%(momentLevel(profile,card)*6));
   if (!done) mountPhraseFavorite(screen.querySelector(".stage-reply p"),card,profile,saveProfile);
   clean = mountBurrow(screen.querySelector(".room"), profile, done ? "happy" : "calm", { greet: true, celebrate: done });
 }
@@ -844,11 +849,15 @@ function startCard(level) {
     navigate("course");
   } else if (activeCard.group === "moments") {
     episode = level || 0;
-    momentOffset = 0;
+    phraseIndex = undefined;
     navigate("practice");
-  } else if (activeCard.id === "hike") navigate("trail");
+  } else if (activeCard.id === "hike") {
+    if (level && readNewPractice(activeCard,level)) practiceEntry = true;
+    navigate("trail");
+  }
   else if (["wash","treat"].includes(activeCard.id) &&
     wishesOn(profile, day).some(wish => wish.id === activeCard.id && !(maskOn(profile, day) & wish.bit))) {
+    if (level && readNewPractice(activeCard,level)) practiceEntry = true;
     navigate(activeCard.id);
   } else {
     episode = level-1;
@@ -1020,6 +1029,7 @@ function growCard(confirmation,expectedLevel) {
   const copies=motion && guide.querySelector(".upgrade-resources > div").getBoundingClientRect();
   const stars=motion && document.querySelector('#player-bar [data-balance="stars"]').parentElement.getBoundingClientRect();
   if (!upgradeCard(profile,card,!!confirmation,expectedLevel)) return render(true);
+  rememberCardContent(profile,card,state.level+1);
   const lastUpgrade=upgradedCards.get(card.id);
   upgradedCards.delete(card.id);
   upgradedCards.set(card.id,lastUpgrade || {level:state.level,pieces:state.pieces,need:state.need});
@@ -1067,16 +1077,28 @@ function finishCardUpgrade(card,state,confirmation,burst=false) {
   }
 }
 
+function readNewPractice(card,index) {
+  if (!profile.newCardContent?.[card.id]?.includes(index)) return false;
+  syncProfile(profile);
+  if (!readCardContent(profile,card,index)) return false;
+  saveProfile(profile);
+  return true;
+}
+
 function momentPractice() {
   const card = activeCard;
   const level = momentLevel(profile, card);
   const selected = Number.isInteger(episode) && episode >= 1 && episode <= level ? episode : 0;
   const phrases = momentProgram(card, level);
-  const choices = selected ? phrases.slice((selected-1)*6,selected*6) : phrases;
-  const phrase = () => choices[(Math.abs(day) + momentOffset) % choices.length];
+  const start = selected ? (selected-1)*6 : 0;
+  const count = selected ? 6 : phrases.length;
+  let index = Number.isInteger(phraseIndex) && phraseIndex>=start && phraseIndex<start+count ?
+    phraseIndex : start + Math.abs(day)%count;
+  const phrase = () => phrases[index];
+  if (readNewPractice(card,index)) practiceEntry = true;
   screen.innerHTML = `<section class="page courses deck moment-detail moment-practice" data-rarity="${card.theme}">
     <button class="deck-back" type="button" data-go="card">‹ К карте</button>
-    <div class="moment-hero">${momentImage(card, level)}</div>
+    <div class="moment-hero">${momentImage(card, selected || level)}</div>
     <div class="moment-heading"><h1>${card.title}</h1>${selected ? `<small>Уровень ${selected}</small>` : ""}</div>
     <div class="moment-panel">
       <blockquote aria-live="polite">«${escapeHtml(phrase())}»</blockquote>
@@ -1088,7 +1110,10 @@ function momentPractice() {
   const quote = screen.querySelector("blockquote");
   mountPhraseFavorite(quote,card,profile,saveProfile);
   screen.querySelector("[data-next-moment]").onclick = () => {
-    momentOffset = (momentOffset + 1) % choices.length;
+    index = start + (index-start+1)%count;
+    phraseIndex = index;
+    history.replaceState(routeState(),"");
+    readNewPractice(card,index);
     quote.textContent = `«${phrase()}»`;
     mountPhraseFavorite(quote,card,profile,saveProfile);
   };
@@ -1133,10 +1158,40 @@ function finishPositive(card,index) {
   dialog.addEventListener("close",stop,{once:true});
 }
 
+function mountPracticeEntry() {
+  const stop=welcomeToPractice(screen,profile,activeCard);
+  const stopPage=clean;
+  clean=()=>{stop();stopPage();};
+}
+
+function courseExercisePage(card,level) {
+  const task=courseExercises[card.id][level-1];
+  screen.innerHTML=`<section class="page courses deck moment-detail" data-rarity="${card.theme}">
+    <button class="deck-back" data-go="card">‹ К карте</button>
+    <div class="moment-heading"><h1>${escapeHtml(exerciseTitles[card.id][level-1])}</h1></div>
+    <div class="moment-panel"><p>${escapeHtml(task)}</p>
+      <button class="primary wide" data-finish-course-practice>Выполнено</button></div></section>`;
+  screen.querySelector("[data-finish-course-practice]").onclick=()=>{
+    syncProfile(profile);
+    const bonus=completeExercise(profile,card,level);
+    saveProfile(profile);
+    navigate("card");
+    if(bonus) sparkle(screen.querySelector(`[data-finished="${level}"]`),"#ffd67a",48,65);
+  };
+}
+
 function practicePage() {
+  if (activeCard.course) {
+    const {level,locked}=status(profile,activeCard);
+    if (locked) return navigate("card");
+    const selected=Math.max(1,Math.min(level,Number(episode)||1));
+    if (readNewPractice(activeCard,selected)) practiceEntry=true;
+    return courseExercisePage(activeCard,selected);
+  }
   if (activeCard.tasks) {
     const card = activeCard;
     const index = Number.isInteger(episode) && episode >= 0 && episode < momentLevel(profile,card)*6 ? episode : 0;
+    if (readNewPractice(card,index)) practiceEntry=true;
     if (card.group === "positive") {
       clean = dayStage(screen,profile,card,index,()=>finishPositive(card,index));
       return;
@@ -1156,6 +1211,7 @@ function practicePage() {
   if (activeCard.group === "quiet") {
     const card = activeCard;
     const index = Number.isInteger(episode) && episode >= 0 && episode < 14 && episode % 7 < momentLevel(profile, card) ? episode : 0;
+    if (readNewPractice(card,index)) practiceEntry=true;
     clean = quietPlayer(screen,profile,card,index,(position,done,elapsed)=>{
       syncProfile(profile);
       const granted = saveQuietPosition(profile,card,index,position,localDay(),done,elapsed);
@@ -1165,10 +1221,11 @@ function practicePage() {
     return;
   }
   if (activeCard.group === "moments") return momentPractice();
-  if (activeCard.id === "treat") return care(true);
-  if (activeCard.id === "wash") return wash(true);
   const level = status(profile,activeCard).level;
   const selected = Number.isInteger(episode) && episode>=0 && episode<level ? episode+1 : level;
+  if (readNewPractice(activeCard,selected)) practiceEntry=true;
+  if (activeCard.id === "treat") return care(true);
+  if (activeCard.id === "wash") return wash(true);
   clean = practice(screen,activeCard,selected,day,finishPractice);
 }
 
@@ -2756,6 +2813,7 @@ function render(preserveScroll = false) {
         screen.innerHTML = cardGuide(profile,activeCard,day,activeMask,momentTab==="upgrade" ? "upgrade" : history.state?.guideTab);
         mountGuideLevels();
         if (activeCard.group === "moments") mountGuideFavorites(screen,activeCard,profile,saveProfile);
+        if(screen.querySelector(".guide-levels")) mountGuideContent(screen.querySelector(".card-guide"),activeCard,profile);
         mountFrames(screen);
       } else {
         courses();
@@ -2769,6 +2827,10 @@ function render(preserveScroll = false) {
       diaryArrival = undefined;
       break;
     case "album": albumPage(); break;
+  }
+  if (practiceEntry) {
+    practiceEntry=false;
+    mountPracticeEntry();
   }
   markArrivals(profile);
   if (screen.querySelector("[data-illustration]")) {
@@ -2948,11 +3010,24 @@ document.querySelector("#app").addEventListener("click", (event) => {
     }
     return render();
   }
+  if (button.dataset.openPhrase != null) {
+    phraseIndex=Number(button.dataset.openPhrase);
+    episode=Math.floor(phraseIndex/6)+1;
+    practiceEntry=true;
+    return navigate("practice");
+  }
+  if (button.dataset.openExercise != null) {
+    episode=Number(button.dataset.openExercise);
+    practiceEntry=true;
+    return navigate("practice");
+  }
   if (button.dataset.sunTask != null) {
+    practiceEntry=Boolean(button.closest(".card-guide"));
     episode = Number(button.dataset.sunTask);
     return navigate("practice");
   }
   if (button.dataset.episode != null) {
+    practiceEntry=Boolean(button.closest(".card-guide"));
     episode = Number(button.dataset.episode);
     navigate("practice");
     return;
