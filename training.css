@@ -72,3 +72,16 @@
 @media(prefers-reduced-motion:no-preference) {
   .oasis-copy img { animation:moment-bloom .54s .32s both; }
 }
+
+.practice-intent {
+  margin: 20px 0 9px;
+  color: #ffe8bf;
+  font-size: 16px;
+  text-align: left;
+}
+.moment-receipt {
+  margin: 12px 0;
+  padding: 8px 12px;
+  color: #ffedc5;
+  border-top: 1px solid #d5ab6959;
+}

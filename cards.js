@@ -1,10 +1,10 @@
 import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=5";
-import { waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=6";
+import { duration, waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=7";
 import { courseGrid, courseDetails } from "./course-ui.js?v=6";
 import { quietCards } from "./quiet-catalog.js?v=1";
 import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=5";
 import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, toAsset } from "./game.js?v=24";
-import { momentArt, momentImage, rarity, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=8";
+import { momentArt, momentImage, rarity, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=9";
 
 export const categories = [
   ["courses", "Курсы", "courses"], ["moments", "Моменты", "wishes"],
@@ -93,9 +93,7 @@ export function practiceText(card, level) {
   if (messages[card.id]) return messages[card.id][level-1];
   return duration(card, level) + " с";
 }
-export function duration(card, level) {
-  return (["eyes", "breath"].includes(card.id) ? [12, 18, 24, 30, 36, 42, 48] : [30, 60, 90, 120, 150, 180, 210])[level - 1];
-}
+export { duration };
 
 export function collectionHeader(group, gift) {
   return `<header class="deck-head"><h1>Коллекция</h1>
@@ -110,7 +108,7 @@ export function cardGrid(profile, group, gift) {
   const selected = inGroup(parent);
   const moments = parent === "moments" && [
     ["training", trainingGrid(profile, inGroup("training"), status, false)],
-    ["moments", `<div class="deck-heading"><h2>Аффирмации</h2></div>${momentGrid(profile, selected, status)}`],
+    ["moments", `<div class="deck-heading"><h2>Аффирмации</h2></div><div data-favorites-host></div>${momentGrid(profile, selected, status)}`],
     ["positive", trainingGrid(profile, inGroup("positive"), status, false)],
     ["classic", trainingGrid(profile, inGroup("training"), status, true)]
   ];

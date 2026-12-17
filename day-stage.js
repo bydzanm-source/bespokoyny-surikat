@@ -1,10 +1,11 @@
+import { localDate } from "./moment-diary.js?v=1";
 import { paintDesert } from "./oasis-small.js?v=1";
 import { paintGarden } from "./oasis-great.js?v=1";
 import { paintLand } from "./oasis-land.js?v=1";
 import { mountExercise } from "./oasis-practice.js?v=2";
 import { oasisCount } from "./training.js?v=3";
 import { mountMeerkat, meerkatArt } from "./meerkat.js?v=11";
-import { mountNote } from "./trainer-note.js?v=1";
+import { mountNote } from "./trainer-note.js?v=2";
 import { paintSmall } from "./day-small.js?v=2";
 import { paintGreat } from "./day-great.js?v=1";
 import { momentLevel } from "./moments.js?v=5";
@@ -160,6 +161,7 @@ export function dayStage(screen,profile,card,index,onSaved) {
   const pet=mountMeerkat(scene.querySelector(".meerkat-rig"),"happy");
   const ctx=scene.querySelector("canvas").getContext("2d");
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  let savedAt = -Infinity;
   let frame,start=performance.now(),last=0;
   function draw(now){
     if(now-last>31 || reduced.matches){
@@ -172,7 +174,9 @@ export function dayStage(screen,profile,card,index,onSaved) {
       const sit=["rug","nest","nap"].includes(pose)?Math.sin(Math.PI*Math.min(1,t/4))*.65:0;
       const rig=scene.querySelector(".meerkat-rig");
       if(pose==="walk") rig.style.left=5+travel/3.6+"%";
-      pet.draw({time:now/1000,elapsed:t,action:t<4.2?pose:null,observing:t<4.2,
+      const sinceSave=(now-savedAt)/1000;
+      const reacting=sinceSave<2.8;
+      pet.draw({time:now/1000,elapsed:reacting?sinceSave:t,action:reacting?["catch","warm","dance","release"][card.rank]:t<4.2?pose:null,observing:reacting||t<4.2,
         scene:"day",sit,walkPhase:moving?t/1.05:null,look:.6},1);
     }
     if(!reduced.matches) frame=requestAnimationFrame(draw);
@@ -184,7 +188,15 @@ export function dayStage(screen,profile,card,index,onSaved) {
   scene.onclick=()=>{ start=performance.now(); resume(); };
   const response=screen.querySelector(".sun-response");
   const disposeNote=water ? mountExercise(response,card,index,profile.oasisProgress?.[card.id]?.includes(index),onSaved)
-    : mountNote(response,card.id+"-"+index,onSaved);
+    : mountNote(response,localDate()+"|"+card.id+"-"+index,()=>{
+      savedAt=performance.now();
+      scene.classList.remove("sun-keepsake");
+      void scene.offsetWidth;
+      scene.classList.add("sun-keepsake");
+      scene.scrollIntoView({block:"center",behavior:reduced.matches?"instant":"smooth"});
+      resume();
+      onSaved();
+    });
   reduced.addEventListener("change",resume);
   document.addEventListener("visibilitychange",resume);
   resume();

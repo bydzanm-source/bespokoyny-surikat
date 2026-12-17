@@ -9,7 +9,7 @@ function storeNote(key, value) {
       try {
         const tx = db.transaction("notes", value === undefined ? "readonly" : "readwrite");
         const notes = tx.objectStore("notes");
-        const request = value === undefined ? notes.get(key) : value ? notes.put(value, key) : notes.delete(key);
+        const request = key === undefined ? notes.getAllKeys() : value === undefined ? notes.get(key) : value ? notes.put(value, key) : notes.delete(key);
         tx.oncomplete = () => resolve(request.result);
         tx.onabort = () => reject(tx.error);
       } catch (error) {
@@ -20,6 +20,8 @@ function storeNote(key, value) {
     };
   });
 }
+
+export const noteKeys = () => storeNote();
 
 export function mountNote(host, key, onSaved) {
   host.innerHTML = `<fieldset class="trainer-note" disabled>
@@ -149,8 +151,8 @@ export function mountNote(host, key, onSaved) {
       // WebKit can reject File and Blob objects in private IndexedDB transactions.
       const attachment = value?.blob;
       await storeNote(key, attachment ? {
-        text: value.text, type: attachment.type, data: await attachment.arrayBuffer()
-      } : value);
+        updated: Date.now(), text: value.text, type: attachment.type, data: await attachment.arrayBuffer()
+      } : value ? { ...value, updated: Date.now() } : null);
     } catch {
       if (!disposed) refresh("Не удалось сохранить изменения. Проверь свободное место и доступ к данным сайта.");
       return;
@@ -165,6 +167,7 @@ export function mountNote(host, key, onSaved) {
     }
     refresh(saved ? "Ответ сохранён" : "Ответ удалён");
     if (saved) onSaved();
+    else host.dispatchEvent(new CustomEvent("note-removed",{bubbles:true}));
   }
   save.onclick = () => commit({ text: text.value.trim(), blob });
   remove.onclick = () => {

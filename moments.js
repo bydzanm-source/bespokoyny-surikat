@@ -76,6 +76,13 @@ export function levelCards(card,level,content) {
   }).join("")}</div>`;
 }
 
+const phraseThemes = {
+  seed: ["Одно дело за раз", "Когда накрывает волна чувств", "Моё право сказать «нет»", "Доброе слово своему телу", "Маленькая победа", "Что порадовало сегодня", "Отпустить день"],
+  affirmation: ["Опора среди перемен", "Вернуться к главному", "Мой голос имеет вес", "Близость и границы", "Разрешение на отдых", "Когда меняются планы", "Ценность моего труда"],
+  trunk: ["Принять разные стороны себя", "На что я опираюсь", "Отпустить старый сценарий", "Близость без потери себя", "Дать место своим талантам", "Прислушаться к себе", "Собрать себя воедино"],
+  flower: ["Что во мне расцвело", "Один ритм с природой", "Тишина посреди бури", "Тепло, которым я делюсь", "Дать жизнь замыслу", "Свобода быть собой", "Благодарность на исходе дня"]
+};
+
 export function momentDetails(profile, card, day, {level,need}) {
   const phrases = momentProgram(card, level);
   const copy = profile.activityDays[day]?.momentCopy;
@@ -83,6 +90,11 @@ export function momentDetails(profile, card, day, {level,need}) {
         <button type="button" class="primary wide moment-action" data-start-card>Повторить фразу</button>
         ${need ? `<p class="moment-note">${copy ? "Дневная копия уже получена." : "За первое повторение сегодня получишь копию карты."}</p>` : ""}
         <h2>Аффирмации · ${phrases.length} из ${momentPhrases[card.id].length}</h2>
-        ${levelCards(card,level,(n,locked)=>locked ? `<p>Ещё 6 фраз на уровне ${n}</p>` :
-          `<ul>${phrases.slice((n-1)*6,n*6).map(text=>`<li>${text}</li>`).join("")}</ul>`)}`;
+        ${levelCards(card,level,(n,locked)=>{
+          const start = (n-1)*6;
+          const theme = `<h4>${phraseThemes[card.id][n-1]}</h4>`;
+          if (locked) return theme + `<p>«${momentPhrases[card.id][start]}»</p><small>На этом уровне откроются шесть фраз.</small>`;
+          return theme + `<ul>${phrases.slice(start,start+6).map(text=>`<li>${text}</li>`).join("")}</ul>
+            <button type="button" class="level-play" data-start-card="${n}">Повторить фразы уровня</button>`;
+        })}`;
 }

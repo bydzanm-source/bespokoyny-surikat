@@ -1,6 +1,6 @@
 import { exercises } from "./oasis-data.js?v=1";
 import { activities } from "./training-data.js?v=1";
-import { levelCards, momentImage, momentLevel, momentCopies } from "./moments.js?v=8";
+import { levelCards, momentImage, momentLevel, momentCopies } from "./moments.js?v=9";
 import { copiesLeft } from "./quiet.js?v=5";
 
 const titles=["Блик","Тепло","Сияние","Зенит"];
@@ -22,7 +22,6 @@ function landscapeTitle(count) {
   return count>=6?"Первые ростки":"Вода у норки";
 }
 
-const grade=["Обычная","Редкая","Эпическая","Легендарная"];
 const journal=card=>card.group==="positive" ? "oasisProgress" : "sunlight";
 const doneFor=(profile,card)=>profile[journal(card)]?.[card.id] || [];
 export const oasisCount=profile=>waterCards.reduce((sum,card)=>sum+doneFor(profile,card).length,0);
@@ -52,7 +51,7 @@ export function trainingGrid(profile,selected,status,classic) {
   const heading=water ? `<div class="training-heading oasis-title"><h2>Позитивная психология</h2><span>${count} / 168</span></div>
     <div class="oasis-view"><canvas data-landscape width="840" height="224" role="img" aria-label="Оазис у норки"></canvas>
       <span>${landscapeTitle(count)}</span></div>` : `<div class="training-heading"><h2>${classic?"Практики":"Момент дня"}</h2><span>${classic?"9 практик":count+" / 168"}</span></div>`;
-  return `${heading}<div class="moment-grid training-grid${water ? " oasis-grid":""}">${selected.filter(card=>!!card.tasks!==classic).map(card=>{
+  const grid = entries => `<div class="moment-grid training-grid${water ? " oasis-grid":""}">${entries.map(card=>{
       const {level,need,ready,pieces}=status(profile,card);
       return `<button class="moment-card training-tile ${ready?"is-ready":""}" data-card="${card.id}" data-rarity="${card.theme}">
         <span class="moment-art">${momentImage(card,level)}
@@ -60,9 +59,26 @@ export function trainingGrid(profile,selected,status,classic) {
           <span class="moment-copies">${need ? (ready?"↑ ":"")+pieces+" / "+need:"Макс."}</span>
         </span>
         <strong>${card.title}</strong>
-        <small>${classic ? grade[card.rank] : "Пройдено "+doneFor(profile,card).length+" из 42"}</small>
+        <small>${classic ? practiceLength(card,level) : "Пройдено "+doneFor(profile,card).length+" из 42"}</small>
       </button>`;
     }).join("")}</div>`;
+  if (!classic) return heading + (water ? "" : '<div data-daily-host></div>') + grid(selected.filter(card=>card.tasks));
+  const groups = [
+    ["Хочу сделать паузу", ["pause","breath","erase","kind"]],
+    ["Хочу подвигаться", ["hike","eyes","pulse"]],
+    ["Хочу поиграть с сурикатом", ["treat","wash"]]
+  ];
+  return heading + groups.map(([title,ids]) =>
+    `<h3 class="practice-intent">${title}</h3>${grid(ids.map(id=>selected.find(card=>card.id===id)))}`).join("");
+}
+
+export function duration(card, level) {
+  return (["eyes", "breath"].includes(card.id) ? [12, 18, 24, 30, 36, 42, 48] : [30, 60, 90, 120, 150, 180, 210])[level - 1];
+}
+
+function practiceLength(card,level) {
+  if (["pause","eyes","breath"].includes(card.id)) return duration(card,level)+" с";
+  return {hike:"В своём темпе",pulse:"18 с",treat:"3 касания",wash:"Около минуты",erase:"Около минуты",kind:"В своём темпе"}[card.id];
 }
 
 // Each theme describes the next six prompts in the original order.
@@ -89,7 +105,7 @@ function taskList(profile,card,level,day) {
       const start=(n-1)*6;
       const rows=card.tasks.slice(start,start+6);
       const theme=themes[card.id][n-1];
-      if(locked)return `<h4>${theme}</h4><p>«${rows[0][0]}», «${rows[1][0]}» и ещё 4 задания</p>`;
+      if(locked)return `<h4>${theme}</h4><p><strong>${rows[0][0]}</strong></p><p>${rows[0][2]}</p><p>На этом уровне откроются шесть заданий.</p>`;
       const count=rows.filter((_,k)=>done.includes(start+k)).length;
       return `<details ${Math.floor(next/6)===n-1 ? "open":""}>
         <summary><span>${theme}<small>Пройдено ${count} из 6</small></span></summary>

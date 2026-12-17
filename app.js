@@ -8,18 +8,20 @@ import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
-import { grantTraining, oasisCount } from "./training.js?v=6";
-import { dayStage } from "./day-stage.js?v=3";
+import { mountDaily, mountDiary } from "./moment-diary.js?v=1";
+import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=1";
+import { grantTraining, oasisCount } from "./training.js?v=7";
+import { dayStage } from "./day-stage.js?v=4";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader, collectionGroup } from "./cards.js?v=15";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader, collectionGroup } from "./cards.js?v=16";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
 import { quietPlayer } from "./quiet-player.js?v=2";
 import { saveQuietPosition } from "./quiet.js?v=5";
-import { momentArt, momentImage, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=8";
+import { momentArt, momentImage, momentProgram, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=9";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
 import { sparkle, revealCards } from "./effects.js?v=3";
 import {
@@ -51,7 +53,7 @@ const profile = loadProfile();
 const areas = [
   ["dailyshop", "Лавка"], ["courses", "Коллекция"], ["home", "Пещерка"], ["story", "Сюжет"], ["profile", "Профиль"]
 ];
-const routes = new Set([...areas.map(([id]) => id), "welcome", ...wishes.map(({ id }) => id), "course", "read", "chat", "shop", "wardrobe", "card", "practice", "album",
+const routes = new Set([...areas.map(([id]) => id), "welcome", ...wishes.map(({ id }) => id), "course", "read", "chat", "shop", "wardrobe", "card", "practice", "album", "moment-diary",
   "dig", "trail", "missions", "levels", "tutorial"]);
 const routeAliases = { wishes: "missions", glade: "dig", walk: "trail" };
 const restoredRoute = (id) => Object.hasOwn(routeAliases, id) ? routeAliases[id] : routes.has(id) ? id : "home";
@@ -738,6 +740,7 @@ function affirmation() {
       <p>«${escapeHtml(momentPhrase(card, momentLevel(profile, card), day))}»</p><small>Повтори за мной вслух или про себя.</small></div>`)}</div>
     ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="affirmation">Я повторил(а)</button>'}
   </section>`;
+  if (!done) mountPhraseFavorite(screen.querySelector(".stage-reply p"),card,profile,saveProfile);
   clean = mountBurrow(screen.querySelector(".room"), profile, done ? "happy" : "calm", { greet: true, celebrate: done });
 }
 
@@ -746,7 +749,9 @@ function gratitudePage() {
   screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К хотелкам")}<h1>Момент дня</h1>
     <div class="room stage ${done ? "stage-finished" : ""}">${roomMarkup(done ? "happy" : "calm",
       speech(done ? wishReplies.gratitude : "Вспомни одну приятную мелочь за сегодня. Может, вкусный завтрак или тёплый свет в окне?", "stage-reply"))}</div>
-    ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="gratitude">Я вспомнил(а)</button>'}</section>`;
+    ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="gratitude">Я вспомнил(а)</button>'}
+    <button class="secondary wide" type="button" data-open-moments>К вопросам и дневнику ›</button></section>`;
+  screen.querySelector("[data-open-moments]").onclick = () => { group = "moments"; navigate("courses"); };
   clean = mountBurrow(screen.querySelector(".room"), profile, done ? "happy" : "calm", { greet: true, celebrate: done });
 }
 
@@ -812,7 +817,19 @@ function courses() {
   screen.innerHTML = cardGrid(profile, group, !profile.giftDays[day]);
   mountFrames(screen);
   const oasis = screen.querySelector("[data-landscape]");
-  if (oasis) clean = animateOasis(oasis,oasisCount(profile));
+  if (!oasis) return;
+  const stopLandscape = animateOasis(oasis,oasisCount(profile));
+  const stopDaily = mountDaily(screen.querySelector("[data-daily-host]"),profile,openDayQuestion,()=>navigate("moment-diary"));
+  const stopFavorites = mountFavorites(screen.querySelector("[data-favorites-host]"),profile,saveProfile);
+  clean = () => { stopDaily?.(); stopFavorites?.(); stopLandscape(); };
+}
+
+function openDayQuestion(id,index) {
+  activeCard = cards.find(card => card.id === id);
+  episode = index;
+  group = "moments";
+  momentTab = "info";
+  navigate("practice");
 }
 
 function startCard(level) {
@@ -820,6 +837,7 @@ function startCard(level) {
     courseId = activeCard.id;
     navigate("course");
   } else if (activeCard.group === "moments") {
+    episode = level || 0;
     momentOffset = 0;
     navigate("practice");
   } else if (activeCard.id === "hike") navigate("trail");
@@ -999,22 +1017,27 @@ function growCard(confirmation) {
 function momentPractice() {
   const card = activeCard;
   const level = momentLevel(profile, card);
-  const count = level * 6;
+  const selected = Number.isInteger(episode) && episode >= 1 && episode <= level ? episode : 0;
+  const phrases = momentProgram(card, level);
+  const choices = selected ? phrases.slice((selected-1)*6,selected*6) : phrases;
+  const phrase = () => choices[(Math.abs(day) + momentOffset) % choices.length];
   screen.innerHTML = `<section class="page courses deck moment-detail moment-practice" data-rarity="${card.theme}">
     <button class="deck-back" type="button" data-go="card">‹ К карте</button>
     <div class="moment-hero">${momentImage(card, level)}</div>
-    <div class="moment-heading"><h1>${card.title}</h1></div>
+    <div class="moment-heading"><h1>${card.title}</h1>${selected ? `<small>Уровень ${selected}</small>` : ""}</div>
     <div class="moment-panel">
-      <blockquote aria-live="polite">«${escapeHtml(momentPhrase(card, level, day, momentOffset))}»</blockquote>
+      <blockquote aria-live="polite">«${escapeHtml(phrase())}»</blockquote>
       <p>Повтори фразу вслух или про себя.</p>
       <button class="primary wide moment-action" type="button" data-begin>Я повторил(а)</button>
       <button class="secondary wide" type="button" data-next-moment>Другая фраза</button>
     </div>
   </section>`;
   const quote = screen.querySelector("blockquote");
+  mountPhraseFavorite(quote,card,profile,saveProfile);
   screen.querySelector("[data-next-moment]").onclick = () => {
-    momentOffset = (momentOffset + 1) % count;
-    quote.textContent = `«${momentPhrase(card, level, day, momentOffset)}»`;
+    momentOffset = (momentOffset + 1) % choices.length;
+    quote.textContent = `«${phrase()}»`;
+    mountPhraseFavorite(quote,card,profile,saveProfile);
   };
   screen.querySelector("[data-begin]").onclick = () => {
     if (localDay() !== day) updateDay();
@@ -1068,13 +1091,18 @@ function practicePage() {
     clean = dayStage(screen,profile,card,index,()=>{
       syncProfile(profile);
       const bonus = grantTraining(profile,card,localDay(),index);
+      const reward = finishWish(profile,localDay(),"gratitude");
+      if (reward?.miracle) miraclePending = true;
       saveProfile(profile);
       const count = profile.sunlight[card.id].length;
-      showDialog("Момент сохранён", `<p>«${card.tasks[index][0]}» · ${count} из 42</p>
-        ${bonus ? `<p class="reward-total">+1 копия · ${card.title}</p>` : ""}`, "К заданиям", ()=>{
-        if (route === "practice" && activeCard === card && episode === index) navigate("card");
-      });
+      const response = screen.querySelector(".sun-response");
+      response.querySelector(".moment-receipt")?.remove();
+      response.insertAdjacentHTML("beforeend",`<div class="moment-receipt" role="status">
+        <p>В дневнике · ${card.title} · ${count} из 42${bonus ? " · +1 копия" : ""}</p>
+        ${reward ? rewardMarkup(reward) : ""}
+        <button class="secondary wide" data-go="moment-diary">Мои моменты ›</button></div>`);
     });
+    screen.querySelector(".sun-response").addEventListener("note-removed",event=>event.currentTarget.querySelector(".moment-receipt")?.remove());
     return;
   }
   if (activeCard.group === "quiet") {
@@ -2679,6 +2707,7 @@ function render(preserveScroll = false) {
       if (momentTab==="info") {
         screen.innerHTML = cardGuide(profile,activeCard,day,activeMask,history.state?.guideTab);
         mountGuideLevels();
+        if (activeCard.group === "moments") mountGuideFavorites(screen,activeCard,profile,saveProfile);
         mountFrames(screen);
       } else {
         courses();
@@ -2687,6 +2716,7 @@ function render(preserveScroll = false) {
       break;
     case "practice": practicePage(); break;
     case "course": coursePage(); break;
+    case "moment-diary": clean = mountDiary(screen,()=>navigate("courses"),profile,saveProfile); break;
     case "album": albumPage(); break;
   }
   markArrivals(profile);
