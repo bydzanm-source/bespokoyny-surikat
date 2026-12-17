@@ -1,4 +1,4 @@
-import { localDate } from "./moment-diary.js?v=2";
+import { localDate } from "./moment-diary.js?v=3";
 import { paintDesert } from "./oasis-small.js?v=1";
 import { paintGarden } from "./oasis-great.js?v=1";
 import { paintLand } from "./oasis-land.js?v=1";

@@ -1,3 +1,4 @@
+import { practiceDone } from "./practice-completion.js?v=1";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
 
 export function rememberCardContent(profile, card, level) {
@@ -49,7 +50,7 @@ export function mountGuideContent(guide,card,profile) {
       }
     }else{
       let button=row.querySelector("[data-start-card]");
-      if(!button && pending.includes(level)){
+      if(!button && (pending.includes(level) || practiceDone(profile,card,level))){
         button=document.createElement("button");
         button.type="button";
         button.className="level-play";
@@ -65,6 +66,13 @@ export function mountGuideContent(guide,card,profile) {
     if(index || button.hasAttribute("data-sun-task"))attach(button,index);
   });
   for (const [button,index] of controls) {
+    if(!card.tasks && !card.chapters && !card.course && practiceDone(profile,card,index)){
+      const mark=document.createElement("span");
+      mark.className="practice-done-check";
+      mark.setAttribute("aria-label","Пройдено");
+      mark.textContent="✓";
+      button.append(mark);
+    }
     if(!pending.includes(index))continue;
     const label=document.createElement("small");
     label.className="content-new";

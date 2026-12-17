@@ -116,12 +116,14 @@ export function mountDiary(screen, back, profile, saveProfile, arrival) {
           if(disposed)return;
           if(row.open){
             closeEditor?.();
-            let stopScene;
+            let stopScene, stopReward;
             function show(note,fresh) {
               stopScene?.();
+              stopReward?.();
               stopScene=diaryScene(page,profile,note,fresh);
               if(fresh && arrival?.key===key) {
                 page.insertAdjacentHTML("beforeend",`<div class="moment-receipt">${arrival.receipt}</div>`);
+                stopReward=arrival.mount?.(page.querySelector(".moment-receipt"));
                 page.scrollIntoView({block:"start"});
                 arrival=undefined;
               }
@@ -133,7 +135,7 @@ export function mountDiary(screen, back, profile, saveProfile, arrival) {
               show(note,true);
               page.scrollIntoView({block:"nearest"});
             },note=>show(note,arrival?.key===key));
-            release=()=>{unmount();stopScene?.();page.replaceChildren();editor.replaceChildren();
+            release=()=>{unmount();stopScene?.();stopReward?.();page.replaceChildren();editor.replaceChildren();
               editor.hidden=true;edit.textContent="Редактировать";edit.setAttribute("aria-expanded","false");};
             closeEditor=()=>{release?.();release=null;row.open=false;};
           } else if(release){release();release=null;closeEditor=null;}

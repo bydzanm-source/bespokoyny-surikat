@@ -1,4 +1,5 @@
-import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=1";
+import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=1";
+import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=2";
 import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
 import { stageLevelUnlock } from "./level-unlock.js?v=1";
 import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
@@ -12,10 +13,10 @@ import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
-import { mountDaily, mountDiary } from "./moment-diary.js?v=2";
+import { mountDaily, mountDiary } from "./moment-diary.js?v=3";
 import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=1";
 import { grantTraining, oasisCount } from "./training.js?v=7";
-import { dayStage } from "./day-stage.js?v=5";
+import { dayStage } from "./day-stage.js?v=6";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
@@ -854,11 +855,6 @@ function startCard(level) {
   } else if (activeCard.id === "hike") {
     if (level && readNewPractice(activeCard,level)) practiceEntry = true;
     navigate("trail");
-  }
-  else if (["wash","treat"].includes(activeCard.id) &&
-    wishesOn(profile, day).some(wish => wish.id === activeCard.id && !(maskOn(profile, day) & wish.bit))) {
-    if (level && readNewPractice(activeCard,level)) practiceEntry = true;
-    navigate(activeCard.id);
   } else {
     episode = level-1;
     navigate("practice");
@@ -1120,14 +1116,10 @@ function momentPractice() {
   screen.querySelector("[data-begin]").onclick = () => {
     if (localDay() !== day) updateDay();
     syncProfile(profile);
+    recordPractice(profile,card,index);
     const granted = grantMomentCopy(profile, card, day);
-    if (granted) saveProfile(profile);
-    navigate("card");
-    if (granted) {
-      showDialog("Копия получена", `<div class="moment-level-up" data-rarity="${card.theme}"><img src="${momentArt(card, momentLevel(profile, card))}" alt=""></div>
-        <p>+1 копия карты «${card.title}»</p>`, "Продолжить");
-      sparkle(dialog.querySelector(".moment-level-up"), "#ffd47c", 70);
-    }
+    saveProfile(profile);
+    showPracticeResult(card,index,Number(granted));
   };
 }
 
@@ -1143,18 +1135,55 @@ function finishPositive(card,index) {
   saveProfile(profile);
   const memory = memories.find(item => profile.memoryKeys.includes(item.id) && !previous.includes(item.id));
   const title = count === before ? "Упражнение повторено" : count === 168 ? "Оазис расцвёл!" : count === 1 ? "Первая капля!" : "Ещё одна капля!";
-  const state = status(profile,card);
-  showDialog(title, `<canvas class="oasis-result" width="840" height="224" aria-hidden="true"></canvas>
-    <p>Пустынный оазис · ${count} из 168</p>
-    ${bonus ? `<div class="oasis-copy" data-rarity="${card.theme}">
-      <img src="${momentArt(card,state.level)}" alt="">
-      <div>+1 копия · ${card.title}<small>${state.affordable ? "Можно улучшить карту" : "Собрано "+state.pieces+" из "+state.need}</small></div>
-    </div>` : ""}
-    ${reward ? rewardMarkup(reward,memory) : ""}`, "К заданиям", ()=>{
-      if (reward?.miracle) miraclePending = true;
-      if (route === "practice" && activeCard === card && episode === index) navigate("card");
-    });
+  if (reward?.miracle) miraclePending = true;
+  showPracticeResult(card,index,bonus,title,`<canvas class="oasis-result" width="840" height="224" aria-hidden="true"></canvas>
+    <p>Пустынный оазис · ${count} из 168</p>${reward ? rewardMarkup(reward,memory) : ""}`);
   const stop = animateOasis(dialog.querySelector(".oasis-result"),count,count>before);
+  dialog.addEventListener("close",stop,{once:true});
+}
+
+function openNextPractice({card,index}) {
+  activeCard=card;
+  setCardGroup(card);
+  momentTab="info";
+  practiceEntry=true;
+  if(card.group==="moments"){
+    phraseIndex=index;
+    episode=Math.floor(index/6)+1;
+  }else if(card.tasks || card.course || card.chapters) episode=index;
+  else episode=index-1;
+  if(route==="practice"){
+    history.replaceState(routeState(),"");
+    render();
+  }else navigate("practice");
+}
+
+function practiceCompletion(host,card,index,bonus,selectNext) {
+  const others=cards.filter(other=>other!==card && other.group===card.group && other.id!=="hike" &&
+    Boolean(other.tasks)===Boolean(card.tasks) && !status(profile,other).locked);
+  const next=nextPractice(profile,card,others);
+  const stop=mountPracticeReward(host,profile,card,index,status(profile,card),bonus);
+  if(next){
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="secondary wide practice-completion-next";
+    button.textContent=card.group==="moments" ? "Следующая новая фраза ›" : "Следующее новое задание ›";
+    button.onclick=()=>selectNext(next);
+    host.append(button);
+  }
+  return stop;
+}
+
+function showPracticeResult(card,index,bonus,title="Практика завершена!",extra="") {
+  let continued=false;
+  showDialog(title,`<div class="practice-completion"></div>${extra}`,"К карте",()=>{
+    if(!continued && activeCard===card && ["practice","wash","treat"].includes(route)) navigate("card");
+  });
+  const stop=practiceCompletion(dialog.querySelector(".practice-completion"),card,index,bonus,next=>{
+    continued=true;
+    dialog.close();
+    openNextPractice(next);
+  });
   dialog.addEventListener("close",stop,{once:true});
 }
 
@@ -1175,8 +1204,7 @@ function courseExercisePage(card,level) {
     syncProfile(profile);
     const bonus=completeExercise(profile,card,level);
     saveProfile(profile);
-    navigate("card");
-    if(bonus) sparkle(screen.querySelector(`[data-finished="${level}"]`),"#ffd67a",48,65);
+    showPracticeResult(card,level,bonus);
   };
 }
 
@@ -1203,7 +1231,8 @@ function practicePage() {
       if (reward?.miracle) miraclePending = true;
       saveProfile(profile);
       const count = profile.sunlight[card.id].length;
-      diaryArrival = {key, receipt:`<p>В дневнике · ${card.title} · ${count} из 42${bonus ? " · +1 копия" : ""}</p>${reward ? rewardMarkup(reward) : ""}`};
+      diaryArrival = {key, receipt:`<p>В дневнике · ${card.title} · ${count} из 42</p><div class="practice-completion"></div>${reward ? rewardMarkup(reward) : ""}`,
+        mount:host=>practiceCompletion(host.querySelector(".practice-completion"),card,index,bonus,openNextPractice)};
       navigate("moment-diary");
     });
     return;
@@ -1216,6 +1245,7 @@ function practicePage() {
       syncProfile(profile);
       const granted = saveQuietPosition(profile,card,index,position,localDay(),done,elapsed);
       saveProfile(profile);
+      if(done)showPracticeResult(card,index,granted);
       return granted;
     });
     return;
@@ -1226,7 +1256,7 @@ function practicePage() {
   if (readNewPractice(activeCard,selected)) practiceEntry=true;
   if (activeCard.id === "treat") return care(true);
   if (activeCard.id === "wash") return wash(true);
-  clean = practice(screen,activeCard,selected,day,finishPractice);
+  clean = practice(screen,activeCard,selected,day,()=>finishPractice(selected));
 }
 
 const lessonSteps = [["video", "Сюжет"], ["text", "Практика"], ["test", "Тест"]];
@@ -1386,13 +1416,16 @@ function lessonPage(daily = true) {
   });
 }
 
-function finishPractice() {
+function finishPractice(level=momentLevel(profile,activeCard)) {
   syncProfile(profile);
+  recordPractice(profile,activeCard,level);
   const bonus = grantTraining(profile,activeCard,localDay());
+  const reward = ["wash","treat"].includes(activeCard.id) && finishWish(profile,localDay(),activeCard.id);
+  if(reward){lastWish=reward.id;if(reward.miracle)miraclePending=true;}
+  const previous=profile.memoryKeys;
   saveProfile(profile);
-  navigate("card");
-  showDialog("Практика завершена!", `<p>${activeCard.title} · Ур. ${momentLevel(profile,activeCard)}</p>
-    ${bonus ? '<p class="reward-total">+1 копия карты</p>' : ""}`);
+  const memory=reward && memories.find(item=>profile.memoryKeys.includes(item.id) && !previous.includes(item.id));
+  showPracticeResult(activeCard,level,bonus,undefined,reward ? rewardMarkup(reward,memory) : "");
 }
 
 function care(training = false) {
@@ -1422,7 +1455,7 @@ function care(training = false) {
     screen.querySelector("#care-count").textContent = `${count}/3`;
     screen.querySelector(".stage-progress > span").style.width = `${count / 3 * 100}%`;
     fillBowl(count);
-    if (count === 3) training ? finishPractice() : mark("treat");
+    if (count === 3) training ? finishPractice(episode+1) : mark("treat");
   });
 }
 
@@ -1457,7 +1490,7 @@ function wash(training = false) {
     remaining--;
     counter.textContent = `${foamPositions.length - remaining}/${foamPositions.length}`;
     indicator.style.width = `${100 * (1 - remaining / foamPositions.length)}%`;
-    if (remaining === 0) training ? finishPractice() : mark("wash");
+    if (remaining === 0) training ? finishPractice(episode+1) : mark("wash");
   }
   function wipe(event) {
     if (event.pointerId !== pointer) return;
@@ -2199,7 +2232,9 @@ function addWalkSteps(quantity) {
   syncProfile(profile);
   const result = recordSteps(profile, day, quantity);
   if (!result) return;
-  const bonus = result.chest && grantTraining(profile,cards.find(card=>card.id==="hike"),day);
+  const hike=cards.find(card=>card.id==="hike");
+  if(result.chest)recordPractice(profile,hike,momentLevel(profile,hike));
+  const bonus = result.chest && grantTraining(profile,hike,day);
   saveProfile(profile);
   if (route === "trail") {
     updateTrailMap(screen, profile, day, { completed: Boolean(result.chest) });
