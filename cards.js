@@ -129,12 +129,12 @@ function cardInfo(profile,card,day,state) {
   return trainingDetails(profile,card,day,state,practiceText);
 }
 
-function cardActions(state,wild,tab) {
+function cardActions(state,wild,tab,includeInfo=true) {
   const {level,locked,ready}=state;
   const max=level===momentMax;
   const action=(id,label)=>`<button data-moment-tab="${id}" aria-pressed="${tab===id}"
     ${id==="upgrade" ? max?"disabled":ready?'class="upgrade-ready"':"" : ""}>${label}</button>`;
-  return `${action("info","Инфо")}
+  return `${includeInfo?action("info","Инфо"):""}
     ${locked?"":action("upgrade",max?"Макс.":ready?"↑ Улучшить":"Улучшение")}
     ${wild?action("use","Применить"):""}`;
 }
@@ -160,7 +160,9 @@ export function cardGuide(profile,card,day,mask,tab="info") {
         <div><h2>Уровень ${level+1}</h2>${gain}</div></div>`+info;
     }
   }
-  return `<section class="page card-guide" data-rarity="${art.theme}">
+  const overview = tab==="info";
+  const actions = cardActions(state,wild,tab,!overview);
+  return `<section class="page card-guide" data-rarity="${art.theme}"${overview?' data-guide-overview':''}>
     <header class="guide-scene">
       <button data-guide-back aria-label="К картам">‹</button>
       <h1>${title}</h1><strong>${wild ? mask.section : rarity[card.rank]}</strong>
@@ -178,14 +180,11 @@ export function cardGuide(profile,card,day,mask,tab="info") {
           <span class="moment-level">${locked?"Закрыто":"Ур. "+level}</span>
           <span class="moment-copies">${level===momentMax?"Макс.":count+" / "+(wild?4:state.need)}</span>
         </div></div>
-        <div class="guide-actions">${cardActions(state,wild,tab)}</div>
+        ${overview ? `<div class="guide-levels" role="group" aria-label="Инфо и уровни">
+          <button type="button" class="guide-overview" data-moment-tab="info" aria-pressed="true" aria-label="Инфо"><b aria-hidden="true">i</b><span>Инфо</span></button>
+        </div>` : `<div class="guide-actions">${actions}</div>`}
       </div>
-      ${tab==="info" ? `<div class="guide-preview" hidden role="group" aria-label="Просмотр уровней">
-        <button data-step-level="-1" aria-label="Предыдущий уровень">‹</button>
-        <button data-preview-return><img src="./assets/icons/lock.svg" alt="Закрыто" hidden>
-          <span aria-live="polite"></span><b aria-hidden="true">↓</b></button>
-        <button data-step-level="1" aria-label="Следующий уровень">›</button>
-      </div>` : ""}
+      ${overview && actions.trim() ? `<div class="guide-actions guide-utilities">${actions}</div>` : ""}
       <div class="guide-content">${info}</div>
     </div>
   </section>`;

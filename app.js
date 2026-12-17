@@ -13,7 +13,7 @@ import { dayStage } from "./day-stage.js?v=3";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader, collectionGroup } from "./cards.js?v=14";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader, collectionGroup } from "./cards.js?v=15";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
@@ -933,12 +933,8 @@ function revealNewLevel(button) {
   row.scrollIntoView({block:"start"});
   row.focus({preventScroll:true});
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const tile = row.querySelector(".phrase-preview");
-  tile.insertAdjacentHTML("beforeend",'<img class="phrase-lock" src="./assets/icons/lock.svg" alt="">');
-  const lock = tile.lastElementChild;
-  lock.onanimationend = () => lock.remove();
   row.classList.add("just-opened");
-  sparkle(tile,"#ffbc26",62,420);
+  sparkle(row.querySelector("h3"),"#ffbc26",62,200);
 }
 
 function improveMask(expected) {
@@ -2682,6 +2678,7 @@ function render(preserveScroll = false) {
     case "card":
       if (momentTab==="info") {
         screen.innerHTML = cardGuide(profile,activeCard,day,activeMask,history.state?.guideTab);
+        mountGuideLevels();
         mountFrames(screen);
       } else {
         courses();
@@ -2749,28 +2746,54 @@ function adventureClick(button, keyboard) {
   }
 }
 
+function mountGuideLevels() {
+  const toolbar = screen.querySelector(".guide-levels");
+  if (!toolbar) return;
+  for (const tile of screen.querySelectorAll(".phrase-preview")) {
+    const row = tile.closest(".phrase-level");
+    row.dataset.levelDetail = tile.dataset.previewLevel;
+    row.hidden = !row.hasAttribute("aria-current");
+    tile.dataset.locked = row.classList.contains("locked");
+    if (tile.dataset.locked==="true") {
+      row.querySelector("h3").insertAdjacentHTML("beforeend",'<small class="guide-lock-label">Закрыто</small>');
+    }
+    tile.setAttribute("aria-pressed","false");
+    if (row.hasAttribute("aria-current")) tile.dataset.earned = "";
+    tile.querySelector("b").textContent = tile.dataset.previewLevel;
+    toolbar.append(tile);
+  }
+  const portrait = screen.querySelector(".guide-portrait img");
+  portrait.dataset.originalArt = portrait.getAttribute("src");
+  portrait.dataset.originalLevel = portrait.dataset.level;
+}
+
 function previewCardLevel(button) {
-  const panel = screen.querySelector(".guide-preview");
-  const portrait = screen.querySelector(".guide-portrait");
-  const level = Number(button.dataset.previewLevel);
-  const locked = button.closest(".phrase-level").classList.contains("locked");
-  screen.querySelector('.phrase-preview[aria-pressed=true]')?.setAttribute("aria-pressed","false");
-  button.setAttribute("aria-pressed","true");
-  panel.hidden = false;
-  panel.firstElementChild.disabled = level===1;
-  panel.lastElementChild.disabled = level===momentMax;
-  panel.querySelector("img").hidden = !locked;
-  panel.querySelector("span").textContent = "Просмотр · Ур. "+level;
-  const back = panel.querySelector("[data-preview-return]");
-  back.setAttribute("aria-label",`К уровню ${level} в списке${locked?", пока закрыто":""}`);
+  const guide = screen.querySelector(".card-guide");
+  const portrait = guide.querySelector(".guide-portrait");
+  const image = portrait.querySelector("img");
+  const next = button.dataset.previewLevel;
+  for (const control of guide.querySelectorAll(".guide-levels button")) {
+    control.setAttribute("aria-pressed",String(control===button));
+  }
+  for (const row of guide.querySelectorAll("[data-level-detail]")) {
+    row.hidden = next ? row.dataset.levelDetail!==next : !row.hasAttribute("aria-current");
+    if (!row.hidden && next) {
+      const tasks = row.querySelector("details");
+      if (tasks) tasks.open = true;
+    }
+  }
+  guide.toggleAttribute("data-previewing",Boolean(next));
   // A tap can come before the upgrade animation hands the portrait back.
   if (portrait.querySelector(".card-reveal")) {
     portrait.querySelector(".card-reveal").remove();
     portrait.querySelector(".live-plant").getAnimations().forEach(animation=>animation.cancel());
   }
-  previewArt(portrait.querySelector("img"),level,button.querySelector("img").src);
-  screen.scrollTop = 0;
-  if (!panel.contains(document.activeElement)) back.focus({preventScroll:true});
+  const level = Number(next || image.dataset.originalLevel);
+  if (Number(image.dataset.level)!==level) {
+    previewArt(image,level,next ? button.querySelector("img").src : image.dataset.originalArt);
+  }
+  const top = button.getBoundingClientRect().top-screen.getBoundingClientRect().top;
+  if (top < 10) button.scrollIntoView({block:"nearest"});
 }
 
 function leaveGuide() {
@@ -2827,17 +2850,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return fitTools();
   }
   if (button.dataset.mask) return openMask(button.dataset.mask);
-  if (button.dataset.previewLevel) return previewCardLevel(button);
-  if (button.dataset.stepLevel || button.hasAttribute("data-preview-return")) {
-    const current = screen.querySelector('.phrase-preview[aria-pressed=true]');
-    if (button.dataset.stepLevel) {
-      const next = Number(current.dataset.previewLevel)+Number(button.dataset.stepLevel);
-      return previewCardLevel(screen.querySelector(`[data-preview-level="${next}"]`));
-    }
-    current.scrollIntoView({block:"center"});
-    current.focus({preventScroll:true});
-    return;
-  }
+  if (button.matches(".guide-levels button")) return previewCardLevel(button);
   if (button.dataset.upgradeMask) return improveMask(Number(button.dataset.upgradeMask));
   if (button.dataset.castId) return askJoker(cards.find(card=>card.id===button.dataset.castId));
   if (button.dataset.group) {
