@@ -1,3 +1,4 @@
+import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
 import { storyLayers, animateStory } from "./story-motion.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
@@ -991,10 +992,27 @@ function growCard(confirmation,expectedLevel) {
     screen.querySelector(".card-tools .moment-panel,.guide-content").textContent = "Запас изменился. Ничего не списано.";
     return fitTools();
   }
+  const guide=screen.querySelector(".upgrade-guide");
+  if (guide?.hasAttribute("data-upgrade-flight")) return;
+  const motion=!confirmation && guide && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const copies=motion && guide.querySelector(".upgrade-resources > div").getBoundingClientRect();
+  const stars=motion && document.querySelector('#player-bar [data-balance="stars"]').parentElement.getBoundingClientRect();
   if (!upgradeCard(profile,card,!!confirmation,expectedLevel)) return render(true);
-  if (!confirmation) momentTab = "info";
   delete profile.chestArrivals?.[card.id];
   saveProfile(profile);
+  if (!motion) return finishCardUpgrade(card,state,confirmation);
+  guide.dataset.upgradeFlight = "";
+  guide.querySelector(".upgrade-pay").disabled = true;
+  const stopPage=clean;
+  const stopFlight=gatherUpgrade(guide,card,momentArt(card,state.level),copies,stars,()=>{
+    if (!guide.isConnected) return;
+    finishCardUpgrade(card,state,false,true);
+  });
+  clean=()=>{stopFlight();stopPage();};
+}
+
+function finishCardUpgrade(card,state,confirmation,burst=false) {
+  if (!confirmation) momentTab = "info";
   if (momentTab!=="info") momentTab = "";
   history.replaceState(routeState(),"");
   render(true);
@@ -1011,6 +1029,13 @@ function growCard(confirmation,expectedLevel) {
   else if (card.chapters) animateQuietUpgrade(canvas,card,level);
   else if (card.group==="moments") animateGrowth(canvas,card,level);
   else celebrateTraining(canvas,card.id,level);
+  if (burst) {
+    const stopBurst=burstUpgrade(screen.querySelector(".guide-portrait"),card.rank);
+    const stopPage=clean;
+    clean=()=>{stopBurst();stopPage();};
+    chestChime([494,587,659,784][card.rank]);
+    if(card.rank===3){chestChime(988,.11);chestChime(1318,.24);}
+  }
   if (mask && mastery(profile,mask,cards).ready) {
     screen.querySelector(".upgrade-result").insertAdjacentHTML("beforeend",
       `<button class="joker-link" data-mask="${mask.id}">↑ ${mask.title} ›</button>`);

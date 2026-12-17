@@ -261,3 +261,8 @@
 .upgrade-pay span { display:block;color:#ffed9f;font-size:.88em; }
 .guide-next-label { flex:1;color:#e8e4ff;padding:0 6px 6px; }
 .guide-next-label strong { display:block;color:var(--moment-rim);font-size:1.32rem; }
+
+.upgrade-effects { pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:4; }
+body > .upgrade-effects { position:fixed;width:100vw;height:100dvh;z-index:100; }
+.guide-portrait .upgrade-old-art { position:absolute;inset:0;z-index:2;filter:drop-shadow(0 0 15px var(--moment-rim)); }
+[data-upgrade-flight] .guide-portrait .live-plant { visibility:hidden; }
