@@ -1,3 +1,4 @@
+import { practiceLevel } from "./practice-levels.js?v=1";
 import { exercises } from "./oasis-data.js?v=1";
 import { activities } from "./training-data.js?v=1";
 import { levelCards, momentImage, momentLevel, momentCopies } from "./moments.js?v=9";
@@ -59,7 +60,7 @@ export function trainingGrid(profile,selected,status,classic) {
           <span class="moment-copies">${need ? (ready?"↑ ":"")+pieces+" / "+need:"Макс."}</span>
         </span>
         <strong>${card.title}</strong>
-        <small>${classic ? practiceLength(card,level) : "Пройдено "+doneFor(profile,card).length+" из 42"}</small>
+        <small>${classic ? practiceLevel(card,level).title : "Пройдено "+doneFor(profile,card).length+" из 42"}</small>
       </button>`;
     }).join("")}</div>`;
   if (!classic) return heading + (water ? "" : '<div data-daily-host></div>') + grid(selected.filter(card=>card.tasks));
@@ -74,11 +75,6 @@ export function trainingGrid(profile,selected,status,classic) {
 
 export function duration(card, level) {
   return (["eyes", "breath"].includes(card.id) ? [12, 18, 24, 30, 36, 42, 48] : [30, 60, 90, 120, 150, 180, 210])[level - 1];
-}
-
-function practiceLength(card,level) {
-  if (["pause","eyes","breath"].includes(card.id)) return duration(card,level)+" с";
-  return {hike:"В своём темпе",pulse:"18 с",treat:"3 касания",wash:"Около минуты",erase:"Около минуты",kind:"В своём темпе"}[card.id];
 }
 
 // Each theme describes the next six prompts in the original order.
@@ -114,17 +110,13 @@ function taskList(profile,card,level,day) {
     })}</div>`;
 }
 
-export function trainingDetails(profile,card,day,{level},practiceText) {
+export function trainingDetails(profile,card,day,{level}) {
   if(card.tasks) return taskList(profile,card,level,day);
-  const replay=["eyes","breath","pause","pulse","erase","kind"].includes(card.id);
-  return `<button class="primary wide" data-start-card="${level}">${card.id==="hike"?"На прогулку":"Начать"} · Ур. ${level}</button>
+  return `<button class="primary wide" data-start-card="${level}">Начать · Ур. ${level}</button>
     <h2>Практика по уровням</h2>
     ${levelCards(card,level,(n,locked)=>{
-      const task=practiceText(card,n).replace(/(\d) с$/,"$1 с");
-      const cue=card.id==="eyes" ? "Следи за светлячком · "+task :
-        card.id==="pause" ? "Побудь в тишине · "+task :
-        card.id==="breath" ? "Дыши в ритме круга · "+task :
-        card.id==="pulse" ? task+" В игре с ритмом — "+(n+5)+" касаний." : task;
-      return `<p>${cue}</p>${replay && !locked ? `<button class="level-play" data-start-card="${n}">Начать · Ур. ${n} ▸</button>`:""}`;
+      const task=practiceLevel(card,n);
+      return `<h4>${task.title}</h4><p>${task.intro}</p>
+        ${locked?"":`<button class="level-play" data-start-card="${n}">Начать · Ур. ${n} ▸</button>`}`;
     })}`;
 }

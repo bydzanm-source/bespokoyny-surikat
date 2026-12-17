@@ -1,6 +1,8 @@
+import { practiceLevel } from "./practice-levels.js?v=1";
+import { playPracticeLevel } from "./practice-level-play.js?v=1";
 import { mountPostcards, postcardShelf, mountPostcardArrival } from "./postcard-studio.js?v=2";
-import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=1";
-import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=2";
+import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=2";
+import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=3";
 import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
 import { stageLevelUnlock } from "./level-unlock.js?v=1";
 import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
@@ -8,7 +10,7 @@ import { chapters, storyChoices } from "./story-book.js?v=1";
 import { mountStory, storyAlbum } from "./story-ui.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=8";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=9";
 import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
@@ -22,7 +24,7 @@ import { dayStage } from "./day-stage.js?v=6";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader, collectionGroup } from "./cards.js?v=17";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=18";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
@@ -649,7 +651,7 @@ function home() {
 function careReply(id, fallback) {
   const card = cards.find(entry => entry.id === id);
   const level = status(profile, card).level;
-  return level > 1 ? "Мне стало хорошо! " + practiceText(card, level, day) : fallback;
+  return level > 1 ? practiceLevel(card,level).reaction[1] : fallback;
 }
 
 const wishReplies = {
@@ -893,9 +895,6 @@ function startCard(level) {
     episode = level || 0;
     phraseIndex = undefined;
     navigate("practice");
-  } else if (activeCard.id === "hike") {
-    if (level && readNewPractice(activeCard,level)) practiceEntry = true;
-    navigate("trail");
   } else {
     episode = level-1;
     navigate("practice");
@@ -1200,7 +1199,7 @@ function openNextPractice({card,index}) {
 }
 
 function practiceCompletion(host,card,index,bonus,selectNext) {
-  const others=cards.filter(other=>other!==card && other.group===card.group && other.id!=="hike" &&
+  const others=cards.filter(other=>other!==card && other.group===card.group &&
     Boolean(other.tasks)===Boolean(card.tasks) && !status(profile,other).locked);
   const next=nextPractice(profile,card,others);
   const stop=mountPracticeReward(host,profile,card,index,status(profile,card),bonus);
@@ -1295,9 +1294,10 @@ function practicePage() {
   const level = status(profile,activeCard).level;
   const selected = Number.isInteger(episode) && episode>=0 && episode<level ? episode+1 : level;
   if (readNewPractice(activeCard,selected)) practiceEntry=true;
-  if (activeCard.id === "treat") return care(true);
-  if (activeCard.id === "wash") return wash(true);
-  clean = practice(screen,activeCard,selected,day,()=>finishPractice(selected));
+  clean = playPracticeLevel(screen,profile,activeCard,selected,()=>finishPractice(selected),()=>{
+    clean();
+    clean = practice(screen,activeCard,selected,day,()=>finishPractice(selected));
+  });
 }
 
 const lessonSteps = [["video", "Сюжет"], ["text", "Практика"], ["test", "Тест"]];
@@ -1460,7 +1460,7 @@ function lessonPage(daily = true) {
 function finishPractice(level=momentLevel(profile,activeCard)) {
   syncProfile(profile);
   recordPractice(profile,activeCard,level);
-  const bonus = grantTraining(profile,activeCard,localDay());
+  const bonus = activeCard.id==="hike" ? 0 : grantTraining(profile,activeCard,localDay());
   const reward = ["wash","treat"].includes(activeCard.id) && finishWish(profile,localDay(),activeCard.id);
   if(reward){lastWish=reward.id;if(reward.miracle)miraclePending=true;}
   const previous=profile.memoryKeys;

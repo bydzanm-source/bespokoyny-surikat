@@ -1,3 +1,4 @@
+import { practiceLevel } from "./practice-levels.js?v=1";
 import { momentArt, momentLevel } from "./moments.js?v=9";
 import { meerkatArt, mountMeerkat } from "./meerkat.js?v=11";
 import { sparkle } from "./effects.js?v=3";
@@ -31,12 +32,14 @@ export function nextPractice(profile,card,alternatives) {
 }
 
 export function mountPracticeReward(host,profile,card,index,state,bonus) {
+  const practiced=card.group==="training" && !card.tasks ? practiceLevel(card,index) : null;
   const art=momentArt(card,state.level);
   const old=state.pieces-bonus;
   const percent=n=>Math.min(100,n/Math.max(1,state.need)*100);
   host.innerHTML=`<section class="practice-reward" data-rarity="${card.theme}">
     <div class="practice-reward-pet" aria-hidden="true">${meerkatArt(profile.outfit,"happy","")}</div>
     <div class="practice-reward-check" role="status">✓ Практика пройдена</div>
+    ${practiced ? `<p class="practice-reward-reply">${practiced.reaction[1]}</p>` : ""}
     <div class="practice-reward-card"><img src="${art}" alt="">
       <div><strong>${card.title}</strong><small class="practice-reward-count"></small>
         <span class="practice-reward-meter" aria-hidden="true"><i></i></span></div>
@@ -56,7 +59,7 @@ export function mountPracticeReward(host,profile,card,index,state,bonus) {
   paint(noMotion ? state.pieces : old);
   if(noMotion)return ()=>{};
   const variants=["perk","hop","warm","dance","release"];
-  const action=variants[(Math.abs(index)+card.rank+(card.group==="positive"?2:0))%variants.length];
+  const action=practiced?.reaction[0] ?? variants[(Math.abs(index)+card.rank+(card.group==="positive"?2:0))%variants.length];
   const pet=mountMeerkat(source.querySelector(".meerkat-rig"),"happy");
   let frame, flight, token;
   const begin=performance.now();

@@ -1,5 +1,6 @@
+import { practiceLevel } from "./practice-levels.js?v=1";
 import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=5";
-import { duration, waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=7";
+import { duration, waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=8";
 import { courseGrid, courseDetails } from "./course-ui.js?v=6";
 import { quietCards } from "./quiet-catalog.js?v=1";
 import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=5";
@@ -32,14 +33,6 @@ for (const card of cards.filter(card => card.course || card.group === "training"
   card.theme = ["common", "rare", "epic", "legendary"][card.rank];
   card.art = momentArt(card, 1);
 }
-const messages = {
-  treat: ["Порадуй себя чем-нибудь вкусным.", "Устрой перерыв на чай.", "Заметь любимый аромат.", "Раздели угощение с другом.", "Устрой маленький пикник у окна.", "Приготовь что-то вместе с близким.", "Собери любимые вкусы недели."],
-  wash: ["Пора позаботиться и о себе.", "Освежи лицо водой.", "Укутайся в мягкое полотенце.", "Подари себе неспешный вечер.", "Выбери приятный аромат для ванной.", "Послушай тихую музыку после душа.", "Заверши день любимым ритуалом ухода."],
-  kind: ["Включи любимую песню.", "Приготовь любимый напиток.", "Отправь другу добрую весточку.", "Выдели десять минут на любимое занятие.", "Запиши три вещи, за которые хочешь себя поблагодарить.", "Придумай маленькую прогулку без спешки.", "Освободи полчаса для любимого увлечения."],
-  erase: ["Что для тебя важно?", "Назови своё чувство.", "Начни с фразы «Мне хотелось бы…».", "Сформулируй одну спокойную просьбу.", "Что можно уточнить, прежде чем делать вывод?", "Как бы ты поддержал друга на своём месте?", "Что ты готов оставить в прошлом?"],
-  hike: ["Заметь цвет неба.", "Найди необычное дерево.", "Прислушайся к звукам улицы.", "Пройди по новой тропинке.", "Найди три оттенка зелёного.", "Заметь отражение в стекле или воде.", "Запомни самый красивый вид по дороге."],
-  pulse: ["Сядь удобно.", "Расслабь плечи.", "Дай руке опору.", "Заметь, как ты себя чувствуешь.", "Поймай свой ритм.", "Расслабь кисть.", "Побудь в тишине перед началом."]
-};
 const upgradePrices = [100, 200, 350, 500, 750, 1000];
 const formatStars = stars => stars.toLocaleString("ru-RU");
 
@@ -96,8 +89,7 @@ export function upgradeCard(profile, card, wild, expectedLevel) {
 }
 
 export function practiceText(card, level) {
-  if (messages[card.id]) return messages[card.id][level-1];
-  return duration(card, level) + " с";
+  return practiceLevel(card,level).title;
 }
 export { duration };
 
@@ -134,7 +126,7 @@ function cardInfo(profile,card,day,state) {
   if (card.course) return courseDetails(profile,card,state);
   if (card.group==="quiet") return quietDetails(profile,card,state);
   if (card.group==="moments") return momentDetails(profile,card,day,state);
-  return trainingDetails(profile,card,day,state,practiceText);
+  return trainingDetails(profile,card,day,state);
 }
 
 function cardActions(state,wild,tab,includeInfo=true) {
