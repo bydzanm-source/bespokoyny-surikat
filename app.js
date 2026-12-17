@@ -3,7 +3,8 @@ import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPract
 import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
 import { stageLevelUnlock } from "./level-unlock.js?v=1";
 import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
-import { storyLayers, animateStory } from "./story-motion.js?v=1";
+import { chapters, storyChoices } from "./story-book.js?v=1";
+import { mountStory, storyAlbum } from "./story-ui.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
 import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=8";
@@ -80,6 +81,8 @@ let momentTab = history.state?.momentTab ?? "";
 let episode = history.state?.episode ?? 0;
 let phraseIndex = history.state?.phraseIndex;
 let practiceEntry = false;
+let storyIndex;
+let storyUnfold = false;
 let diaryArrival;
 const upgradedCards = new Map();
 let courseId = history.state?.courseId;
@@ -815,14 +818,45 @@ function musicWish() {
   clean = () => { audio.pause(); pet.stop(); };
 }
 
+function openStoryChapter(index) {
+  storyIndex = index;
+  if (route!=="story") return navigate("story");
+  render();
+  screen.querySelector(".story-paragraphs h2")?.focus({preventScroll:true});
+}
+
+function followStory(destination) {
+  if(destination==="diary"){
+    group="moments";
+    return navigate("moment-diary");
+  }
+  if(["moments","quiet","positive"].includes(destination)){
+    group=destination==="quiet"?"quiet":"moments";
+    navigate("courses");
+    if(destination==="positive")screen.querySelector('[data-moment-section="positive"]')?.scrollIntoView({block:"start"});
+    return;
+  }
+  navigate(destination);
+}
+
 function storyPage() {
-  screen.innerHTML = `<section class="page story-page"><h1>Сюжет</h1>
-    <div class="story-scene" role="img" aria-label="Сурикат выглядывает из пещеры">
-      ${storyLayers()}
-      <span class="story-art-layer story-lantern" aria-hidden="true"></span>
-    </div>
-    <h2>Скоро появится</h2></section>`;
-  clean = animateStory(screen.querySelector(".story-movement"), toAsset("cave_entrance.webp"));
+  clean=mountStory(screen,profile,day,storyIndex,storyUnfold,{
+    open:openStoryChapter,
+    follow:followStory,
+    choose(index,choice){
+      syncProfile(profile);
+      const seen=storyChoices(profile);
+      if(seen.length!==index || index>=chapters.length || ![0,1].includes(choice))return render(true);
+      profile.storyChoices=[...seen,choice];
+      saveProfile(profile);
+      storyIndex=index;
+      storyUnfold=true;
+      render(true);
+      screen.querySelector(".story-outcome")?.scrollIntoView({block:"nearest"});
+      screen.querySelector(".story-actions button")?.focus({preventScroll:true});
+    }
+  });
+  storyUnfold=false;
 }
 
 function courses() {
@@ -1614,6 +1648,7 @@ function albumPage() {
   screen.innerHTML = `<section class="page album">
     ${back("profile", "В профиль")}
     <header class="album-head"><div><h1>Альбом пещеры</h1><p>${count} из ${memories.length} воспоминаний</p></div>${uiIcon("album")}</header>
+    ${storyAlbum(profile)}
     <section class="scene-book">
       <h2>Открытия пещеры <small>${Object.keys(profile.discoveries).length} / ${sceneList.length}</small></h2>
       <select aria-label="Предметы и открытия"></select>
@@ -3003,6 +3038,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (route==="card" && !button && !event.target.closest(".card-tools,.card-guide")) return foldCard();
   if (!button || button.disabled) return;
+  if (button.dataset.storyAlbum!=null) return openStoryChapter(Number(button.dataset.storyAlbum));
   if (button.hasAttribute("data-unlocked")) return openLevelReveal?.(true);
   if (button.hasAttribute("data-guide-back")) return leaveGuide();
   if (event.target.closest(".item-badge")) {
@@ -3340,7 +3376,7 @@ function updateDay() {
     saveProfile(profile);
   }
   if (wishes.some((wish) => wish.id === route)) navigate("missions");
-  else if (["home", "profile", "courses", "course", "album", "trail", "missions", "dig"].includes(route)) render(true);
+  else if (["home", "profile", "courses", "course", "album", "story", "trail", "missions", "dig"].includes(route)) render(true);
   else if (route === "shop" || route === "dailyshop") {
     if (route === "dailyshop" && dialog.open) dialog.close();
     refreshShop();
