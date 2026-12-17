@@ -15,7 +15,7 @@ import { dayStage } from "./day-stage.js?v=5";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader, collectionGroup } from "./cards.js?v=16";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, practiceText, collectionHeader, collectionGroup } from "./cards.js?v=17";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
@@ -158,6 +158,7 @@ window.addEventListener("popstate", () => {
   activeMask = currentMask();
   courseId = history.state?.courseId;
   render();
+  if (route==="card" && history.state?.cardScroll != null) screen.scrollTop=history.state.cardScroll;
   if (wasTutorial && route === "profile") screen.querySelector('[data-go="tutorial"]')?.focus({ preventScroll: true });
   if (route === "missions" && miraclePending && !dialog.open) showMiracle();
 });
@@ -917,7 +918,7 @@ function selectCard(id,tab) {
   history.replaceState(routeState("card"),"");
   route = "card";
   const newGrid = previousGroup!==group || id!=="wild" && !screen.querySelector(`.moment-card[data-card="${id}"]`);
-  if (newGrid || momentTab==="info" || screen.querySelector(".card-guide") || (tab && profile.chestArrivals?.[id])) return render();
+  if (newGrid || momentTab==="info" || momentTab==="upgrade" || screen.querySelector(".card-guide") || (tab && profile.chestArrivals?.[id])) return render();
   showTools();
   fitTools();
 }
@@ -961,7 +962,7 @@ function improveMask(expected) {
   const result = upgradeMask(profile,activeMask,cards,expected);
   if (!result) return render(true);
   saveProfile(profile);
-  if (momentTab!=="info") momentTab = "";
+  momentTab = "info";
   history.replaceState(routeState(),"");
   render(true);
   const canvas = showResult(`<div class="joker-bonus">${shardArt(result.assembled)}
@@ -975,12 +976,12 @@ function askJoker(card) {
   if (!profile.jokers || !acceptsJoker(card,state)) return render(true);
   const panel = screen.querySelector(".card-tools .moment-panel,.guide-content");
   panel.innerHTML = jokerPrompt(profile,card,state);
-  if (momentTab==="info") panel.scrollIntoView({block:"nearest"});
+  if (screen.querySelector(".card-guide")) panel.scrollIntoView({block:"nearest"});
   fitTools();
   panel.querySelector("[data-cancel-wild]").focus({preventScroll:true});
 }
 
-function growCard(confirmation) {
+function growCard(confirmation,expectedLevel) {
   syncProfile(profile);
   const card = confirmation ? cards.find(c=>c.id===confirmation.confirmWild) : activeCard;
   const state = status(profile,card);
@@ -990,7 +991,8 @@ function growCard(confirmation) {
     screen.querySelector(".card-tools .moment-panel,.guide-content").textContent = "Запас изменился. Ничего не списано.";
     return fitTools();
   }
-  if (!upgradeCard(profile,card,!!confirmation)) return render(true);
+  if (!upgradeCard(profile,card,!!confirmation,expectedLevel)) return render(true);
+  if (!confirmation) momentTab = "info";
   delete profile.chestArrivals?.[card.id];
   saveProfile(profile);
   if (momentTab!=="info") momentTab = "";
@@ -1071,7 +1073,7 @@ function finishPositive(card,index) {
     <p>Пустынный оазис · ${count} из 168</p>
     ${bonus ? `<div class="oasis-copy" data-rarity="${card.theme}">
       <img src="${momentArt(card,state.level)}" alt="">
-      <div>+1 копия · ${card.title}<small>${state.ready ? "Можно улучшить карту" : "Собрано "+state.pieces+" из "+state.need}</small></div>
+      <div>+1 копия · ${card.title}<small>${state.affordable ? "Можно улучшить карту" : "Собрано "+state.pieces+" из "+state.need}</small></div>
     </div>` : ""}
     ${reward ? rewardMarkup(reward,memory) : ""}`, "К заданиям", ()=>{
       if (reward?.miracle) miraclePending = true;
@@ -2700,8 +2702,8 @@ function render(preserveScroll = false) {
     case "chat": chatPage(); break;
     case "courses": courses(); break;
     case "card":
-      if (momentTab==="info") {
-        screen.innerHTML = cardGuide(profile,activeCard,day,activeMask,history.state?.guideTab);
+      if (momentTab==="info" || momentTab==="upgrade") {
+        screen.innerHTML = cardGuide(profile,activeCard,day,activeMask,momentTab==="upgrade" ? "upgrade" : history.state?.guideTab);
         mountGuideLevels();
         if (activeCard.group === "moments") mountGuideFavorites(screen,activeCard,profile,saveProfile);
         mountFrames(screen);
@@ -2726,7 +2728,7 @@ function render(preserveScroll = false) {
     clean = () => { stopArrivals(); stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;
-  if (route==="card" && !preserveScroll) {
+  if (route==="card" && !preserveScroll && !screen.querySelector(".card-guide")) {
     if (group==="moments") screen.querySelector(".moment-card[aria-expanded]")?.scrollIntoView({block:"nearest"});
     fitTools();
   }
@@ -2826,6 +2828,7 @@ function previewCardLevel(button) {
 }
 
 function leaveGuide() {
+  if (momentTab==="upgrade" && history.state?.openedUpgrade) return history.back();
   const scroll = history.state?.guideScroll;
   momentTab = "";
   history.replaceState(routeState(),"");
@@ -2835,7 +2838,7 @@ function leaveGuide() {
 }
 
 function foldCard() {
-  if (momentTab==="info") return leaveGuide();
+  if (screen.querySelector(".card-guide")) return leaveGuide();
   const tile = screen.querySelector(".moment-card[aria-expanded]");
   route = "courses";
   momentTab = "";
@@ -2874,7 +2877,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return growCard(button.dataset);
   }
   if (button.hasAttribute("data-cancel-wild")) {
-    if (momentTab==="info") return render(true);
+    if (screen.querySelector(".card-guide")) return render(true);
     showTools();
     return fitTools();
   }
@@ -2903,8 +2906,15 @@ document.querySelector("#app").addEventListener("click", (event) => {
   }
   if (button.dataset.momentTab) {
     const tab = button.dataset.momentTab;
-    if (momentTab==="info") {
-      history.replaceState({...routeState(),guideTab:tab},"");
+    if (tab==="upgrade" && momentTab!=="upgrade") {
+      const guideScroll = screen.scrollTop;
+      history.replaceState({...history.state,cardScroll:guideScroll},"");
+      momentTab = "upgrade";
+      history.pushState({...routeState(),openedUpgrade:true,guideScroll},"");
+      render();
+    } else if (momentTab==="info" || momentTab==="upgrade") {
+      if (momentTab==="upgrade" && tab!=="upgrade") momentTab="info";
+      history.replaceState({...history.state,...routeState(),guideTab:tab},"");
       render(true);
     } else if (tab==="info") {
       const guideScroll = screen.scrollTop;
@@ -2917,7 +2927,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
       showTools();
       fitTools();
     }
-    screen.querySelector(`[data-moment-tab="${tab}"]`).focus({preventScroll:true});
+    screen.querySelector(`[data-moment-tab="${tab}"]`)?.focus({preventScroll:true});
     return;
   }
   if (button.dataset.card) {
@@ -2933,7 +2943,7 @@ document.querySelector("#app").addEventListener("click", (event) => {
     return;
   }
   if (button.hasAttribute("data-start-card")) return startCard(Number(button.dataset.startCard));
-  if (button.hasAttribute("data-upgrade")) return growCard();
+  if (button.hasAttribute("data-upgrade")) return growCard(null,Number(button.dataset.upgrade));
   if (button.hasAttribute("data-wild")) return askJoker(activeCard);
   if (button.hasAttribute("data-enter")) {
     enterCave();

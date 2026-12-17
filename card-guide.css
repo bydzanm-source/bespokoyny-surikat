@@ -247,3 +247,17 @@
   @keyframes guide-rise { from { opacity:0; transform:translateY(15px) scale(.93); } }
   @keyframes upgrade-halo { to { filter:drop-shadow(0 0 5px #a5ff63b8) brightness(1.13); } }
 }
+
+.upgrade-guide .guide-content .card-cost { display:block; }
+.upgrade-guide .card-cost > strong { display:none; }
+.upgrade-resources { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0; }
+.upgrade-resources > div { padding:9px 5px;border:1px solid #e6bd7866;border-radius:10px;background:#1f1b3d;color:#fff4d4; }
+.upgrade-resources span,.upgrade-resources strong { display:block; }
+.upgrade-resources span { font-size:.8rem;margin-bottom:3px; }
+.upgrade-resources .has-resource strong { color:#b9ef98; }
+.upgrade-resources .needs-resource strong,.upgrade-guide .upgrade-missing { color:#ffc592; }
+.upgrade-guide .card-cost .upgrade-pay { display:block;width:100%;margin:12px auto 0;padding:9px;min-height:54px; }
+.upgrade-guide .upgrade-pay:not(:disabled) { --face:#a8e453;--foot:#579a28;--lip:#e2ffa6;--side:#365c22; }
+.upgrade-pay span { display:block;color:#ffed9f;font-size:.88em; }
+.guide-next-label { flex:1;color:#e8e4ff;padding:0 6px 6px; }
+.guide-next-label strong { display:block;color:var(--moment-rim);font-size:1.32rem; }

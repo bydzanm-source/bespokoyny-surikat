@@ -40,6 +40,9 @@ const messages = {
   hike: ["Заметь цвет неба.", "Найди необычное дерево.", "Прислушайся к звукам улицы.", "Пройди по новой тропинке.", "Найди три оттенка зелёного.", "Заметь отражение в стекле или воде.", "Запомни самый красивый вид по дороге."],
   pulse: ["Сядь удобно.", "Расслабь плечи.", "Дай руке опору.", "Заметь, как ты себя чувствуешь.", "Поймай свой ритм.", "Расслабь кисть.", "Побудь в тишине перед началом."]
 };
+const upgradePrices = [100, 200, 350, 500, 750, 1000];
+const formatStars = stars => stars.toLocaleString("ru-RU");
+
 export function status(profile, card) {
   if (card.course && !courseAvailable(profile, card.course)) {
     const pieces = fragmentsOf(profile, card.course);
@@ -48,7 +51,9 @@ export function status(profile, card) {
   const level = momentLevel(profile, card);
   const pieces = momentCopies(profile, card);
   const need = card.id === "wild" ? 2 : level < momentMax ? momentCost : 0;
-  return { level, pieces, need, ready: need > 0 && pieces >= need };
+  const stars = card.id !== "wild" ? upgradePrices[level-1] ?? 0 : 0;
+  const ready = need > 0 && pieces >= need;
+  return { level, pieces, need, ready, stars, affordable:ready && profile.stars >= stars };
 }
 
 export function drawPieces(profile, chest) {
@@ -75,15 +80,16 @@ export function drawPieces(profile, chest) {
   return { copies: !state.locked, card: { ...card, art: momentArt(card, state.level) }, amount };
 }
 
-export function upgradeCard(profile, card, wild) {
+export function upgradeCard(profile, card, wild, expectedLevel) {
   const state = status(profile, card);
-  if (state.locked || !state.need || card.id === "wild") return false;
+  if (state.locked || !state.need || card.id === "wild" || (expectedLevel != null && state.level !== expectedLevel)) return false;
   if (wild) {
     if (!profile.jokers || !acceptsJoker(card,state)) return false;
     profile.jokers--;
   } else {
-    if (!state.ready) return false;
+    if (!state.affordable) return false;
     profile.cardPieces[card.id] = state.pieces - state.need;
+    profile.stars -= state.stars;
   }
   profile.cardLevels[card.id] = state.level + 1;
   return true;
@@ -106,18 +112,22 @@ export function cardGrid(profile, group, gift) {
   const maskReady = masks.some(mask => mastery(profile,mask,cards).ready);
   const inGroup = id => cards.filter(card => card.group === id).sort((a,b) => a.rank - b.rank);
   const selected = inGroup(parent);
+  const tileStatus = (player,card) => {
+    const state = status(player,card);
+    return state.locked ? state : {...state,ready:state.affordable};
+  };
   const moments = parent === "moments" && [
-    ["training", trainingGrid(profile, inGroup("training"), status, false)],
-    ["moments", `<div class="deck-heading"><h2>Аффирмации</h2></div><div data-favorites-host></div>${momentGrid(profile, selected, status)}`],
-    ["positive", trainingGrid(profile, inGroup("positive"), status, false)],
-    ["classic", trainingGrid(profile, inGroup("training"), status, true)]
+    ["training", trainingGrid(profile, inGroup("training"), tileStatus, false)],
+    ["moments", `<div class="deck-heading"><h2>Аффирмации</h2></div><div data-favorites-host></div>${momentGrid(profile, selected, tileStatus)}`],
+    ["positive", trainingGrid(profile, inGroup("positive"), tileStatus, false)],
+    ["classic", trainingGrid(profile, inGroup("training"), tileStatus, true)]
   ];
   return `<section class="page courses deck">${collectionHeader(group, gift)}
     <nav class="deck-groups" aria-label="Категории карт">${categories.map(([id, label, icon]) =>
       `<button data-group="${id}" aria-pressed="${parent === id}"><img src="${toAsset("cave_" + icon + ".webp")}" alt="">${label}${id==="joker" && maskReady ? '<span class="mask-ready" aria-label="Доступно улучшение маски">↑</span>' : ""}</button>`).join("")}</nav>
     ${moments ? moments.map(([id, body]) => `<section class="moment-section" data-moment-section="${id}">${body}</section>`).join("")
-      : parent === "courses" ? courseGrid(profile, selected, status)
-      : parent === "quiet" ? quietGrid(profile, selected, status) : jokerGrid(profile,cards)}
+      : parent === "courses" ? courseGrid(profile, selected, tileStatus)
+      : parent === "quiet" ? quietGrid(profile, selected, tileStatus) : jokerGrid(profile,cards)}
     </section>`;
 }
 function cardInfo(profile,card,day,state) {
@@ -128,7 +138,8 @@ function cardInfo(profile,card,day,state) {
 }
 
 function cardActions(state,wild,tab,includeInfo=true) {
-  const {level,locked,ready}=state;
+  const {level,locked}=state;
+  const ready=wild ? state.ready : state.affordable;
   const max=level===momentMax;
   const action=(id,label)=>`<button data-moment-tab="${id}" aria-pressed="${tab===id}"
     ${id==="upgrade" ? max?"disabled":ready?'class="upgrade-ready"':"" : ""}>${label}</button>`;
@@ -155,19 +166,20 @@ export function cardGuide(profile,card,day,mask,tab="info") {
         card.chapters ? (card.stories ? "Две новые сказки" : "Две новые медитации") :
         card.tasks ? "6 новых заданий" : card.group==="moments" ? "6 новых аффирмаций" : practiceText(card,level+1);
       info=`<div class="upgrade-preview"><img src="${momentArt(art,level+1)}" alt="">
-        <div><h2>Уровень ${level+1}</h2>${gain}</div></div>`+info;
+        <div><h2>Уровень ${level} → ${level+1}</h2>${gain}</div></div>`+info;
     }
   }
   const overview = tab==="info";
+  const preview = !overview && tab==="upgrade" && !locked && level<momentMax;
   const actions = cardActions(state,wild,tab,!overview);
-  return `<section class="page card-guide" data-rarity="${art.theme}"${overview?' data-guide-overview':''}>
+  return `<section class="page card-guide${preview?" upgrade-guide":""}" data-rarity="${art.theme}"${overview?' data-guide-overview':''}>
     <header class="guide-scene">
-      <button data-guide-back aria-label="К картам">‹</button>
+      <button data-guide-back aria-label="${preview?"Назад":"К картам"}">‹</button>
       <h1>${title}</h1><strong>${wild ? mask.section : rarity[card.rank]}</strong>
       ${art.theme==="legendary" ? `<svg class="guide-corona" viewBox="0 0 360 260" aria-hidden="true">
         <path d="M22 164 5 124 27 131 15 84 54 94 44 43 90 66 116 22 143 43 173 8 217 49 259 25 257 51 324 30 302 68 346 71 330 118 355 106 329 164 342 161 296 226 313 190 265 221 261 207 215 240 136 226 72 236 77 218 13 202 39 186Z"/>
       </svg>` : ""}
-      <div class="guide-portrait" data-kind="${art.group}">${momentImage(art,level)}</div>
+      <div class="guide-portrait" data-kind="${art.group}">${momentImage(art,preview ? level+1 : level)}</div>
       <div class="guide-stars" aria-hidden="true">${Array.from({length:8},(_,i)=>
         `<i style="left:${[10,84,21,76,15,88,30,69][i]}%;top:${34+i*17%52}%;animation-delay:-${i*.69}s"></i>`).join("")}</div>
     </header>
@@ -180,7 +192,7 @@ export function cardGuide(profile,card,day,mask,tab="info") {
         </div></div>
         ${overview ? `<div class="guide-levels" role="group" aria-label="Инфо и уровни">
           <button type="button" class="guide-overview" data-moment-tab="info" aria-pressed="true" aria-label="Инфо"><b aria-hidden="true">i</b><span>Инфо</span></button>
-        </div>` : `<div class="guide-actions">${actions}</div>`}
+        </div>` : preview ? `<div class="guide-next-label">Следующий облик <strong>Ур. ${level+1}</strong></div>` : `<div class="guide-actions">${actions}</div>`}
       </div>
       ${overview && actions.trim() ? `<div class="guide-actions guide-utilities">${actions}</div>` : ""}
       <div class="guide-content">${info}</div>
@@ -198,7 +210,12 @@ function cardOptions(profile,card,tab,mask,state) {
     return max ? "Максимальный уровень" : `<div class="card-cost">
       <strong>Ур. ${level} → ${level+1}</strong>
       ${wild ? `<button class="primary" data-upgrade-mask="${level}" ${ready?"":"disabled"}>${ready?"Улучшить · +1 обрывок":"Улучшения · "+count+" / 4"}</button>`
-        : `<button class="primary" data-upgrade ${ready?"":"disabled"}>${ready?"За 4 копии":"Копии · "+count+" / 4"}</button>`}
+        : `<div class="upgrade-resources">
+          <div class="${ready?"has-resource":"needs-resource"}"><span>Копии карты</span><strong>${count} / ${state.need}</strong></div>
+          <div class="${profile.stars>=state.stars?"has-resource":"needs-resource"}"><span>Твои звёзды</span><strong>★ ${formatStars(profile.stars)} / ${formatStars(state.stars)}</strong></div>
+        </div>
+        ${state.affordable ? "" : `<p class="upgrade-missing">Не хватает ${[!ready && state.need-count+" коп.",profile.stars<state.stars && formatStars(state.stars-profile.stars)+" ★"].filter(Boolean).join(" и ")}</p>`}
+        <button class="primary upgrade-pay" data-upgrade="${level}" ${state.affordable?"":"disabled"}>Улучшить <span>★ ${formatStars(state.stars)}</span></button>`}
     </div>
     ${canCast?'<button class="joker-link" data-wild>За 1 джокер</button>':""}`;
   } else if(tab==="use" && wild) {
