@@ -1,3 +1,4 @@
+import { mountPostcards, postcardShelf } from "./postcard-studio.js?v=1";
 import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=1";
 import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=2";
 import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
@@ -59,7 +60,7 @@ const profile = loadProfile();
 const areas = [
   ["dailyshop", "Лавка"], ["courses", "Коллекция"], ["home", "Пещерка"], ["story", "Сюжет"], ["profile", "Профиль"]
 ];
-const routes = new Set([...areas.map(([id]) => id), "welcome", ...wishes.map(({ id }) => id), "course", "read", "chat", "shop", "wardrobe", "card", "practice", "album", "moment-diary",
+const routes = new Set([...areas.map(([id]) => id), "welcome", ...wishes.map(({ id }) => id), "course", "read", "chat", "shop", "wardrobe", "card", "practice", "album", "moment-diary", "postcard-studio",
   "dig", "trail", "missions", "levels", "tutorial"]);
 const routeAliases = { wishes: "missions", glade: "dig", walk: "trail" };
 const restoredRoute = (id) => Object.hasOwn(routeAliases, id) ? routeAliases[id] : routes.has(id) ? id : "home";
@@ -84,6 +85,7 @@ let practiceEntry = false;
 let storyIndex;
 let storyUnfold = false;
 let diaryArrival;
+let postcardFrom = history.state?.postcardFrom === "album" ? "album" : "home";
 const upgradedCards = new Map();
 let courseId = history.state?.courseId;
 let contractSlots = [null, null, null];
@@ -117,7 +119,7 @@ try {
   else invite = localStorage.getItem("meerkat-preview-pass");
 } catch { /* A private browsing session can still use the current invite. */ }
 const routeState = (page = route) => ({
-  route: page, group, momentTab, episode, phraseIndex, maskId: activeMask.id, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId,
+  route: page, group, momentTab, episode, phraseIndex, maskId: activeMask.id, cardId: activeCard.id, shopFrom, shopFilter, chatFrom, readingId, courseId, postcardFrom,
   introStep: ["welcome", "tutorial"].includes(page) ? introStep : undefined
 });
 history.replaceState(routeState(), "", location.pathname + location.search);
@@ -145,6 +147,7 @@ function navigate(next, filter = "all") {
     shopFrom = shopOrigins.includes(route) ? route : "home";
     shopFilter = filter;
   }
+  if (next === "postcard-studio") postcardFrom = route === "album" ? "album" : "home";
   if (next === "chat") chatFrom = route === "home" ? "home" : "profile";
   if (route === "welcome") history.replaceState(routeState(next), "");
   else history.pushState(routeState(next), "");
@@ -162,6 +165,7 @@ window.addEventListener("popstate", () => {
   shopFilter = shopFilters.some(([id]) => id === history.state?.shopFilter) ? history.state.shopFilter : "all";
   chatFrom = history.state?.chatFrom === "home" ? "home" : "profile";
   readingId = history.state?.readingId;
+  postcardFrom = history.state?.postcardFrom === "album" ? "album" : "home";
   group = collectionGroup(history.state?.group ?? "courses");
   momentTab = history.state?.momentTab ?? "";
   episode = history.state?.episode ?? 0;
@@ -564,9 +568,12 @@ function home() {
       <div class="stat-row">${statControl("vitality", profile.vitality)}${statControl("happiness", profile.happiness)}</div>
       <div class="stat-row">${statControl("craft")}${statControl("faith")}</div>
     </div>
+    <div class="cave-footer-actions">
     <button type="button" class="wishes-button" data-go="missions" aria-label="${missionsLabel}">ХОТЕЛКИ
       ${mask !== allWishes || prize ? '<span class="red-bell" aria-hidden="true"></span>' : ""}
     </button>
+    <button class="secondary postcard-home-entry" type="button" data-go="postcard-studio">${uiIcon("postcard")} Почта пещеры ›</button>
+    </div>
   </div>`;
   const room = screen.querySelector(".room");
   updateWalkRing(room.querySelector(".walk-ring"), stepsOn(profile, day));
@@ -1649,6 +1656,7 @@ function albumPage() {
     ${back("profile", "В профиль")}
     <header class="album-head"><div><h1>Альбом пещеры</h1><p>${count} из ${memories.length} воспоминаний</p></div>${uiIcon("album")}</header>
     ${storyAlbum(profile)}
+    ${postcardShelf(profile)}
     <section class="scene-book">
       <h2>Открытия пещеры <small>${Object.keys(profile.discoveries).length} / ${sceneList.length}</small></h2>
       <select aria-label="Предметы и открытия"></select>
@@ -2897,6 +2905,12 @@ function render(preserveScroll = false) {
       diaryArrival = undefined;
       break;
     case "album": albumPage(); break;
+    case "postcard-studio":
+      clean=mountPostcards(screen,profile,saveProfile,()=>navigate(postcardFrom),()=>navigate("album"),write=>{
+        syncProfile(profile);
+        write(profile);
+      },postcardFrom==="album");
+      break;
   }
   if (practiceEntry) {
     practiceEntry=false;
