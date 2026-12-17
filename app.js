@@ -2,7 +2,7 @@ import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
 import { storyLayers, animateStory } from "./story-motion.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=7";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=8";
 import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
@@ -76,6 +76,7 @@ let momentTab = history.state?.momentTab ?? "";
 let episode = history.state?.episode ?? 0;
 let momentOffset = 0;
 let diaryArrival;
+const upgradedCards = new Map();
 let courseId = history.state?.courseId;
 let contractSlots = [null, null, null];
 let pickingSlot = 0;
@@ -998,6 +999,9 @@ function growCard(confirmation,expectedLevel) {
   const copies=motion && guide.querySelector(".upgrade-resources > div").getBoundingClientRect();
   const stars=motion && document.querySelector('#player-bar [data-balance="stars"]').parentElement.getBoundingClientRect();
   if (!upgradeCard(profile,card,!!confirmation,expectedLevel)) return render(true);
+  const lastUpgrade=upgradedCards.get(card.id);
+  upgradedCards.delete(card.id);
+  upgradedCards.set(card.id,lastUpgrade || {level:state.level,pieces:state.pieces,need:state.need});
   delete profile.chestArrivals?.[card.id];
   saveProfile(profile);
   if (!motion) return finishCardUpgrade(card,state,confirmation);
@@ -2749,7 +2753,7 @@ function render(preserveScroll = false) {
   if (screen.querySelector("[data-illustration]")) {
     const stopPage = clean;
     const stopArt = animateCardArt(screen, dialog, paintQuiet, paintCourse, paintTraining);
-    const stopArrivals = watchArrivals(screen, dialog, profile, route === "courses" && !preserveScroll, chestChime);
+    const stopArrivals = watchArrivals(screen, dialog, profile, route === "courses" && !preserveScroll, chestChime, upgradedCards);
     clean = () => { stopArrivals(); stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;

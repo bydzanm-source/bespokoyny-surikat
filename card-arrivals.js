@@ -1,4 +1,5 @@
-import { cards, status, collectionGroup } from "./cards.js?v=14";
+import { burstUpgrade } from "./upgrade-effects.js?v=1";
+import { cards, status, collectionGroup } from "./cards.js?v=17";
 import { saveProfile, quantityOf } from "./game.js?v=24";
 import { sparkle } from "./effects.js?v=2";
 
@@ -87,44 +88,121 @@ function sendSparks(tile,tag,label) {
   }
 }
 
-export function watchArrivals(screen,dialog,profile,focus,chime) {
+export function watchArrivals(screen,dialog,profile,focus,chime,upgrades) {
   const pending = arrivals(profile);
   const targets = new Map();
   for (const tile of screen.querySelectorAll(".moment-card[data-card],.joker-wallet")) {
     const wild = tile.classList.contains("joker-wallet");
     const id = wild ? "wild" : tile.dataset.card;
     const card = cards.find(c=>c.id===id);
-    const {need,pieces} = status(profile,card);
-    if (!need) continue;
+    const {level,need,pieces} = status(profile,card);
+    const upgrade = upgrades.get(id);
+    if (!need && !upgrade) continue;
     const label = tile.querySelector(wild ? "div:last-child b" : ".moment-copies");
-    const fill = meter(label,need,pieces);
-    if (pending.includes(card)) targets.set(tile,{id, label, fill, need, pieces, wild});
+    const fill = meter(label,need || upgrade.need,pieces);
+    if (upgrade || pending.includes(card)) targets.set(tile,{id,label,fill,need,pieces,wild,level,upgrade,rank:card.rank});
   }
   if (!targets.size) return () => {};
 
   const quiet = matchMedia("(prefers-reduced-motion: reduce)");
   const frames = new Set();
+  const restores = new Set();
   const observer = new IntersectionObserver(entries=>{
     for (const entry of entries) {
       const tile = entry.target;
       if (entry.intersectionRatio < .65 || dialog.open || document.hidden || !targets.has(tile)) continue;
       observer.unobserve(tile);
-      show(tile,targets.get(tile));
+      const target=targets.get(tile);
       targets.delete(tile);
+      if (target.upgrade) showUpgrade(tile,target);
+      else show(tile,target);
     }
   },{root:screen,threshold:.65});
 
+  let focusUpgrade=true;
   function start() {
     if (dialog.open || document.hidden || !targets.size) return;
-    if (focus) {
-      const tiles = [...targets.keys()];
-      const tile = pending.slice().reverse().map(c=>tiles.find(t=>targets.get(t).id===c.id)).find(Boolean);
-      const r = tile.getBoundingClientRect(), box = screen.getBoundingClientRect();
+    const options=[...targets];
+    const upgradeTile=focusUpgrade && [...upgrades.keys()].reverse()
+      .map(id=>options.find(([,target])=>target.id===id)?.[0]).find(Boolean);
+    const arrivalTile=focus && pending.slice().reverse()
+      .map(card=>options.find(([,target])=>target.id===card.id)?.[0]).find(Boolean);
+    const tile=upgradeTile || arrivalTile;
+    if(tile){
+      const r=tile.getBoundingClientRect(), box=screen.getBoundingClientRect();
       if (r.top<box.top+12 || r.bottom>box.bottom-12) screen.scrollTop += r.top-box.top-(box.height-r.height)/2;
-      focus = false;
     }
+    focusUpgrade = focus = false;
     observer.disconnect();
     targets.forEach((entry,tile)=>observer.observe(tile));
+  }
+
+  function showUpgrade(tile,target) {
+    const {id,label,fill,need,pieces,level,upgrade,rank}=target;
+    const badge=tile.querySelector(".moment-level");
+    if (!badge || level<=upgrade.level) {
+      upgrades.delete(id);
+      if (need && profile.chestArrivals?.[id]) show(tile,target);
+      return;
+    }
+    const text=label.firstChild;
+    const final=text.nodeValue;
+    const newLevel=badge.textContent;
+    const track=label.querySelector(".copy-track");
+    let stopBurst, turn, frame, timeout;
+    tile.classList.add("upgrade-return");
+    tile.dataset.upgradeRank=rank;
+    const seal=document.createElement("span");
+    seal.className="upgrade-return-seal";
+    seal.textContent="↑ +"+(level-upgrade.level);
+    seal.setAttribute("aria-hidden","true");
+    tile.append(seal);
+    function cleanUpgrade(){
+      cancelAnimationFrame(frame);
+      clearTimeout(timeout);
+      stopBurst?.();
+      turn?.cancel();
+      seal.remove();
+      tile.classList.remove("upgrade-return");
+      delete tile.dataset.upgradeRank;
+      badge.textContent=newLevel;
+      text.nodeValue=final;
+      if(need)fill(pieces);else track.remove();
+      restores.delete(cleanUpgrade);
+    }
+    restores.add(cleanUpgrade);
+    function finish(){
+      badge.textContent=newLevel;
+      text.nodeValue=final;
+      if(need)fill(pieces);else track.remove();
+      upgrades.delete(id);
+      if (need && profile.chestArrivals?.[id]) {
+        cleanUpgrade();
+        show(tile,target);
+      } else timeout=setTimeout(cleanUpgrade,720);
+    }
+    if(quiet.matches){finish();return;}
+    badge.textContent="Ур. "+upgrade.level;
+    const duration=rank===3?1100:900;
+    const begin=performance.now();
+    const end=need ? Math.max(0,pieces-(profile.chestArrivals?.[id] || 0)) : 0;
+    function update(now){
+      const t=Math.max(0,Math.min(1,(now-begin)/duration));
+      if(t>=.25 && !turn){
+        badge.textContent=newLevel;
+        turn=badge.animate([{opacity:.3,transform:"translateY(7px) scale(.8)"},
+          {opacity:1,transform:"translateY(-2px) scale(1.19)",offset:.55},
+          {opacity:1,transform:"none"}],{duration:480,easing:"ease-out"});
+        stopBurst=burstUpgrade(tile.querySelector(".moment-art"),rank);
+      }
+      const p=Math.max(0,(t-.18)/.82);
+      const n=end+(upgrade.pieces-end)*(1-p)**2;
+      fill(n);
+      text.nodeValue=Math.round(n)+" / "+(need || upgrade.need);
+      if(t<1)frame=requestAnimationFrame(update);
+      else finish();
+    }
+    update(begin);
   }
 
   function show(tile,{id,label,fill,need,pieces,wild}) {
@@ -198,6 +276,7 @@ export function watchArrivals(screen,dialog,profile,focus,chime) {
   return () => {
     cancelAnimationFrame(init);
     frames.forEach(cancelAnimationFrame);
+    restores.forEach(restore=>restore());
     observer.disconnect();
     document.removeEventListener("visibilitychange",start);
     dialog.removeEventListener("close",start);
@@ -222,7 +301,7 @@ export function focusItem(screen,profile) {
   if (r.top<box.top || r.bottom>box.bottom) screen.scrollTop += r.top-box.top-box.height*.23;
 }
 
-export function watchItems(screen,dialog,profile,focus,chime) {
+export function watchItems(screen,dialog,profile,focus,chime,upgrades) {
   const tiles = [...screen.querySelectorAll("[data-inventory-item]")].filter(el=>profile.itemArrivals?.[el.dataset.inventoryItem]);
   if (!tiles.length) return () => {};
   const quiet = matchMedia("(prefers-reduced-motion: reduce)");
