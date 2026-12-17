@@ -23,7 +23,7 @@ function storeNote(key, value) {
 
 export const noteKeys = () => storeNote();
 
-export function mountNote(host, key, onSaved) {
+export function mountNote(host, key, onSaved, onLoaded) {
   host.innerHTML = `<fieldset class="trainer-note" disabled>
     <legend>Мой момент</legend>
     <textarea rows="3" placeholder="Можно в двух словах…" aria-label="Ответ сурикату"></textarea>
@@ -166,7 +166,7 @@ export function mountNote(host, key, onSaved) {
       attach(null);
     }
     refresh(saved ? "Ответ сохранён" : "Ответ удалён");
-    if (saved) onSaved();
+    if (saved) onSaved(saved, key);
     else host.dispatchEvent(new CustomEvent("note-removed",{bubbles:true}));
   }
   save.onclick = () => commit({ text: text.value.trim(), blob });
@@ -182,6 +182,7 @@ export function mountNote(host, key, onSaved) {
     saved = note?.data ? { text: note.text, blob: new Blob([note.data], { type: note.type }) } : note;
     text.value = note?.text || "";
     attach(saved?.blob);
+    if (saved) onLoaded?.(saved);
     fields.disabled = false;
   }).catch(() => {
     if (!disposed) status.textContent = "Не удалось открыть записи. Разреши хранение данных сайта в браузере.";

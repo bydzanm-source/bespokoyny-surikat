@@ -8,10 +8,10 @@ import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
-import { mountDaily, mountDiary } from "./moment-diary.js?v=1";
+import { mountDaily, mountDiary } from "./moment-diary.js?v=2";
 import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=1";
 import { grantTraining, oasisCount } from "./training.js?v=7";
-import { dayStage } from "./day-stage.js?v=4";
+import { dayStage } from "./day-stage.js?v=5";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
@@ -74,6 +74,7 @@ let activeMask = currentMask();
 let momentTab = history.state?.momentTab ?? "";
 let episode = history.state?.episode ?? 0;
 let momentOffset = 0;
+let diaryArrival;
 let courseId = history.state?.courseId;
 let contractSlots = [null, null, null];
 let pickingSlot = 0;
@@ -1088,21 +1089,16 @@ function practicePage() {
       clean = dayStage(screen,profile,card,index,()=>finishPositive(card,index));
       return;
     }
-    clean = dayStage(screen,profile,card,index,()=>{
+    clean = dayStage(screen,profile,card,index,(_note,key)=>{
       syncProfile(profile);
       const bonus = grantTraining(profile,card,localDay(),index);
       const reward = finishWish(profile,localDay(),"gratitude");
       if (reward?.miracle) miraclePending = true;
       saveProfile(profile);
       const count = profile.sunlight[card.id].length;
-      const response = screen.querySelector(".sun-response");
-      response.querySelector(".moment-receipt")?.remove();
-      response.insertAdjacentHTML("beforeend",`<div class="moment-receipt" role="status">
-        <p>В дневнике · ${card.title} · ${count} из 42${bonus ? " · +1 копия" : ""}</p>
-        ${reward ? rewardMarkup(reward) : ""}
-        <button class="secondary wide" data-go="moment-diary">Мои моменты ›</button></div>`);
+      diaryArrival = {key, receipt:`<p>В дневнике · ${card.title} · ${count} из 42${bonus ? " · +1 копия" : ""}</p>${reward ? rewardMarkup(reward) : ""}`};
+      navigate("moment-diary");
     });
-    screen.querySelector(".sun-response").addEventListener("note-removed",event=>event.currentTarget.querySelector(".moment-receipt")?.remove());
     return;
   }
   if (activeCard.group === "quiet") {
@@ -2716,7 +2712,10 @@ function render(preserveScroll = false) {
       break;
     case "practice": practicePage(); break;
     case "course": coursePage(); break;
-    case "moment-diary": clean = mountDiary(screen,()=>navigate("courses"),profile,saveProfile); break;
+    case "moment-diary":
+      clean = mountDiary(screen,()=>navigate("courses"),profile,saveProfile,diaryArrival);
+      diaryArrival = undefined;
+      break;
     case "album": albumPage(); break;
   }
   markArrivals(profile);
