@@ -800,6 +800,7 @@ function musicWish() {
 function storyPage() {
   screen.innerHTML = `<section class="page story-page"><h1>Сюжет</h1>
     <div class="story-scene" role="img" aria-label="Сурикат выглядывает из пещеры">
+      <span class="story-lantern" aria-hidden="true"></span>
       ${Array.from({ length: 10 }, (_, i) =>
         `<i style="--x:${8 + i * 37 % 86}%;--y:${7 + i * 17 % 42}%;--delay:-${i * .59}s"></i>`).join("")}
     </div>

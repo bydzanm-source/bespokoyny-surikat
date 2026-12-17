@@ -49,3 +49,56 @@
     scale: 1 !important;
   }
 }
+
+.story-page .story-scene { container-type:size; isolation:isolate; }
+.story-lantern {
+  position:absolute;
+  pointer-events:none;
+  /* Match the cover crop and centre 63% alignment of the original illustration. */
+  left:50%;
+  top:63%;
+  width:max(100cqw, calc(100cqh * 657 / 740));
+  aspect-ratio:657 / 740;
+  translate:-50% -63%;
+  mix-blend-mode:screen;
+}
+.story-lantern::before, .story-lantern::after {
+  content:"";
+  position:absolute;
+  left:61%;
+  top:47.45%;
+  translate:-50% -50%;
+}
+.story-lantern::before {
+  width:40%;
+  height:39%;
+  background:radial-gradient(ellipse at center,#ffb84c60, #ef792022 35%,transparent 68%);
+  opacity:.64;
+}
+.story-lantern::after {
+  width:3.1%;
+  height:4%;
+  background:radial-gradient(ellipse at 48% 62%,#fff5b8,#ffd46d96 38%, transparent 70%);
+  opacity:.68;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .story-lantern::before { animation:story-lantern-glow 4.7s ease-in-out infinite; }
+  .story-lantern::after { animation:story-lantern-core 2.9s ease-in-out infinite; }
+}
+@keyframes story-lantern-glow {
+  0%,100% { opacity:.64; scale:1; }
+  13% { opacity:.77; scale:1.04; }
+  25% { opacity:.52; scale:.97; }
+  42% { opacity:.69; scale:1.02; }
+  49% { opacity:.58; scale:.99; }
+  67% { opacity:.82; scale:1.06; }
+  86% { opacity:.55; scale:.98; }
+}
+@keyframes story-lantern-core {
+  0%,100% { opacity:.68; scale:.94 1; }
+  17% { opacity:.85; scale:1 1.05; }
+  31% { opacity:.57; scale:.91 .91; }
+  46% { opacity:.74; scale:1 .98; }
+  69% { opacity:.62; scale:.93 1; }
+  82% { opacity:.89; scale:1.03 1.08; }
+}
