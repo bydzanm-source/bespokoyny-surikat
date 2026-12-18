@@ -39,6 +39,17 @@ export function migrateLegacy(raw: string | null, base: PlayerProfile): PlayerPr
       Object.assign(values, { [key]: value });
     }
   }
+  const run = object(old.expedition);
+  const target = count(run?.target, -1), depth = count(run?.depth, -1), swings = count(run?.swings, -1);
+  const find = object(run?.find);
+  const expedition = run && target >= 0 && target < 25 && depth >= 0 && depth < 3 && swings >= 0
+    ? { target, depth, swings, maxSwings: count(run.maxSwings, 8), repaired: run.repaired === true,
+      marks: Object.fromEntries(Object.entries(object(run.marks) ?? {}).filter(
+        (entry): entry is [string, 'found'|'empty'] => /^\d+$/.test(entry[0]) && Number(entry[0]) < 25 &&
+          (entry[1] === 'found' || entry[1] === 'empty'))),
+      find: find ? { item: typeof find.item === 'string' ? find.item : undefined,
+        stars: count(find.stars), fragment: find.fragment === true } : null }
+    : null;
   const levels = counts(old.cardLevels), pieces = counts(old.cardPieces);
   return {
     ...values, version: base.version,
@@ -53,7 +64,7 @@ export function migrateLegacy(raw: string | null, base: PlayerProfile): PlayerPr
     ownedItems: Object.entries(quantity).filter(([, n]) => n > 0).map(([id, quantity]) => ({ id, quantity })),
     playerCards: [...new Set([...Object.keys(levels), ...Object.keys(pieces)])].map(cardId =>
       ({ cardId, level: Math.max(1, levels[cardId] ?? 1), copies: pieces[cardId] ?? 0, completed: (levels[cardId] ?? 0) >= 7 })),
-    cardLevels: levels, cardPieces: pieces, messages,
+    cardLevels: levels, cardPieces: pieces, messages, expedition,
     storyDates: Array.isArray(old.storyDates) ? old.storyDates.filter((n): n is number => count(n, -1) >= 0) : [],
     memoryKeys: Array.isArray(old.memoryKeys) ? old.memoryKeys.filter((id): id is string => typeof id === 'string') : [],
     lastVisitDay: count(old.lastVisitDay, -1) >= 0 ? Number(old.lastVisitDay) : null,

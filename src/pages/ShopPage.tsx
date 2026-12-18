@@ -70,7 +70,7 @@ export const ShopPage: React.FC = () => {
         </div>
       </div>
 
-      {showChests && <ChestOpenDialog />}
+      {showChests && <ChestOpenDialog onClose={() => setShowChests(false)} />}
 
       <BottomNavigation activeId="shop" />
     </div>

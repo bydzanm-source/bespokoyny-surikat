@@ -1,6 +1,7 @@
 // CaveScene — сцена пещеры с адаптером рендеринга (§17.1, §15.6)
 // Сурикат замечает установленный предмет, взаимодействие с предметами
 
+import { Link } from 'react-router-dom';
 import React, { useEffect, useRef } from 'react';
 import { MeerkatSceneAdapter } from '@rendering/bridge';
 import { useGameStore, selectOutfit, selectPetName } from '@game/state';
@@ -43,14 +44,14 @@ export const CaveScene: React.FC = () => {
 
         <div className="p-4 space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <button className="bg-white border border-purple-200 rounded-xl p-4 text-left">
+            <Link to="/missions" className="bg-white border border-purple-200 rounded-xl p-4 text-left">
               <h3 className="font-semibold text-purple-800">Хотелки дня</h3>
-              <p className="text-sm text-purple-600">Выполните piccole задачи</p>
-            </button>
-            <button className="bg-white border border-purple-200 rounded-xl p-4 text-left">
+              <p className="text-sm text-purple-600">Выполните ежедневные задания</p>
+            </Link>
+            <Link to="/expeditions" className="bg-white border border-purple-200 rounded-xl p-4 text-left">
               <h3 className="font-semibold text-purple-800">Раскопки</h3>
               <p className="text-sm text-purple-600">Поиск сокровищ</p>
-            </button>
+            </Link>
           </div>
         </div>
       </div>

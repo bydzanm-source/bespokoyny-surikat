@@ -283,12 +283,13 @@ export interface PlayerProfile {
 // -------- Экспедиция (раскопки) --------
 
 export interface ExpeditionState {
-  id: Id;
   depth: number;
-  cells: number[];
-  tool: Id;
-  strikes: number;
-  found: Id[];
+  target: number;
+  swings: number;
+  maxSwings?: number;
+  repaired?: boolean;
+  marks: Record<number, 'found' | 'empty'>;
+  find: { item?: string; stars?: number; fragment?: boolean } | null;
 }
 
 // -------- Сохранённая операция (§12) --------

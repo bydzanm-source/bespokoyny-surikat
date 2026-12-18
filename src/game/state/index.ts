@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { PlayerProfile, Wallet, ErrorCodes, GameError, ExpeditionState } from '@shared/types';
 import { storage } from '@infrastructure/storage';
+import { performAdventure, type Action } from '@game/legacyAdventure';
 import { purchaseItem } from '@game/commands';
 import { shopCatalog, shopOffer } from '@content/items/shopCatalog';
 import { legacyProfile } from '@infrastructure/storage/migrateLegacy';
@@ -92,6 +93,7 @@ export interface GameState {
   setError: (error: string | null) => void;
   resetError: () => void;
   buyItem: (id: string) => Promise<void>;
+  adventure: (action: Action) => Promise<string>;
   save: () => Promise<void>;
   load: () => Promise<void>;
   reset: () => void;
@@ -276,6 +278,20 @@ export const useGameStore = create<GameState>()(
       setError: (error) => set({ error }),
 
       resetError: () => set({ error: null }),
+
+      adventure: async (action) => {
+        if (!profileLoaded || purchasing) throw new GameError(ErrorCodes.INVALID_INPUT, 'Операция ещё обрабатывается');
+        purchasing = true;
+        try {
+          const result = performAdventure(get().profile, action);
+          if (!result) throw new GameError(ErrorCodes.INVALID_INPUT, 'Действие сейчас недоступно');
+          await storage.save(STORAGE_KEY, result.next);
+          set({ profile: result.next });
+          return result.message;
+        } finally {
+          purchasing = false;
+        }
+      },
 
       buyItem: async (id) => {
         if (!profileLoaded || purchasing) throw new GameError(ErrorCodes.INVALID_INPUT, 'Покупка ещё обрабатывается');

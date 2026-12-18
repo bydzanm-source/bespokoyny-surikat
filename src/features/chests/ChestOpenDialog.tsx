@@ -1,68 +1,37 @@
-// ChestOpenDialog — открытие сундука с анимацией (§15.5)
-
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useGameStore } from '@game/state';
-import { chestCatalog } from '@content/chests/catalog';
+import { chestTypes, type ChestKey } from '@game/legacy/adventure';
 import { Dialog } from '@shared/ui/Dialog';
-import { GameButton } from '@shared/ui/GameButton';
 
-export const ChestOpenDialog: React.FC = () => {
-  const crystals = useGameStore((state) => state.profile.wallet.crystals);
-  const [selectedChest, setSelectedChest] = useState<string | null>(null);
-  const [opening, setOpening] = useState(false);
+export const ChestOpenDialog: React.FC<{onClose: () => void}> = ({ onClose }) => {
+  const { crystals } = useGameStore(state => state.profile.wallet);
+  const counts = useGameStore(state => state.profile.chestCounts);
+  const adventure = useGameStore(state => state.adventure);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
 
-  const chests = Array.from(chestCatalog.values());
-
-  const handleOpen = (chestId: string) => {
-    const chest = chestCatalog.get(chestId);
-    if (!chest) return;
-    if (crystals < chest.price.amount) return;
-    setSelectedChest(chestId);
-    setOpening(true);
-  };
-
-  return (
-    <Dialog
-      open={true}
-      onClose={() => {}}
-      title="Сундуки"
-      confirmLabel="Закрыть"
-    >
-      <div className="p-4 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {chests.map((chest) => {
-            const affordable = crystals >= chest.price.amount;
-            return (
-              <div
-                key={chest.id}
-                className={`p-4 rounded-xl border-2 ${
-                  affordable ? 'border-purple-200 bg-white' : 'border-gray-200 bg-gray-50'
-                }`}
-              >
-                <h3 className="font-semibold text-purple-800">{chest.title}</h3>
-                <p className="text-sm text-purple-600">{chest.rarity}</p>
-                <div className="mt-2 flex items-center gap-1">
-                  ◆ <span className="text-sm font-medium">{chest.price.amount}</span>
-                </div>
-                <GameButton
-                  onClick={() => handleOpen(chest.id)}
-                  disabled={!affordable || opening}
-                  variant={affordable ? 'primary' : 'secondary'}
-                >
-                  Открыть
-                </GameButton>
-              </div>
-            );
-          })}
-        </div>
-
-        {selectedChest && opening && (
-          <div className="text-center py-4">
-            <p className="text-purple-600 font-medium">Открытие сундука…</p>
-            <div className="text-4xl mt-2">🎁</div>
+  async function act(key: ChestKey, kind: 'buyChest' | 'openChest') {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try { setMessage(await adventure({ kind, key })); }
+    catch (error) { setMessage(error instanceof Error ? error.message : 'Не удалось сохранить результат'); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  return <Dialog open onClose={() => { if (!lock.current) onClose(); }} title="Сундуки"
+    confirmLabel="Закрыть" onConfirm={() => { if (!lock.current) onClose(); }}>
+    <div className="space-y-3">
+      {(Object.entries(chestTypes) as [ChestKey, (typeof chestTypes)[ChestKey]][]).map(([key, chest]) =>
+        <section key={key} className="p-3 rounded-xl border border-purple-200">
+          <h3 className="font-semibold">{chest.title}</h3>
+          <p>В запасе: {counts[key] ?? 0}</p>
+          <div className="flex gap-4">
+            <button type="button" disabled={busy || crystals < chest.price} onClick={() => void act(key, 'buyChest')}>Купить · {chest.price} ◆</button>
+            <button type="button" disabled={busy || !counts[key]} onClick={() => void act(key, 'openChest')}>Открыть</button>
           </div>
-        )}
-      </div>
-    </Dialog>
-  );
+        </section>)}
+      <p role="status">{message}</p>
+    </div>
+  </Dialog>;
 };
