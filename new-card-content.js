@@ -1,5 +1,5 @@
-import { practiceDone } from "./practice-completion.js?v=4";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
+import { practiceDone } from "./practice-completion.js?v=101";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=101";
 
 export function rememberCardContent(profile, card, level) {
   const keys = card.tasks || card.group==="moments" ?

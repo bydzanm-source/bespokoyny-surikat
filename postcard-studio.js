@@ -1,5 +1,5 @@
 import { dispatchPostcard, unfoldPostcard } from "./postcard-delivery.js?v=1";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=101";
 
 const themes = [
   ["me","Утро с запасом","cave_sunrise.webp","#863e39","Пусть сегодня найдётся одно дело, которое я сделаю в своём темпе."],

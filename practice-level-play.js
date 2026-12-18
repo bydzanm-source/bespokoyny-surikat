@@ -1,6 +1,6 @@
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { momentImage } from "./moments.js?v=9";
-import { meerkatArt, mountMeerkat } from "./meerkat.js?v=11";
+import { meerkatArt, mountMeerkat } from "./meerkat.js?v=101";
 import { sparkle } from "./effects.js?v=3";
 
 const beats = ["Левая","Правая","Пауза"];

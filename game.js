@@ -1,5 +1,5 @@
 import { journeys } from "./course-catalog.js?v=2";
-import { discoveries } from "./discoveries.js?v=2";
+import { discoveries } from "./discoveries.js?v=101";
 export const outfits = [
   { id: "plain", label: "В белой майке", rarity: "Обычный" },
   { id: "meerkat", label: "Зомбик", rarity: "Редкий" },
@@ -156,7 +156,14 @@ const coachItems = legendaryItems([
   { id: "coachkit", slot: "equipment", label: "Снаряжение Тренера", image: "gear_coach.png", description: "Лопата с усиленной ручкой и клетчатая сумка для дальних вылазок." },
   { id: "coachpillow", slot: "cushion", label: "Подушка Тренера", image: "gear_pillow.png", description: "Плотная синяя подушка в клетку для отдыха после раскопок." }
 ]);
+const pushkarikItems = legendaryItems([
+  { id: "pushkarik", slot: "outfit", label: "Пушкарик", rarity: "Легендарный", description: "Очки-авиаторы, светлая куртка и улыбка перед важной сделкой." },
+  { id: "pushcase", slot: "shelf", label: "Портфель Пушкарика", image: "push_briefcase.webp", description: "Кожаный портфель с золотой застёжкой в форме звезды." },
+  { id: "pushcontract", slot: "desk", label: "Золотой договор", image: "push_contract.webp", description: "合作协议 — соглашение о сотрудничестве. Внизу красуется печать Пушкарика." },
+  { id: "pushticker", slot: "picture", label: "Табло TTS", image: "push_ticker.webp", description: "Игровой график монеты TTS. Коснись табло, чтобы запустить торги в пещере." }
+]);
 export const bundles = {
+  pushkarik: { id: "pushkarik", title: "Золотая сделка", details: "Пушкарик, портфель, договор и табло TTS", items: pushkarikItems, price: 9, flag: "pushkarikPurchased" },
   heisenberg: { id: "heisenberg", title: "Сет Гайзенберга", details: "Облик, кровать и подушка", items: setItems, price: 9, flag: "heisenbergPurchased" },
   coach: { id: "coach", title: "Набор Тренера", details: "Облик, снаряжение и подушка", items: coachItems, price: 9, flag: "coachPurchased" }
 };
@@ -166,7 +173,7 @@ const equipmentItems = [
 ].map((item, index) => ({ ...item, slot: "equipment", tier: index + 1, ...tierPrices[index + 1] }));
 const equipmentUpgrades = ["fieldkit", "copperkit", "coachkit"];
 const equipmentPrices = [120, 300, 650];
-const marketItems = [...denItems, ...newItems, ...setItems, ...coachItems, ...equipmentItems];
+const marketItems = [...denItems, ...newItems, ...setItems, ...coachItems, ...equipmentItems, ...pushkarikItems];
 const excavationLamp = { id: "excavationlamp", slot: "desk", label: "Светильник из глубин", tier: 3,
   image: "adventure_lamp.png", craftBonus: 3, exclusive: true, description: "Живые кристаллы отбрасывают лиловые и бирюзовые блики. Редкая находка на третьей глубине." };
 const practiceTrophy = { id: "practice-trophy", slot: "shelf", label: "Кубок мастера практик", tier: 3,
@@ -212,7 +219,7 @@ export const moodOf = (happiness) => happiness < 45 ? "tired" : happiness < 75 ?
 export const profileStorageKey = "meerkat-web-profile-v1";
 function defaults() {
   return {
-    stars: 0, crystals: 5, owned: [], inventory: Object.fromEntries(starterItems.map(({ id }) => [id, 1])), giftDays: {}, heisenbergPurchased: false, coachPurchased: false,
+    stars: 0, crystals: 5, owned: [], inventory: Object.fromEntries(starterItems.map(({ id }) => [id, 1])), giftDays: {}, heisenbergPurchased: false, coachPurchased: false, pushkarikPurchased: false,
     level: 1, happiness: 28, vitality: 100, days: {}, vitalityEdition: 1,
     outfit: "plain", bed: "classic", rug: "stars", picture: "tupac",
     window: "sunrise", desk: "lamp", shelf: "empty", charm: "empty", cushion: "empty", plant: "empty", clock: "empty", equipment: "basictools",
@@ -246,6 +253,7 @@ export function loadProfile() {
       /^-?\d+$/.test(key) && claimed === true));
     profile.heisenbergPurchased = stored.heisenbergPurchased === true;
     profile.coachPurchased = stored.coachPurchased === true;
+    profile.pushkarikPurchased = stored.pushkarikPurchased === true;
     profile.unlockedCourses = Object.fromEntries(courses.filter((course) => course.locked &&
       (stored.unlockedCourses?.[course.id] === true || (course.classic && !Object.hasOwn(stored, "unlockedCourses") && fragmentsOf(profile, course) === fragmentsNeeded)))
       .map(({ id }) => [id, true]));

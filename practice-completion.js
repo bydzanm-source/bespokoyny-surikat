@@ -1,7 +1,7 @@
-import { medalMarkup, lightPracticeMedal, medalPose } from "./practice-medals.js?v=2";
+import { medalMarkup, lightPracticeMedal, medalPose } from "./practice-medals.js?v=101";
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { momentArt, momentLevel } from "./moments.js?v=9";
-import { meerkatArt, mountMeerkat } from "./meerkat.js?v=11";
+import { meerkatArt, mountMeerkat } from "./meerkat.js?v=101";
 import { sparkle } from "./effects.js?v=3";
 
 export function practiceDone(profile,card,index) {

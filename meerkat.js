@@ -1,4 +1,4 @@
-import { sprite, toAsset } from "./game.js?v=23";
+import { sprite, toAsset } from "./game.js?v=101";
 
 // Each pose records the atlas cell and the x coordinate of its planted paw in the 256px frame.
 const mainSteps = [
@@ -83,6 +83,16 @@ const costumes = {
     farArm: [[159, 137], [172, 160], [178, 179]], nearLeg: [[122, 192], [115, 218], [124, 241]],
     farLeg: [[146, 190], [149, 215], [145, 234]], eyes: [[123, 83, 15, 14], [155, 82, 14, 14]]
   },
+  pushkarik: {
+    neck: [140, 84], chest: [141, 130], pelvis: [144, 174],
+    nearArm: [[111, 104], [106, 137], [112, 171]],
+    farArm: [[173, 104], [179, 137], [182, 170]],
+    nearLeg: [[128, 178], [126, 212], [126, 244]],
+    farLeg: [[159, 177], [160, 212], [165, 244]],
+    tailEdge: 113, tail: [[116, 186], [96, 209], [69, 219]],
+    legSeam: Array(13).fill(143),
+    eyes: [[125, 45, 10, 5], [151, 45, 10, 5]], mouth: [142, 67, 15, 0]
+  },
   coach: {
     mouth: [143, 100, 16, -0.02],
     legSeam: [134, 133, 132, 131, 131, 130, 130, 130, 134, 137, 138, 138, 138],
@@ -114,7 +124,7 @@ const skinSource = (outfit, mood) => outfit === "hungry" ? toAsset("meerkat_hung
 export function meerkatArt(outfit, mood = "calm", alt = "Сурикат", walks = false) {
   return `<span class="meerkat-rig" data-outfit="${outfit}"><img src="${skinSource(outfit, mood)}" alt="${alt}">
     <canvas width="256" height="256" aria-hidden="true"></canvas>
-    ${walks ? `<span class="meerkat-steps" aria-hidden="true"><img src="${toAsset(`cave_${outfit}_walk.webp`)}" alt=""></span>` : ""}</span>`;
+    ${walks && outfit !== "pushkarik" ? `<span class="meerkat-steps" aria-hidden="true"><img src="${toAsset(`cave_${outfit}_walk.webp`)}" alt=""></span>` : ""}</span>`;
 }
 
 function bindPose(layout) {

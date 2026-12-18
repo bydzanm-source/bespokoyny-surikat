@@ -1,8 +1,8 @@
 import { sparkle } from "./effects.js?v=3";
-import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=2";
-import { caveLight, drawDiscovery } from "./cave-light.js?v=7";
-import { itemById, toAsset } from "./game.js?v=25";
-import { meerkatArt, mountMeerkat, stepLength } from "./meerkat.js?v=11";
+import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=101";
+import { caveLight, drawDiscovery } from "./cave-light.js?v=8";
+import { itemById, toAsset } from "./game.js?v=101";
+import { meerkatArt, mountMeerkat, stepLength } from "./meerkat.js?v=101";
 
 const imageCache = new Map();
 function loadArt(file) {

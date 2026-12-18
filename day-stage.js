@@ -1,10 +1,10 @@
-import { localDate } from "./moment-diary.js?v=5";
+import { localDate } from "./moment-diary.js?v=101";
 import { paintDesert } from "./oasis-small.js?v=1";
 import { paintGarden } from "./oasis-great.js?v=1";
 import { paintLand } from "./oasis-land.js?v=1";
 import { mountExercise } from "./oasis-practice.js?v=2";
 import { oasisCount } from "./training.js?v=3";
-import { mountMeerkat, meerkatArt } from "./meerkat.js?v=11";
+import { mountMeerkat, meerkatArt } from "./meerkat.js?v=101";
 import { mountNote } from "./trainer-note.js?v=3";
 import { paintSmall } from "./day-small.js?v=2";
 import { paintGreat } from "./day-great.js?v=1";

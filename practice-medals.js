@@ -1,4 +1,4 @@
-import { meerkatArt, mountMeerkat } from "./meerkat.js?v=11";
+import { meerkatArt, mountMeerkat } from "./meerkat.js?v=101";
 import { momentArt, momentMax } from "./moments.js?v=9";
 import { sparkle } from "./effects.js?v=3";
 

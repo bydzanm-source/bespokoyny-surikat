@@ -1,7 +1,7 @@
-import { syncProfile } from "./game.js?v=25";
+import { syncProfile } from "./game.js?v=101";
 import { sunlight } from "./training.js?v=7";
 import { momentLevel, momentArt } from "./moments.js?v=9";
-import { meerkatArt, mountMeerkat } from "./meerkat.js?v=11";
+import { meerkatArt, mountMeerkat } from "./meerkat.js?v=101";
 import { noteKeys, mountNote } from "./trainer-note.js?v=3";
 
 export function localDate(now = new Date()) {

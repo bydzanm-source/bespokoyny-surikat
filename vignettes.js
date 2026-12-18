@@ -312,6 +312,32 @@ export function weave(c,m,t,fade){
   }
 }
 
+function tradingChart(c,t,count) {
+  const values = [20, 6, 14, -4, -14, 1, -8, -24, -33];
+  c.fillStyle = "#0e2038";
+  c.strokeStyle = gold;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.roundRect(-63,-45,126,90,10);
+  c.fill();
+  c.stroke();
+  c.fillStyle = cream;
+  c.font = "bold 18px sans-serif";
+  c.textAlign = "left";
+  c.fillText("TTS",-54,-21);
+  for(let i=1;i<values.length;i++){
+    const progress=ease((t-.35-i*.2)*5);
+    if(!progress) continue;
+    const x=i*14-63;
+    const start=values[i-1];
+    const end=start+(values[i]-start)*progress;
+    const color=i===8 ? gold : end<start ? "#4cfdc5" : "#ff6d74";
+    line(c,color,2,[[x,start+6],[x,end-6]]);
+    line(c,color,8,[[x,start],[x,end]]);
+    if(i===8) star(c,x,end,progress*(8+count+2*sin(7*t)));
+  }
+}
+
 export function vignette(c,item,t){
   const {motif:m,slot,action}=item.scene;
   const isBed=slot==="bed";
@@ -410,6 +436,7 @@ export function vignette(c,item,t){
   }
   if(m==="sprout"){x=42*sin(3*t);y=-145*unfold+19*sin(4*t)}
   if(m==="brush"){x=105*sin(t*3);y=65*cos(t*4)-40}
+  if(m==="ticker"){y=-12*unfold;turn=0;}
   if(m==="raincloud")y=-79*unfold;
   if(m==="dial"||m==="zodiac"||m==="sand")y=0;
   if(m==="orchid"||m==="blossom"){y=-60*unfold;size+=.57*sweep}
@@ -453,7 +480,8 @@ export function vignette(c,item,t){
   }
   c.globalAlpha=fade;
   at(c,x,y,turn,size,()=>{
-    if(m==="orbit"||m==="mobile"||m==="spiral"||m==="fireflies"){
+    if(m==="ticker") tradingChart(c,t,count);
+    else if(m==="orbit"||m==="mobile"||m==="spiral"||m==="fireflies"){
       if(m==="orbit")sun(c,t);
       for(let i=0;i<(m==="spiral"?96:m==="fireflies"?20:5);i++){
         const a=i*2.4+t*(m==="orbit"?1+i*.36:1.75);
@@ -502,7 +530,7 @@ export function vignette(c,item,t){
     else {
       const satellite = {
         books:"plane", lantern:"flame", bed:"star", desk:"comet", shelf:"music",
-        picture:"rose", plant:"frond", charm:"star", clock:"moon", equipment:"gem", cushion:"feather"
+        picture:m==="ticker"?"star":"rose", plant:"frond", charm:"star", clock:"moon", equipment:"gem", cushion:"feather"
       }[slot];
       for(let j=0;j<6;j++){
         const a=tau*(j/6+ease(u));

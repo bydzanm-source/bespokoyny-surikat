@@ -1,4 +1,4 @@
-import { vignette, weave } from "./vignettes.js?v=1";
+import { vignette, weave } from "./vignettes.js?v=2";
 // Coordinates match the 1500 × 1000 painted panorama, before camera translation.
 const panes = new Path2D("M629 388Q645 282 742 273V391H630ZM758 273Q851 282 869 391H758ZM625 406H742V578H625ZM758 406H873V578H758Z");
 const lights = [

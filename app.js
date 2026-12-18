@@ -1,16 +1,16 @@
 import { mountMissionRewardFlight } from "./mission-reward-flight.js?v=1";
-import { trophyId, unlockPracticeTrophy, trophyProgress, trophyCeremony, animateTrophyCeremony } from "./practice-trophy.js?v=1";
-import { awardPracticeMedal, earnedPracticeMedals, medalAlbum, medalMarkup, lightPracticeMedal, medalPose, flyPracticeMedal, mountMedalInbox } from "./practice-medals.js?v=3";
+import { trophyId, unlockPracticeTrophy, trophyProgress, trophyCeremony, animateTrophyCeremony } from "./practice-trophy.js?v=101";
+import { awardPracticeMedal, earnedPracticeMedals, medalAlbum, medalMarkup, lightPracticeMedal, medalPose, flyPracticeMedal, mountMedalInbox } from "./practice-medals.js?v=101";
 import { practiceLevel } from "./practice-levels.js?v=1";
-import { playPracticeLevel } from "./practice-level-play.js?v=1";
-import { mountPostcards, postcardShelf, mountPostcardArrival } from "./postcard-studio.js?v=2";
-import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=4";
-import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=5";
+import { playPracticeLevel } from "./practice-level-play.js?v=101";
+import { mountPostcards, postcardShelf, mountPostcardArrival } from "./postcard-studio.js?v=101";
+import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=101";
+import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=101";
 import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
 import { stageLevelUnlock } from "./level-unlock.js?v=1";
 import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
 import { chapters, storyChoices } from "./story-book.js?v=1";
-import { mountStory, storyAlbum } from "./story-ui.js?v=1";
+import { mountStory, storyAlbum } from "./story-ui.js?v=101";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
 import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=14";
@@ -20,10 +20,10 @@ import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=6";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
-import { mountDaily, mountDiary } from "./moment-diary.js?v=5";
-import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=3";
+import { mountDaily, mountDiary } from "./moment-diary.js?v=101";
+import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=101";
 import { grantTraining, oasisCount } from "./training.js?v=13";
-import { dayStage } from "./day-stage.js?v=7";
+import { dayStage } from "./day-stage.js?v=101";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
@@ -34,7 +34,7 @@ import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
 import { quietPlayer } from "./quiet-player.js?v=2";
 import { saveQuietPosition } from "./quiet.js?v=5";
 import { momentArt, momentImage, momentProgram, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=9";
-import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=2";
+import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=101";
 import { sparkle, revealCards } from "./effects.js?v=3";
 import {
   allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
@@ -44,18 +44,18 @@ import {
   courseAvailable, coursePrice, fragmentsNeeded, fragmentsOf, lessonAvailable, marketItemBought, marketOffers, marketSeconds, marketWindow, nextEquipment, planDailyLesson,
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile as persistProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
-} from "./game.js?v=25";
-import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=35";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
+} from "./game.js?v=101";
+import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=101";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=101";
 import {
   buyChest, chestCount, chestLimit, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=36";
+} from "./adventure.js?v=101";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelShopOffer, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=48";
+} from "./adventure_ui.js?v=101";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -1773,7 +1773,7 @@ function drawItemArt(container) {
 
 const tiers = ["", "I", "II", "III"];
 const tierLabel = (tier) => `Уровень ${tiers[tier]}`;
-const itemGrade = (item) => item.tier ? tierLabel(item.tier) : ["postcard", "lantern"].includes(item.id) ? "Памятный" : "Базовый";
+const itemGrade = (item) => item.id === "pushkarik" ? item.rarity : item.tier ? tierLabel(item.tier) : ["postcard", "lantern"].includes(item.id) ? "Памятный" : "Базовый";
 
 function wardrobe(focus = false) {
   const upgrade = nextEquipment(profile);
@@ -1785,7 +1785,12 @@ function wardrobe(focus = false) {
       <header><h2>${category.title}</h2><small>${items.length}</small></header>
       ${slot === "equipment" && upgrade ? `<button type="button" class="equipment-upgrade" data-purchase="equipment" data-purchase-id="${upgrade.item.id}">
         <span><b>Улучшить снаряжение</b><small>${upgrade.item.label} · ${itemBonus(upgrade.item)}</small></span><strong>${upgrade.price} ${uiIcon("stars")}</strong></button>` : ""}
-      <div class="inventory-grid">${items.map((item) => `<button class="inventory-cell grade-${item.tier ?? 0}${profile[slot] === item.id ? " equipped" : ""}" type="button"
+      <div class="inventory-grid">
+        ${slot === "outfit" && !quantityOf(profile, "pushkarik") ? `<button class="inventory-cell grade-3" type="button" data-bundle-details="pushkarik">
+          <span class="inventory-art">${itemArt(slot, itemById("pushkarik"))}</span>
+          <strong>Пушкарик</strong><small>Легендарный · Примерить</small>
+        </button>` : ""}
+        ${items.map((item) => `<button class="inventory-cell grade-${item.tier ?? 0}${profile[slot] === item.id ? " equipped" : ""}" type="button"
         data-inventory-item="${item.id}" data-item-slot="${slot}">
         <span class="inventory-art">${itemArt(slot, item)}${item.tier ? `<small class="inventory-qty">×${quantityOf(profile, item.id)}</small>` : ""}</span>
         <strong>${item.label}</strong><small>${profile[slot] === item.id ? "Установлено" : itemGrade(item)}</small>
@@ -2522,11 +2527,12 @@ function giftCard() {
 }
 
 function bundleBanner(bundle) {
-  const [outfit, gear, cushion] = bundle.items;
+  const [outfit, gear, cushion, display] = bundle.items;
   return `<button class="legendary-promo promo-${bundle.id}" type="button" data-bundle-details="${bundle.id}">
     <span class="legendary-copy"><small>Легендарный набор</small><strong>${bundle.title}</strong><small>${bundle.details}</small>
       <span class="legendary-price">${profile[bundle.flag] ? "✓ В инвентаре" : `<del>${bundle.items.reduce((sum, item) => sum + item.price, 0)}</del> ${uiIcon("crystals")} ${bundle.price}`}</span></span>
-    ${bundle.id === "heisenberg" ? meerkatArt(outfit.id, "calm", "") : `<img class="legendary-actor" src="${sprite(outfit.id)}" alt="">`}
+    ${bundle.id !== "coach" ? meerkatArt(outfit.id, "calm", "") : `<img class="legendary-actor" src="${sprite(outfit.id)}" alt="">`}
+    ${display ? `<img class="legendary-display" src="${toAsset(display.image)}" alt="">` : ""}
     <img class="legendary-bed" src="${toAsset(gear.image)}" alt="">
     <img class="legendary-cushion" src="${toAsset(cushion.image)}" alt=""></button>`;
 }
@@ -2553,7 +2559,9 @@ function dailyShop() {
         <span class="price crystals">${uiIcon("crystals")} ${chest.price}</span></button>`).join("")}</div></section>
   </section>`;
   const actor = screen.querySelector(".promo-heisenberg .meerkat-rig");
-  clean = animateMeerkat(actor, { rest: () => "crystal" }).stop;
+  const chemist = animateMeerkat(actor, { rest: () => "crystal" });
+  const partner = animateMeerkat(screen.querySelector(".promo-pushkarik .meerkat-rig"), { action: "perk" });
+  clean = () => { chemist.stop(); partner.stop(); };
 }
 
 function showBundle(key) {
@@ -2562,7 +2570,8 @@ function showBundle(key) {
   const bought = profile[bundle.flag];
   showDialog(bundle.title, `
     <div class="bundle-items" data-set="${key}">${bundle.items.map((item) => `<div class="grade-3">
-      <span class="inventory-art">${itemArt(item.slot, item)}</span><strong>${item.label}</strong><small>${tierLabel(item.tier)}</small></div>`).join("")}</div>
+      <span class="inventory-art">${itemArt(item.slot, item)}</span><strong>${item.label}</strong><small>${itemGrade(item)}</small></div>`).join("")}</div>
+    ${key === "pushkarik" ? '<div class="push-contract"><img src="./assets/push_contract.webp" alt=""><span lang="zh">合作协议</span><small>Соглашение о сотрудничестве</small></div>' : ""}
     ${bought ? `<p class="purchase-status">Набор в инвентаре</p><button class="primary wide" type="button" data-equip-bundle="${key}">Надеть и расставить</button>`
       : `<button class="primary wide" type="button" data-purchase="bundle" data-purchase-id="${key}">Купить набор за ${bundle.price} ${uiIcon("crystals")}</button>`}`, "Закрыть");
   fittingRoom(bundle.items);
@@ -3438,8 +3447,12 @@ dialog.addEventListener("click", (event) => {
     syncProfile(profile);
     if (equipBundle(profile, button.dataset.equipBundle)) {
       saveProfile(profile);
-      focusRoomSlot = button.dataset.equipBundle === "coach" ? "equipment" : "bed";
-      roomComment = { line: button.dataset.equipBundle === "coach" ? "Куртка на мне, лопата и подушка готовы!" : "Костюм на мне, кровать и подушка на месте!" };
+      focusRoomSlot = button.dataset.equipBundle === "pushkarik" ? "desk" : bundles[button.dataset.equipBundle].items[1].slot;
+      roomComment = { line: {
+        pushkarik: "Договор подписан! Посмотрим, что на табло?",
+        coach: "Куртка на мне, лопата и подушка готовы!",
+        heisenberg: "Костюм на мне, кровать и подушка на месте!"
+      }[button.dataset.equipBundle] };
       dialog.close();
       navigate("home");
     }

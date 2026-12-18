@@ -1,6 +1,6 @@
 import { chapters, storyChoices, storyEcho, storyNote } from "./story-book.js?v=1";
 import { storyLayers, animateStory } from "./story-motion.js?v=1";
-import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
+import { animateMeerkat, meerkatArt } from "./meerkat.js?v=101";
 import { sparkle } from "./effects.js?v=3";
 
 export function storyAlbum(profile) {
