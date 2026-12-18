@@ -1,4 +1,4 @@
-import { practiceDone } from "./practice-completion.js?v=3";
+import { practiceDone } from "./practice-completion.js?v=4";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
 
 export function rememberCardContent(profile, card, level) {

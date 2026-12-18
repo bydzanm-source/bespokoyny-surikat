@@ -1,4 +1,4 @@
-import { practiceRibbon, practiceMedalAction } from "./practice-medals.js?v=1";
+import { practiceRibbon, practiceMedalAction } from "./practice-medals.js?v=2";
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { exercises } from "./oasis-data.js?v=1";
 import { activities } from "./training-data.js?v=1";

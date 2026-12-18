@@ -134,3 +134,30 @@
   100% { opacity:1;transform:none; }
 }
 @keyframes practice-medal-light { 0% { opacity:0;scale:.35; } 55% { opacity:1;scale:1.23; } }
+
+.practice-medal-flight {
+  position:fixed;z-index:20;margin:0;pointer-events:none;
+  filter:drop-shadow(0 0 11px var(--flight-color));
+}
+.practice-medal-flight::after {
+  inset:34% -66% 33% 48%;width:auto;height:auto;
+  clip-path:none;background:radial-gradient(ellipse,var(--flight-color),transparent 74%);
+}
+.practice-medal-destination { position:relative;min-height:44px; }
+.practice-medal-delivered { box-shadow:0 0 14px #ffe2a0!important; }
+.practice-medal-album [data-medal-mail-count] { margin-left:6px;color:#ffdd96; }
+.practice-medal-incoming {
+  margin:12px auto;padding:7px 8px 11px;text-align:center;border-radius:12px;color:#fff4d8;
+  border:1px solid var(--arrival-color);
+  background:radial-gradient(ellipse at 50% 49%,color-mix(in srgb,var(--arrival-color),transparent 73%),#211930 73%);
+}
+.practice-medal-incoming .practice-medal-pet { width:80px;margin-bottom:-14px; }
+.practice-medal-incoming p { margin:2px auto 4px;font-size:13px;font-weight:800; }
+.practice-medal-incoming [hidden] { display:none; }
+.practice-medal-incoming:not(.medal-inbox-open) .practice-medal-stage :is(.practice-medal-emblem,.practice-medal-corona) { animation-play-state:paused; }
+.medal-inbox-spark {
+  pointer-events:none;position:absolute;left:50%;top:41%;z-index:3;color:var(--arrival-color);
+  text-shadow:0 0 8px currentColor;font:850 17px/1 Nunito,sans-serif;
+}
+.practice-medal-cabinet [data-medal-new],.practice-medal-cabinet .medal-inbox-highlight {border-color:#ffe297;box-shadow:0 0 11px #ffd37999;}
+.practice-medal-cabinet [data-medal-new] small {color:#ffd18d;font-weight:900;}

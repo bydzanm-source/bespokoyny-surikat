@@ -1,6 +1,6 @@
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=5";
-import { duration, waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=9";
+import { duration, waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=10";
 import { courseGrid, courseDetails } from "./course-ui.js?v=6";
 import { quietCards } from "./quiet-catalog.js?v=1";
 import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=5";

@@ -1,9 +1,9 @@
-import { awardPracticeMedal, medalAlbum, medalMarkup, lightPracticeMedal } from "./practice-medals.js?v=1";
+import { awardPracticeMedal, medalAlbum, medalMarkup, lightPracticeMedal, medalPose, flyPracticeMedal, mountMedalInbox } from "./practice-medals.js?v=2";
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { playPracticeLevel } from "./practice-level-play.js?v=1";
 import { mountPostcards, postcardShelf, mountPostcardArrival } from "./postcard-studio.js?v=2";
-import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=3";
-import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=4";
+import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=4";
+import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=5";
 import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
 import { stageLevelUnlock } from "./level-unlock.js?v=1";
 import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
@@ -11,7 +11,7 @@ import { chapters, storyChoices } from "./story-book.js?v=1";
 import { mountStory, storyAlbum } from "./story-ui.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=10";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=11";
 import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
@@ -25,7 +25,7 @@ import { dayStage } from "./day-stage.js?v=6";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=19";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=20";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
@@ -1230,6 +1230,7 @@ function showPracticeResult(card,index,bonus,title="Практика завер�
     heading.tabIndex=-1;
     heading.focus({preventScroll:true});
     dialog.scrollTop=0;
+    deliverPracticeMedal(activeCard,()=>{continued=true;});
   }
   dialog.addEventListener("close",stop,{once:true});
 }
@@ -1658,15 +1659,33 @@ function albumScenes() {
   show();
 }
 
+function deliverPracticeMedal(card,beforeOpen) {
+  dialog.querySelector(".practice-medal-stage").insertAdjacentHTML("afterend",
+    '<button type="button" class="secondary wide practice-medal-destination" data-medal-destination>В альбом медалей ›</button>');
+  dialog.querySelector("[data-medal-destination]").onclick=()=>{
+    beforeOpen?.();
+    dialog.close();
+    if(route!=="album")navigate("album");
+    const book=screen.querySelector(".practice-medal-album");
+    book.open=true;
+    book.scrollIntoView({block:"start"});
+  };
+  const cancel=flyPracticeMedal(dialog,card);
+  dialog.addEventListener("close",cancel,{once:true});
+}
+
 function showPracticeMedal(card, earnedNow=false) {
   showDialog("Медаль практики",`${earnedNow?`<div class="practice-medal-pet">${meerkatArt(profile.outfit,"happy","")}</div>`:""}${medalMarkup(card,earnedNow)}`,"Готово");
-  if(!earnedNow || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  previewActor=animateMeerkat(dialog.querySelector(".practice-medal-pet .meerkat-rig"),{mood:"happy",action:"hop"});
+  if(!earnedNow)return;
+  deliverPracticeMedal(card);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  previewActor=animateMeerkat(dialog.querySelector(".practice-medal-pet .meerkat-rig"),{mood:"happy",action:medalPose(card)});
+  previewActor.play(medalPose(card),1900);
   const stop=lightPracticeMedal(dialog);
   dialog.addEventListener("close",stop,{once:true});
 }
 
-function updatePostcards(write) {
+function updateAlbumProfile(write) {
   syncProfile(profile);
   write(profile);
   saveProfile(profile);
@@ -1702,9 +1721,11 @@ function albumPage() {
     }).join("")}</div>
   </section>`;
   albumScenes();
-  clean=mountPostcardArrival(screen.querySelector("[data-postcard-arrival]"),profile,updatePostcards,(_id,caption)=>{
+  const stopPostcards=mountPostcardArrival(screen.querySelector("[data-postcard-arrival]"),profile,updateAlbumProfile,(_id,caption)=>{
     screen.querySelector(".postcard-album-entry small").textContent=caption;
   });
+  const stopMedals=mountMedalInbox(screen.querySelector(".practice-medal-album"),profile,cards,updateAlbumProfile);
+  clean=()=>{stopMedals();stopPostcards();};
 }
 
 function showMemory(id) {
@@ -2932,7 +2953,7 @@ function render(preserveScroll = false) {
       break;
     case "album": albumPage(); break;
     case "postcard-studio":
-      clean=mountPostcards(screen,profile,()=>navigate(postcardFrom),()=>navigate("album"),updatePostcards,postcardFrom==="album");
+      clean=mountPostcards(screen,profile,()=>navigate(postcardFrom),()=>navigate("album"),updateAlbumProfile,postcardFrom==="album");
       break;
   }
   if (practiceEntry) {

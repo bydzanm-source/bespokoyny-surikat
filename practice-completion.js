@@ -1,4 +1,4 @@
-import { medalMarkup, lightPracticeMedal } from "./practice-medals.js?v=1";
+import { medalMarkup, lightPracticeMedal, medalPose } from "./practice-medals.js?v=2";
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { momentArt, momentLevel } from "./moments.js?v=9";
 import { meerkatArt, mountMeerkat } from "./meerkat.js?v=11";
@@ -62,7 +62,7 @@ export function mountPracticeReward(host,profile,card,index,state,bonus,mastered
   if(noMotion)return ()=>{};
   const variants=["perk","hop","warm","dance","release"];
   const stopMedal=mastered ? lightPracticeMedal(host) : ()=>{};
-  const action=mastered ? "release" : practiced?.reaction[0] ?? variants[(Math.abs(index)+card.rank+(card.group==="positive"?2:0))%variants.length];
+  const action=mastered ? medalPose(card) : practiced?.reaction[0] ?? variants[(Math.abs(index)+card.rank+(card.group==="positive"?2:0))%variants.length];
   const pet=mountMeerkat(source.querySelector(".meerkat-rig"),"happy");
   let frame, flight, token;
   const begin=performance.now();
