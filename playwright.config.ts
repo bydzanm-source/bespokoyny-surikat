@@ -1,38 +1,27 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const externalURL = process.env.PLAY_TEST_URL;
+
 export default defineConfig({
   testDir: './tests/e2e',
-  fullyParallel: true,
+  timeout: 60000,
+  workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? undefined : 1,
-  reporter: 'html',
+  retries: process.env.CI ? 1 : 0,
+  reporter: 'list',
   use: {
-    baseURL: 'http://localhost:5173',
-    trace: 'on-first-retry',
+    baseURL: externalURL || 'http://127.0.0.1:5173/',
+    trace: 'retain-on-failure',
+    headless: true,
   },
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-    {
-      name: 'mobile-chrome',
-      use: { ...devices['Pixel 5'] },
-    },
-    {
-      name: 'mobile-safari',
-      use: { ...devices['iPhone 12'] },
-    },
+    { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
+    { name: 'mobile-safari', use: { ...devices['iPhone 13'] } },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
+  webServer: externalURL ? undefined : {
+    command: 'npm run dev -- --host 127.0.0.1 --strictPort',
+    url: 'http://127.0.0.1:5173/',
     reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
+    timeout: 30000,
   },
 });

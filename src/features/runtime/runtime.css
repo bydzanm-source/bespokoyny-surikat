@@ -1,0 +1,31 @@
+.game-runtime {
+  position: fixed;
+  inset: 0;
+  background: #281b2f;
+}
+
+.game-runtime-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.game-runtime-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 20px;
+  padding: 28px;
+  background: #281b2f;
+  color: #fff3da;
+  text-align: center;
+}
+
+.game-runtime-error button {
+  justify-self: center;
+  padding: 14px 24px;
+  border: 2px solid #fff3da;
+  border-radius: 12px;
+}

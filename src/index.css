@@ -145,5 +145,4 @@ h2 {
   transition-duration: 0.001s !important;
 }
 
-/* Наследуемые стили из исходного проекта (§17.3 — сохранение оформления) */
-@import './shared/styles/legacy.css';
+/* The complete game owns its styles inside GameRuntime. */

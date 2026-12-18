@@ -1,9 +1,17 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { copyRuntime } from './scripts/copy-runtime.mjs';
 
 export default defineConfig({
-  plugins: [react()],
+  base: './',
+  plugins: [react(), {
+    name: 'game-runtime-assets',
+    apply: 'build',
+    async closeBundle() {
+      await copyRuntime('dist');
+    },
+  }],
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
@@ -32,6 +40,6 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    open: true,
+    open: false,
   },
 });

@@ -1,76 +1,67 @@
-// E2E-тесты основных разделов (§20.2)
-// Проход по всем пяти основным вкладкам и вложенным страницам
+import { test, expect } from '@playwright/test';
 
-import { test, expect, Page } from '@playwright/test';
+const profileKey = 'meerkat-web-profile-v1';
 
-test.use({ storageState: { cookies: [], origins: [] } });
-
-test.describe('Пять основных разделов', () => {
-  test('главная страница и навигация', async ({ page }: { page: Page }) => {
-    await page.goto('/');
-    await expect(page.locator('h1')).toContainText('Беспокойный Сурикат');
-  });
-
-  test('раздел лавки', async ({ page }: { page: Page }) => {
-    await page.goto('/shop');
-    await expect(page.locator('h2')).toContainText('Лавка');
-  });
-
-  test('раздел коллекции', async ({ page }: { page: Page }) => {
-    await page.goto('/collection');
-    await expect(page.locator('h2')).toContainText('Коллекция карт');
-  });
-
-  test('раздел пещеры', async ({ page }: { page: Page }) => {
-    await page.goto('/cave');
-    await expect(page.locator('text=Пещеру суриката')).toBeVisible();
-  });
-
-  test('раздел сюжета', async ({ page }: { page: Page }) => {
-    await page.goto('/story');
-    await expect(page.locator('h2')).toContainText('Сюжет');
-  });
-
-  test('раздел профиля', async ({ page }: { page: Page }) => {
-    await page.goto('/profile');
-    await expect(page.locator('h2')).toContainText('Профиль');
-  });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((key) => {
+    sessionStorage.setItem('meerkat-entered', 'yes');
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, JSON.stringify({ stars: 997, crystals: 35, level: 10 }));
+    }
+  }, profileKey);
+  await page.goto('./');
+  await page.frameLocator('iframe').locator('.room').waitFor();
 });
 
-test.describe('Нижняя навигация', () => {
-  test('переключает разделы', async ({ page }: { page: Page }) => {
-    await page.goto('/');
-    await page.click('text=Лавка');
-    await expect(page).toHaveURL('/shop');
-    await page.click('text=Коллекция');
-    await expect(page).toHaveURL('/collection');
-    await page.click('text=Пещерка');
-    await expect(page).toHaveURL('/cave');
-    await page.click('text=Сюжет');
-    await expect(page).toHaveURL('/story');
-    await page.click('text=Профиль');
-    await expect(page).toHaveURL('/profile');
-  });
-
-  test('название видно только у активного раздела', async ({ page }: { page: Page }) => {
-    await page.goto('/cave');
-    await expect(page.locator('button:has-text("Пещерка")')).toBeVisible();
-  });
+test('all main sections load without broken scripts or assets', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const game = page.frameLocator('iframe');
+  for (const id of ['dailyshop', 'courses', 'story', 'profile', 'home']) {
+    await game.locator(`#tabs [data-go="${id}"]`).tap();
+    await expect(game.locator(`#tabs [data-go="${id}"]`)).toHaveAttribute('aria-current', 'page');
+    await expect(game.locator('#screen')).not.toBeEmpty();
+    await expect(game.locator('[data-balance="crystals"]:visible').first()).toBeVisible();
+  }
+  expect(errors).toEqual([]);
 });
 
-test.describe('Счётчики валют', () => {
-  test('отображаются на каждой странице', async ({ page }: { page: Page }) => {
-    await page.goto('/cave');
-    await expect(page.locator('[data-testid="currency-stars"]')).toBeVisible();
-    await expect(page.locator('[data-testid="currency-crystals"]')).toBeVisible();
-  });
+test('a purchased Pushkarik set is equipped and survives reload', async ({ page }) => {
+  const game = page.frameLocator('iframe');
+  await game.locator('#tabs [data-go="dailyshop"]').tap();
+  await game.locator('.promo-pushkarik').tap();
+  await game.locator('#dialog .dialog-actions button').tap();
+  await game.locator('.shop-collection').tap();
+  await game.locator('[data-bundle-details="pushkarik"]').tap();
+  await game.locator('[data-purchase-id="pushkarik"]').tap();
+  await game.locator('[data-confirm-purchase]').tap();
+  await game.locator('[data-equip-bundle="pushkarik"]').tap();
+  await expect(game.locator('.room [data-outfit="pushkarik"]')).toBeVisible();
+  await page.reload();
+  await expect(game.locator('.room [data-outfit="pushkarik"]')).toBeVisible();
+  const profile = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), profileKey);
+  expect(profile.crystals).toBe(26);
+  expect([profile.desk, profile.shelf, profile.picture]).toEqual(['pushcontract', 'pushcase', 'pushticker']);
 });
 
-test.describe('Сохранение и восстановление прогресса (§13)', () => {
-  test('сохраняет профиль после перезагрузки', async ({ page }: { page: Page }) => {
-    await page.goto('/profile');
-    await expect(page.locator('h2')).toContainText('Профиль');
-    await page.reload();
-    await expect(page.locator('h2')).toContainText('Профиль');
-  });
+test('multiple chests open and collecting does not duplicate their rewards', async ({ page }) => {
+  const game = page.frameLocator('iframe');
+  await game.locator('#tabs [data-go="dailyshop"]').tap();
+  await game.locator('[data-purchase-id="common"]').tap();
+  await game.locator('#chest-quantity').fill('3');
+  await game.locator('[data-confirm-purchase]').tap();
+  await game.locator('[data-open-count="3"]').tap();
+  await expect(game.locator('.chest-batch [data-chest-stage="summary"]')).toBeVisible();
+  await expect(game.locator('.is-waving')).toHaveCount(0, { timeout: 30000 });
+  const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), profileKey);
+  expect(before.chestCounts.common).toBe(0);
+  expect(before.stars).toBe(997 + 3 * 25);
+  expect(before.crystals).toBe(29);
+  await game.locator('.chest-controls .chest-action').tap();
+  await expect(game.locator('dialog[open]')).toHaveCount(0);
+  await page.reload();
+  await expect(game.locator('.room')).toBeVisible();
+  const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), profileKey);
+  expect(after.stars).toBe(before.stars);
+  expect(after.chestCounts.common).toBe(0);
 });
