@@ -22,3 +22,13 @@
     76% { filter: brightness(1.22) drop-shadow(0 0 4px #ffdb64b3); }
   }
 }
+
+.loot-lines [data-loot-target]:has(.loot-chest) {grid-template-columns:42px minmax(0,1fr);align-items:center;}
+.loot-lines .loot-chest {--box:38px;display:block;}
+.mission-loot-flight {
+  position:fixed;z-index:110;pointer-events:none;translate:0 0;
+  margin:-20px 0 0 -20px;width:40px;height:40px;object-fit:contain;
+  filter:drop-shadow(0 0 8px var(--flight-glow));
+}
+.loot-chest.mission-loot-flight {--box:52px;margin:-26px 0 0 -26px;}
+.mission-stash {scroll-margin-bottom:12px;}

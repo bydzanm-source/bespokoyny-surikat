@@ -17,15 +17,15 @@ export function chestArt(key, open = false) {
   return `<span class="loot-chest loot-${key}${open ? " loot-open" : ""}" aria-hidden="true"></span>`;
 }
 
-const lootLine = (count, label, glyph) => `<li><span aria-hidden="true">${glyph}</span><b>${count}</b><small>${label}</small></li>`;
+const lootLine = (count, label, glyph, target) => `<li${target?` data-loot-target="${target}"`:""}><span aria-hidden="true">${glyph}</span><b>${count}</b><small>${label}</small></li>`;
 export function lootSummary(reward) {
   const fragment = reward.fragment;
   return `<ul class="loot-lines">
-    ${reward.stars ? lootLine(`+${reward.stars}`, "Звёзды", uiIcon("stars")) : ""}
-    ${reward.crystals ? lootLine(`+${reward.crystals}`, "Кристаллы", uiIcon("crystals")) : ""}
+    ${reward.stars ? lootLine(`+${reward.stars}`, "Звёзды", uiIcon("stars"), "stars") : ""}
+    ${reward.crystals ? lootLine(`+${reward.crystals}`, "Кристаллы", uiIcon("crystals"), "crystals") : ""}
     ${reward.vitality || reward.vitalityCap ? lootLine(reward.vitality ? `+${reward.vitality}%` : "100%",
       reward.vitalityCap ? "Жизненные силы заполнены" : "Жизненные силы", uiIcon("vitality")) : ""}
-    ${(reward.chests ?? []).map((key) => lootLine(chestTypes[key].title, "Добавлен в твои сундуки", uiIcon("wishes"))).join("")}
+    ${(reward.chests ?? []).map((key) => lootLine(chestTypes[key].title, "Добавлен в твои сундуки", chestArt(key), key)).join("")}
     ${reward.item ? lootLine(reward.item.label, "Добавлено в инвентарь", uiIcon("wardrobe")) : ""}
     ${reward.bonusItem ? lootLine(reward.bonusItem.label, "Бонус уровня", uiIcon("wardrobe")) : ""}
     ${reward.pieces ? lootLine(`+${reward.pieces.amount} · ${reward.pieces.card.title}`, reward.pieces.joker ? "Джокер собран!" : reward.pieces.copies ? "Копии карты" : "Обрывки карты", `<img width="32" src="${reward.pieces.card.art}" alt="">`) : ""}
@@ -289,7 +289,7 @@ export function missionsView(profile, day, wishes) {
     ${missionPanel(missionBoard(profile, day), false)}${missionPanel(missionBoard(profile, day, true), true)}
     ${wishes}
     ${stash.length ? `<section class="mission-stash"><h2>Твои сундуки</h2>${stash.map((key) =>
-      `<button type="button" data-chest-open="${key}">${chestArt(key)}<span><strong>${chestTypes[key].title} ×${chestCount(profile, key)}</strong>
+      `<button type="button" data-chest-open="${key}">${chestArt(key)}<span><strong>${chestTypes[key].title} <span data-chest-amount>×${chestCount(profile, key)}</span></strong>
       <small>${chestTypes[key].rarity}</small></span><span>Открыть ›</span></button>`).join("")}</section>` : ""}
     <button class="reset-wishes" type="button" data-reset-wishes>Сбросить прогресс хотелок · тест</button>
   </section>`;

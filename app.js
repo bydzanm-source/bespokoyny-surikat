@@ -1,3 +1,4 @@
+import { mountMissionRewardFlight } from "./mission-reward-flight.js?v=1";
 import { trophyId, unlockPracticeTrophy, trophyProgress, trophyCeremony, animateTrophyCeremony } from "./practice-trophy.js?v=1";
 import { awardPracticeMedal, earnedPracticeMedals, medalAlbum, medalMarkup, lightPracticeMedal, medalPose, flyPracticeMedal, mountMedalInbox } from "./practice-medals.js?v=3";
 import { practiceLevel } from "./practice-levels.js?v=1";
@@ -20,7 +21,7 @@ import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } fro
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
 import { mountDaily, mountDiary } from "./moment-diary.js?v=5";
-import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=2";
+import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=3";
 import { grantTraining, oasisCount } from "./training.js?v=11";
 import { dayStage } from "./day-stage.js?v=7";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
@@ -54,7 +55,7 @@ import {
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=44";
+} from "./adventure_ui.js?v=45";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -773,9 +774,7 @@ function gratitudePage() {
   screen.innerHTML = `<section class="page task-page">${done ? "" : back("missions", "К хотелкам")}<h1>Момент дня</h1>
     <div class="room stage ${done ? "stage-finished" : ""}">${roomMarkup(done ? "happy" : "calm",
       speech(done ? wishReplies.gratitude : "Вспомни одну приятную мелочь за сегодня. Может, вкусный завтрак или тёплый свет в окне?", "stage-reply"))}</div>
-    ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="gratitude">Я вспомнил(а)</button>'}
-    <button class="secondary wide" type="button" data-open-moments>К вопросам и дневнику ›</button></section>`;
-  screen.querySelector("[data-open-moments]").onclick = () => { group = "moments"; navigate("courses"); };
+    ${done ? finishFooter() : '<button class="primary wide" type="button" data-finish="gratitude">Я вспомнил(а)</button>'}</section>`;
   clean = mountBurrow(screen.querySelector(".room"), profile, done ? "happy" : "calm", { greet: true, celebrate: done });
 }
 
@@ -1992,16 +1991,25 @@ function refreshAdventure(hit, focus = false) {
   }
 }
 
-function showLoot(title, reward) {
+function showLoot(title, reward, deliver=false) {
   const image = reward.item ? `<span class="item-art">${itemArt(reward.item.slot, reward.item)}</span>`
-    : '<span class="reward-gem" aria-hidden="true">✦</span>';
+    : reward.chests?.length ? chestArt(reward.chests[0]) : '<span class="reward-gem" aria-hidden="true">✦</span>';
   showDialog(title, `<div class="reward-burst">
     <span class="reward-halo"></span><span class="reward-rays">${rewardSparks()}</span>${image}</div>
     ${lootSummary(reward)}
-    ${(reward.chests ?? []).map((key) => `<button class="primary wide" type="button" data-chest-open="${key}">
+    ${(deliver ? [] : reward.chests ?? []).map((key) => `<button class="primary wide" type="button" data-chest-open="${key}">
       ${reward.chests.length === 1 ? "Открыть сундук" : `Открыть ${chestTypes[key].title.toLowerCase()}`}</button>`).join("")}
     ${reward.fragment?.ready ? '<button class="primary wide" type="button" data-sheet-go="courses">К курсам</button>' : ""}`, "Забрать");
   drawItemArt(dialog);
+  if(deliver){
+    const heading=dialog.querySelector("h2");
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    dialog.scrollTop=0;
+    const stop=mountMissionRewardFlight(dialog,screen,reward,profile,prettyCount,chestChime);
+    const stopPage=clean;
+    clean=()=>{stop();stopPage();};
+  }
 }
 
 function jumpToLevel(smooth = false) {
@@ -3014,7 +3022,7 @@ function adventureClick(button, keyboard) {
     const reward = claimMissionRewards(profile, day, period.startsWith("week:"), period);
     if (reward) saveProfile(profile);
     refreshAdventure();
-    if (reward) showLoot("Награды за хотелки", reward);
+    if (reward) showLoot(period.startsWith("week:") ? "Награды недели" : "Награды дня", reward, true);
   } else if (button.hasAttribute("data-dig-start")) {
     if (startDig(profile, day, screen.querySelector("[name=clue]:checked").value)) saveProfile(profile);
     refreshAdventure();

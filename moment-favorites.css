@@ -8,6 +8,6 @@ button.moment-bookmark { min-height:40px; padding:5px 12px; border-radius:10px; 
 button.moment-bookmark[aria-pressed="true"] { color:#fff1bc; background:linear-gradient(145deg,#664725,#493146); border-color:#ecc477 }
 .moment-reading-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:.25rem 0 .7rem }
 .moment-reading-strip img { width:52px; height:56px; object-fit:contain; transform-origin:50% 90% }
-.room + .moment-reading-strip { justify-content:center }
+.task-page .moment-reading-strip { justify-content:center }
 .phrase-level li .moment-bookmark { display:block; margin:4px 0 8px }
 .moment-favorites article button + button { margin:4px 0 0 6px }

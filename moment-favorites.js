@@ -34,7 +34,7 @@ export function mountPhraseFavorite(quote, card, profile, persist) {
   const phrase = quote.textContent.trim().replace(/^«|»$/g,"");
   if (!momentPhrases[card.id]?.includes(phrase)) return;
   const room = quote.closest(".room");
-  const anchor = room || quote;
+  const anchor = quote.closest(".task-page,.moment-panel")?.querySelector("[data-next-moment],[data-finish=affirmation]") ?? quote;
   let strip = anchor.nextElementSibling;
   if (!strip?.classList.contains("moment-reading-strip")) {
     strip = document.createElement("div");
