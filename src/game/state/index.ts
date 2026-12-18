@@ -5,10 +5,14 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { PlayerProfile, Wallet, ErrorCodes, GameError, ExpeditionState } from '@shared/types';
 import { storage } from '@infrastructure/storage';
+import { purchaseItem } from '@game/commands';
+import { shopCatalog, shopOffer } from '@content/items/shopCatalog';
+import { legacyProfile } from '@infrastructure/storage/migrateLegacy';
 
 const STORAGE_VERSION = 1;
 const STORAGE_KEY = 'bespokoyny-surikat-v1';
 let profileLoaded = false;
+let purchasing = false;
 
 const defaultWallet: Wallet = { stars: 0, crystals: 5 };
 
@@ -82,11 +86,12 @@ export interface GameState {
   addCardCopies: (cardId: string, count: number) => void;
   setPracticeLevel: (practiceId: string, level: number) => void;
   completeExercise: (practiceId: string, exerciseId: string, day: number) => void;
-  addMessage: (role: 'user' | 'system', content: string) => void;
+  addMessage: (role: 'user' | 'assistant' | 'system', content: string) => void;
   setExpedition: (expedition: ExpeditionState | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   resetError: () => void;
+  buyItem: (id: string) => Promise<void>;
   save: () => Promise<void>;
   load: () => Promise<void>;
   reset: () => void;
@@ -272,6 +277,32 @@ export const useGameStore = create<GameState>()(
 
       resetError: () => set({ error: null }),
 
+      buyItem: async (id) => {
+        if (!profileLoaded || purchasing) throw new GameError(ErrorCodes.INVALID_INPUT, 'Покупка ещё обрабатывается');
+        purchasing = true;
+        try {
+          const profile = get().profile;
+          const initial = shopCatalog.get(id);
+          const offer = initial ? new Map([[id, shopOffer(initial, profile.inventory[id] ?? 0)]]) : shopCatalog;
+          const result = purchaseItem(profile, offer, { itemId: id });
+          if (!result.success || !result.reward.item) throw result.error;
+          const { item, remainingStars, remainingCrystals } = result.reward;
+          const quantity = (profile.inventory[id] ?? 0) + 1;
+          const next = {
+            ...profile,
+            wallet: { stars: remainingStars, crystals: remainingCrystals },
+            inventory: { ...profile.inventory, [id]: quantity },
+            equipped: { ...profile.equipped, [item.slot]: id },
+            outfit: item.slot === 'outfit' ? id : profile.outfit,
+            ownedItems: [...profile.ownedItems.filter(entry => entry.id !== id), { id, quantity, equipped: true }],
+          };
+          await storage.save(STORAGE_KEY, next);
+          set({ profile: next });
+        } finally {
+          purchasing = false;
+        }
+      },
+
       save: async () => {
         set({ isLoading: true, error: null });
         try {
@@ -295,7 +326,9 @@ export const useGameStore = create<GameState>()(
           if (data && data.version === STORAGE_VERSION) {
             set({ profile: data });
           } else {
-            set({ profile: defaultProfile });
+            const migrated = legacyProfile(defaultProfile);
+            if (migrated) await storage.save(STORAGE_KEY, migrated);
+            set({ profile: migrated ?? defaultProfile });
           }
           profileLoaded = true;
         } catch (err) {

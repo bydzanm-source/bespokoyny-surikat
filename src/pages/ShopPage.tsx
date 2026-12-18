@@ -4,14 +4,26 @@ import React, { useState } from 'react';
 import { useGameStore, selectWallet } from '@game/state';
 import { CurrencyCounter } from '@shared/ui/CurrencyCounter';
 import { BottomNavigation } from '@shared/ui/BottomNavigation';
-import { ITEMS } from '@content/items/catalog';
+import { shopCatalog, shopOffer } from '@content/items/shopCatalog';
 import { RarityFrame } from '@shared/ui/RarityFrame';
 import { ChestOpenDialog } from '@features/chests/ChestOpenDialog';
 
 export const ShopPage: React.FC = () => {
   const wallet = useGameStore(selectWallet);
+  const level = useGameStore(state => state.profile.level);
+  const buyItem = useGameStore(state => state.buyItem);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  async function buy(id: string) {
+    if (busy) return;
+    setBusy(true);
+    try { await buyItem(id); setNotice('Предмет куплен и экипирован'); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'Не удалось сохранить покупку'); }
+    finally { setBusy(false); }
+  }
   const [showChests, setShowChests] = useState(false);
-  const items = ITEMS.filter((i) => i.price > 0);
+  const inventory = useGameStore(state => state.profile.inventory);
+  const items = Array.from(shopCatalog.values(), item => shopOffer(item, inventory[item.id] ?? 0));
 
   return (
     <div className="flex flex-col h-screen relative">
@@ -26,6 +38,7 @@ export const ShopPage: React.FC = () => {
             Открыть сундуки
           </GameButtonShop>
 
+          <p role="status">{notice}</p>
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {items.map((item) => {
               const affordable =
@@ -39,14 +52,16 @@ export const ShopPage: React.FC = () => {
                     <span className="text-sm font-medium">{item.price}</span>
                   </div>
                   <button
-                    disabled={!affordable}
+                    type="button"
+                    onClick={() => void buy(item.id)}
+                    disabled={busy || !affordable || level < (item.level ?? 1)}
                     className={`w-full mt-2 py-2 rounded-lg font-medium ${
                       affordable
                         ? 'bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50'
                         : 'bg-gray-100 text-gray-400'
                     }`}
                   >
-                    Купить
+                    {level < (item.level ?? 1) ? `С уровня ${item.level}` : 'Купить'}
                   </button>
                 </RarityFrame>
               );

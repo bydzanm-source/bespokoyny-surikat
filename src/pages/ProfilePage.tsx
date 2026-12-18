@@ -1,5 +1,6 @@
 // ProfilePage — профиль, настройки, экспорт/импорт прогресса (§13, §7)
 
+import { Link } from 'react-router-dom';
 import React, { useState } from 'react';
 import { useGameStore, selectLevel, selectHappiness, selectVitality, selectPetName, selectOutfit } from '@game/state';
 import { CurrencyCounter } from '@shared/ui/CurrencyCounter';
@@ -56,6 +57,7 @@ export const ProfilePage: React.FC = () => {
 
           <div className="bg-white rounded-2xl p-6 border border-purple-100">
             <h4 className="font-semibold text-purple-800 mb-4">Быстрые действия</h4>
+            <Link to="/chat">Чат с сурикатом</Link>
             <div className="grid grid-cols-2 gap-3">
               <GameButton onClick={() => {}} variant="secondary">Крафт</GameButton>
               <GameButton onClick={() => {}} variant="secondary">Сундуки</GameButton>

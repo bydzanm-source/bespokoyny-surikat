@@ -76,40 +76,23 @@ export function purchaseItem(
     };
   }
 
-  const quantity = input.quantity || 1;
+  const quantity = input.quantity ?? 1;
   const cost = calculateStars(item, quantity);
-
-  if (profile.wallet.stars < cost) {
-    return {
-      operationId: id,
-      success: false,
-      reward: {
-        itemId: input.itemId,
-        quantity: 0,
-        item,
-        remainingStars: profile.wallet.stars,
-        remainingCrystals: profile.wallet.crystals,
-      },
-      committed: false,
-      error: new GameError(ErrorCodes.INSUFFICIENT_STARS, `Недостаточно звёзд: нужно ${cost}, есть ${profile.wallet.stars}`, true),
-    };
-  }
-
-  if (item.level && profile.level < item.level) {
-    return {
-      operationId: id,
-      success: false,
-      reward: {
-        itemId: input.itemId,
-        quantity: 0,
-        item,
-        remainingStars: profile.wallet.stars,
-        remainingCrystals: profile.wallet.crystals,
-      },
-      committed: false,
-      error: new GameError(ErrorCodes.LOCKED, `Предмет доступен с ${item.level}-го уровня`, true),
-    };
-  }
+  const wallet = profile.wallet;
+  const balance = wallet[item.currency];
+  const refused = (code: string, message: string): CommandResult<PurchaseResult> => ({
+    operationId: id, success: false, committed: false,
+    reward: { itemId: item.id, quantity: 0, item, remainingStars: wallet.stars, remainingCrystals: wallet.crystals },
+    error: new GameError(code, message),
+  });
+  if (!Number.isSafeInteger(quantity) || quantity <= 0 || !Number.isSafeInteger(cost) ||
+      !Number.isSafeInteger((profile.inventory[item.id] ?? 0) + quantity))
+    return refused(ErrorCodes.INVALID_INPUT, 'Некорректное количество');
+  if (item.level && profile.level < item.level)
+    return refused(ErrorCodes.LOCKED, `Предмет доступен с ${item.level}-го уровня`);
+  if (balance < cost)
+    return refused(item.currency === 'stars' ? ErrorCodes.INSUFFICIENT_STARS : ErrorCodes.INSUFFICIENT_CRYSTALS,
+      item.currency === 'stars' ? 'Недостаточно звёзд' : 'Недостаточно кристаллов');
 
   const result: PurchaseResult = {
     itemId: item.id,
@@ -117,8 +100,8 @@ export function purchaseItem(
     item,
     stars: 0,
     crystals: 0,
-    remainingStars: profile.wallet.stars - cost,
-    remainingCrystals: profile.wallet.crystals,
+    remainingStars: profile.wallet.stars - (item.currency === 'stars' ? cost : 0),
+    remainingCrystals: profile.wallet.crystals - (item.currency === 'crystals' ? cost : 0),
   };
 
   return {

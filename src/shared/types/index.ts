@@ -261,7 +261,7 @@ export interface PlayerProfile {
   heisenbergPurchased: boolean;
   coachPurchased: boolean;
   pushkarikPurchased: boolean;
-  messages: Array<{ role: 'user' | 'system'; content: string }>;
+  messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string }>;
   postcard: boolean;
   memoryKeys: Id[];
   discoveries: Record<Id, number>;

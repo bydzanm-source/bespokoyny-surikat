@@ -17,8 +17,16 @@ describe('purchaseItem', () => {
     expect(result.reward.remainingStars).toBe(200 - item.price);
   });
 
+  it('списывает только кристаллы и отклоняет отрицательное количество', () => {
+    const profile = { ...defaultProfile, wallet: { stars: 9, crystals: 7 }, level: 3 };
+    const result = purchaseItem(profile, itemCatalog, { itemId: 'devil' });
+    expect(result.reward.remainingStars).toBe(9);
+    expect(result.reward.remainingCrystals).toBe(2);
+    expect(purchaseItem(profile, itemCatalog, { itemId: 'devil', quantity: -1 }).success).toBe(false);
+  });
+
   it('отказывает при недостатке звёзд', () => {
-    const profile = { ...defaultProfile, wallet: { stars: 10, crystals: 0 } };
+    const profile = { ...defaultProfile, wallet: { stars: 10, crystals: 0 }, level: 2 };
     const result = purchaseItem(profile, itemCatalog, { itemId: 'meerkat' });
     expect(result.success).toBe(false);
     expect(result.error?.code).toBe('INSUFFICIENT_STARS');

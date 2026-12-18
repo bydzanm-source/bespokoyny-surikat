@@ -1,6 +1,6 @@
 // ChatPage — чат с сурикатом (§15.3)
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useGameStore, selectMessages, selectPetName } from '@game/state';
 import { CurrencyCounter } from '@shared/ui/CurrencyCounter';
 import { BottomNavigation } from '@shared/ui/BottomNavigation';
@@ -8,14 +8,6 @@ import { BottomNavigation } from '@shared/ui/BottomNavigation';
 export const ChatPage: React.FC = () => {
   const messages = useGameStore(selectMessages);
   const petName = useGameStore(selectPetName);
-  const [draft, setDraft] = useState('');
-
-  const handleSend = () => {
-    if (!draft.trim()) return;
-    // Сообщение отправляется через команду (не реализовано в этой версии)
-    setDraft('');
-  };
-
   return (
     <div className="flex flex-col h-screen relative">
       <div className="flex-1 overflow-y-auto pb-20">
@@ -41,18 +33,7 @@ export const ChatPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Сообщение"
-              className="flex-1 px-4 py-3 rounded-xl border border-purple-200 bg-white focus:ring-2 focus:ring-purple-400 outline-none"
-            />
-            <button onClick={handleSend} disabled={!draft.trim()} className="px-6 py-3 rounded-xl bg-purple-600 text-white font-medium disabled:opacity-50">
-              Отправить
-            </button>
-          </div>
+          <p role="status" className="text-purple-600">Чат пока недоступен. Старые сообщения сохранены.</p>
         </div>
       </div>
 
