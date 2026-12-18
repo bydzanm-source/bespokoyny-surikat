@@ -61,11 +61,11 @@ function shower(ctx, coin, time) {
 
 // Source rectangles in the 768 × 512 puppet atlas.
 const parts = {
-  head: [26, 15, 230, 214], coat: [311, 25, 149, 212], sleeve: [590, 39, 92, 144],
+  head: [26, 15, 230, 214], coat: [311, 25, 149, 212],
   victory: [80, 281, 106, 211], point: [321, 280, 107, 212], grip: [584, 316, 110, 171]
 };
 
-function drawDeal(ctx, [atlas, bag, contract], coin, t) {
+function drawDeal(ctx, [atlas, caseArt, contract], coin, t) {
   const part = (key, x, y, w, h, angle = 0) => {
     ctx.save();
     ctx.translate(x, y);
@@ -73,62 +73,83 @@ function drawDeal(ctx, [atlas, bag, contract], coin, t) {
     ctx.drawImage(atlas, ...parts[key], -w / 2, -h / 2, w, h);
     ctx.restore();
   };
-  function sleeve(x, y, wristX, wristY) {
-    const length = Math.hypot(wristX - x, wristY - y) + 22;
-    ctx.save();
-    ctx.translate((x + wristX) / 2, (y + wristY) / 2);
-    ctx.rotate(Math.atan2(x - wristX, wristY - y));
-    ctx.beginPath();
-    ctx.roundRect(-12, -length / 2, 24, length, 11);
-    ctx.clip();
-    part("sleeve", 0, 0, 35, length);
-    ctx.restore();
+  // Each sleeve is a continuous strip from the shoulder through a rounded elbow.
+  function arm(sx, sy, ex, ey, wx, wy) {
+    function segment(x, y, endX, endY, forearm) {
+      const length = Math.hypot(endX - x, endY - y);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(x - endX, endY - y));
+      ctx.beginPath();
+      ctx.roundRect(-11, -11, 22, length + (forearm ? 14 : 22), forearm ? [11,11,3,3] : 11);
+      ctx.clip();
+      ctx.drawImage(atlas, 596, forearm ? 102 : 60, 65, forearm ? 111 : 120,
+        -14, -12, 28, length + (forearm ? 16 : 24));
+      ctx.restore();
+    }
+    segment(sx, sy, ex, ey, false);
+    segment(ex, ey, wx, wy, true);
   }
 
-  const lift = ease(t, .7, 1.94) - ease(t, 6, 7.1);
-  const reach = ease(t, .05, .69) - ease(t, 7.1, 7.85);
-  const adjust = ease(t, 2, 2.67) - ease(t, 2.92, 3.38);
-  const peace = ease(t, 3.1, 3.78) - ease(t, 5.57, 6.22);
-  const dip = (reach - lift) * 13 + Math.sin(t * Math.PI / 2) * 1.6;
+  const reach = ease(t, .08, .85) - ease(t, 7.1, 7.92);
+  const lift = ease(t, .85, 1.98) - ease(t, 5.94, 7.1);
+  const adjust = ease(t, 1.92, 2.64) - ease(t, 2.95, 3.53);
+  const peace = ease(t, 3.02, 3.82) - ease(t, 5.43, 6.24);
+  const dip = (reach - lift) * 11 + Math.sin(t * Math.PI / 2) * 1.6;
   const nod = Math.sin(Math.PI * ease(t, 2.5, 3.1));
   ctx.clearRect(0, 0, 220, 200);
   shower(ctx, coin, t - 3.38);
   part("coat", 98, 154 + dip, 90, 132);
-  sleeve(66, 122 + dip, 44, 166 + dip);
-  sleeve(132, 122 + dip, 149, 166);
   part("head", 98 + dip * .48, 62 + dip - nod * 4, 115, 107, .013 * dip - .1 * peace);
-  const bagTop = 121 + 9 * lift;
 
-  // The hand and document share a pivot. The lip hides the paper inside the bag.
-  const wristX = 162 + 29 * lift - 20 * (1 - reach);
-  const wristY = 194 - 65 * lift - 24 * (1 - reach) + 2 * Math.sin(t * Math.PI);
-  ctx.drawImage(bag, 105, bagTop, 112, 90);
-  sleeve(144, 162, wristX, wristY);
+  // The elbow stays above the opening. The grip turns down to reach over the
+  // hinge, then rotates outwards as the document clears the front edge.
+  const arc = Math.sin(Math.PI * reach);
+  const pull = Math.sin(Math.PI * lift);
+  const wx = 189 - 21 * reach + 20 * lift + 5 * pull;
+  const wy = 144 + 13 * reach - 40 * lift - 9 * arc - 2 * pull + dip * .5;
+  const wrist = 2.3 + .66 * reach - .26 * arc - 2.22 * lift;
+  const elbowX = 154 - 4 * reach + 6 * lift;
+  const elbowY = 139 - 16 * reach + 5 * lift + dip;
+  ctx.drawImage(caseArt, 112, 136, 108, 86);
+  arm(131, 118 + dip, elbowX, elbowY, wx, wy);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(100, 0, 120, bagTop + 54);
+  ctx.rect(0, 0, 220, 188);
   ctx.clip();
-  ctx.translate(wristX, wristY);
-  ctx.rotate(.12 * lift);
-  ctx.drawImage(contract, -56, 20 - 36 * reach - 38 * lift, 65, 65);
-  part("grip", -2, -4, 23, 34, .38);
+  if (reach > .84) {
+    ctx.save();
+    ctx.translate(174 + 10 * lift, 188 - 10 * ease(reach, .84, 1) - 124 * lift);
+    ctx.rotate(.13 * lift);
+    ctx.drawImage(contract, -32, 0, 66, 66);
+    ctx.restore();
+  }
+  ctx.translate(wx, wy);
+  ctx.rotate(wrist);
+  ctx.scale(-1, 1);
+  part("grip", -2, -11, 24, 35);
   ctx.restore();
-  ctx.drawImage(bag, 0, 215, 360, 145, 105, bagTop + 53.75, 112, 36.25);
+  ctx.drawImage(caseArt, 0, 215, 360, 145, 112, 136 + 86 * 215 / 360, 108, 86 * 145 / 360);
 
-  const x = 43 + 20 * adjust - 8 * peace;
-  const y = 172 + dip - 69 * adjust - 42 * peace - 5 * nod;
-  sleeve(44, 161 + dip, x, y);
-  const open = ease(t, 3.29, 3.49) - ease(t, 5.8, 6.04);
-  const hand = (key, opacity) => {
-    ctx.globalAlpha = opacity;
-    part(key, x, y - 22, 29, 56, .22 * adjust - .17 * peace);
-  };
-  const point = ease(t, 2, 2.26) - ease(t, 5.85, 6.18);
-  ctx.globalAlpha = 1 - point;
-  part("grip", x, y - 10, 25, 34, .12);
-  hand("point", point * (1 - open));
-  hand("victory", point * open);
-  ctx.globalAlpha = 1;
+  // Swivel the elbow out before bringing the fingertip up to the temple.
+  const swing = Math.sin(Math.PI * (adjust + peace));
+  const x = 65 - 27 * adjust - 31 * peace + 10 * swing;
+  const y = 172 + dip - 66 * adjust - 45 * peace - 5 * nod;
+  const ex = 44 + 3 * adjust + 5 * peace - 14 * swing;
+  const ey = 148 + dip + 3 * adjust + 13 * peace - 4 * swing;
+  arm(65, 118 + dip, ex, ey, x, y);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(2.07 - 1.53 * adjust - 2.19 * peace - .56 * swing);
+  // Extend the fingers above the knuckles, keeping the cuff fixed at the wrist.
+  const fingers = ease(t, 2.16, 2.39) - ease(t, 5.75, 5.98);
+  if (!fingers) part("grip", 2, -11, 24, 35);
+  else {
+    const [u, v, w, h] = parts[t < 3.36 ? "point" : "victory"];
+    ctx.drawImage(atlas, u, v + 80, w, h - 80, -13.5, -29, 27, 34.5);
+    ctx.drawImage(atlas, u, v, w, 81, -13.5, -29 - 21 * fingers, 27, 21 * fingers + .5);
+  }
+  ctx.restore();
   const shine = ease(t, 2.53, 3.16);
   if (shine > 0 && shine < 1) sparkle(ctx, 71 + 61 * shine, 62 - nod * 4, 12 * Math.sin(Math.PI * shine));
   if (peace > 0) {

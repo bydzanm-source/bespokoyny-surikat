@@ -2,7 +2,7 @@ import { sparkle } from "./effects.js?v=3";
 import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=101";
 import { caveLight, drawDiscovery } from "./cave-light.js?v=8";
 import { itemById, toAsset } from "./game.js?v=101";
-import { meerkatArt, mountMeerkat, stepLength } from "./meerkat.js?v=101";
+import { meerkatArt, mountMeerkat, stepLength } from "./meerkat.js?v=103";
 
 const imageCache = new Map();
 function loadArt(file) {
@@ -462,7 +462,7 @@ export function mountBurrow(stage, profile, mood, {
   const measure = () => Math.max(1, stage.clientHeight * 1.5 / Math.max(1, stage.clientWidth));
   let ratio = measure();
   const cameraFor = x => Math.max(0, Math.min(1 - 1 / ratio, x - .5 / ratio));
-  const cycle = mood === "tired" ? .88 : .76;
+  const cycle = (mood === "tired" ? .88 : .76) * (profile.outfit === "pushkarik" ? 1.22 : 1);
   const margin = () => Math.min(.38, Math.max(.19, avatar.clientWidth / (2 * Math.max(1, ratio * stage.clientWidth)) + .025));
   const start = performance.now();
   let last = start, frame, time = 0;

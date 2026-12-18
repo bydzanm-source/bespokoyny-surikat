@@ -89,8 +89,7 @@ const costumes = {
     farArm: [[173, 104], [179, 137], [182, 170]],
     nearLeg: [[128, 178], [126, 212], [126, 244]],
     farLeg: [[159, 177], [160, 212], [165, 244]],
-    tailEdge: 113, tail: [[116, 186], [96, 209], [69, 219]],
-    legSeam: Array(13).fill(143),
+    layered: true, tail: [[116, 186], [96, 209], [69, 219]],
     eyes: [[125, 45, 10, 5], [151, 45, 10, 5]], mouth: [142, 67, 15, 0]
   },
   coach: {
@@ -136,7 +135,7 @@ function bindPose(layout) {
   const parent = [0, 0, 1, 2, 1, 4, 5, 1, 7, 8, 0, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19];
   const bones = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [7, 8], [8, 9], [10, 11], [11, 12], [12, 13],
     [14, 15], [15, 16], [16, 17], [18, 19], [19, 20]];
-  return { joints, parent, bones };
+  return { joints, parent, bones, layered: layout.layered };
 }
 
 function weightVertex(x, y, joints, part) {
@@ -166,6 +165,44 @@ function weightVertex(x, y, joints, part) {
     left * thigh, left * bend, left * sole, far * thigh, far * bend, far * sole,
     tail * (1 - tip), tail * tip
   ];
+}
+
+// The jacket, paws and trouser legs touch in this portrait. Give each its
+// own silhouette so rotating an arm cannot pull fabric out of the torso.
+function pushkarikMesh() {
+  const vertices = [], triangles = [];
+  function strip(rows, weights, cols = 6) {
+    for (const [row, [y, left, right, underLeft = 0, underRight = 0]] of rows.entries()) {
+      for (let j = 0; j <= cols; j++) {
+        const i = vertices.length, t = j / cols;
+        const u = mix(left, right, t);
+        const x = mix(left - underLeft, right + underRight, t);
+        vertices.push([x, y, weights(x, y), u, y]);
+        if (row && j) triangles.push(i - cols - 2, i - 1, i, i, i - cols - 1, i - cols - 2);
+      }
+    }
+  }
+  const pair = (bone, t) => [[bone, 1 - t], [bone + 1, t]];
+  const arm = bone => (x, y) => pair(bone, smooth(124, 147, y));
+  const leg = bone => (x, y) => {
+    const knee = smooth(178, 213, y), sole = smooth(212, 239, y);
+    return [[bone, 1 - knee], [bone + 1, knee - sole], [bone + 2, sole]];
+  };
+  strip([[182,76,109,0,18],[192,70,114,0,14],[204,63,114,0,9],[213,61,110],[226,61,106]],
+    x => pair(13, 1 - smooth(78, 105, x)));
+  strip([[99,168,177],[108,170,184,3],[127,171,190,2],[149,174,193,2],
+    [164,175,193,1],[178,175,190],[182,176,187]], arm(5));
+  strip([[164,144,173,3],[178,144,173,3],[188,145,179,2],[199,145,179],[212,144,177],
+    [226,143,177],[236,143,186],[256,143,186]], leg(10));
+  strip([[165,123,145,9,2],[178,121,145,7,2],[184,116,146,2],[196,115,145,1],
+    [209,115,144,2],[220,111,143],[236,107,143],[256,107,143]], leg(7));
+  strip([[0,86,186],[64,86,186],[78,88,185],[87,103,178],[97,109,168,2,4],
+    [108,119,169,10,4],[126,119,170,9,3],[146,118,173,7,2],[160,119,174,7,1],
+    [170,123,174,10,1],[180,121,173,7]], (x, y) => y < 100
+      ? pair(1, 1 - smooth(76, 96, y)) : pair(0, 1 - smooth(125, 172, y)), 14);
+  strip([[98,106,111],[103,98,116],[111,96,119],[131,92,118],[147,92,117.5],
+    [159,94,119],[170,98,122.5],[175,100,122],[181,103,118],[182,108,116]], arm(3));
+  return { vertices, triangles };
 }
 
 // Follow the inner contour of the foreground leg every four pixels from y=208.
@@ -294,7 +331,7 @@ function drawSystem(canvas, image, layout, rig) {
     gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(location);
   };
-  const { vertices, triangles } = bodyMesh(layout);
+  const { vertices, triangles } = layout.layered ? pushkarikMesh() : bodyMesh(layout);
   const textureCoords = new Float32Array(vertices.flatMap(([, , , u, v]) => [u / 256, v / 256]));
   const points = new Float32Array(textureCoords.length);
   attribute("point", pointBuffer, points);
@@ -321,6 +358,7 @@ function drawSystem(canvas, image, layout, rig) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const weights = vertices.map(([x, y, part]) => {
+    if (layout.layered) return part;
     const values = weightVertex(x, y, rig.joints, part);
     const total = values.reduce((sum, weight) => sum + weight, 0);
     return values.flatMap((weight, bone) => weight / total > .001 ? [[bone, weight / total]] : []);
@@ -410,20 +448,23 @@ function moveJoints(rig, state) {
   const end = (state.walkLength ?? 1) * 2;
   const weight = Math.sin(Math.PI * step);
   const stride = Math.sin(2 * Math.PI * step) * .5;
+  const moving = rig.layered ? smooth(0, .48, Math.min(step, end - step)) : 0;
   const shift = -sit * 5 + weight * 1.25 + dance * 3;
   // Lower the pelvis at double support, then rise over the planted paw.
-  const rise = sit * 13 + crouch + 3 * Math.abs(dance) + press * 3 - hop * 23 + weight * weight * 2.3;
+  const rise = sit * 13 + crouch + 3 * Math.abs(dance) + press * 3 - hop * 23 + weight * weight * 2.3 - moving * .8;
   pose[0] = add(bind[0], shift, rise);
-  pose[1] = add(bind[1], shift + idle * .8 + lean * .55 - stride * 1.7, rise - idle * 1.1 + tired * 1.5);
-  pose[2] = add(bind[2], shift - sit * 2 + look * 3 + nibble * 9 + listen * 1.1 + lean + sniff,
+  pose[1] = add(bind[1], shift + moving * 2 + idle * .8 + lean * .55 - stride * 1.7, rise - idle * 1.1 + tired * 1.5);
+  pose[2] = add(bind[2], shift + moving * 3 - sit * 2 + look * 3 + nibble * 9 + listen * 1.1 + lean + sniff,
     rise - idle * 1.55 + tired * 2.6 + nibble * 10 - perk * 3 - tilt * 4 + sniff * 1.4);
   const turn = scan * .052 + look * .105 + nibble * .23 - perk * .11 + listen * .062 + weight * .023 - tilt * .16 + sniff * .03;
   pose[3] = rotate(add(bind[3], pose[2][0] - bind[2][0], pose[2][1] - bind[2][1]), pose[2], turn);
+  // Lead with the opposite shoulder and let the wrist follow the elbow.
+  const counter = rig.layered ? .049 + moving * (.176 * Math.sin(Math.PI * step + .18) - .025) : weight * .18;
   for (const [shoulder, direction] of [[4, 1], [7, -1]]) {
     const elbow = shoulder + 1, paw = shoulder + 2;
     pose[shoulder] = add(bind[shoulder], pose[1][0] - bind[1][0], pose[1][1] - bind[1][1]);
     const reach = direction === -1 ? state.raise ?? 0 : 0;
-    const swing = dance * .22 + reach * -.32 + (weight * .18 - sit * .07) * direction - perk * .19 * direction - hop * .14 * direction
+    const swing = moving * .10 + dance * .22 + reach * -.32 + (counter - sit * .07) * direction - perk * .19 * direction - hop * .14 * direction
       - warming * (.14 + .04 * Math.sin(elapsed * 8 + direction))
       - attention * (action === "inspect" && direction === -1 ? .21 : 0);
     const move = (index, rotation) => {
@@ -432,7 +473,7 @@ function moveJoints(rig, state) {
       return add(pose[pivot], offset[0] - bind[pivot][0], offset[1] - bind[pivot][1]);
     };
     pose[elbow] = move(elbow, swing);
-    pose[paw] = move(paw, swing + nibble * .2 - warming * .08 - reach * .25);
+    pose[paw] = move(paw, swing - moving * (.26 + .085 * direction * Math.cos(Math.PI * step)) + nibble * .2 - warming * .08 - reach * .25);
     if (direction === -1 && press) {
       pose[elbow] = add(pose[elbow], 3 * press, 5 * press);
       pose[paw] = add(pose[paw], 5 * press, 12 * press);
@@ -443,10 +484,10 @@ function moveJoints(rig, state) {
     pose[hip] = add(bind[hip], shift, rise);
     const [reach, lift] = footAt(step, end, side === 1 ? 0 : 1);
     pose[foot] = add(bind[foot], reach - hop * 2, -lift * 7.5 - hop * 20);
-    pose[knee] = add(bind[knee], reach * .46 + 2.2 * lift + sit * (1 - side * 2),
+    pose[knee] = add(bind[knee], reach * .46 + (2.2 + 5.2 * moving) * lift + sit * (1 - side * 2),
       rise * .49 - lift * 4 - hop * 10);
     // Roll through toe-off and lift the toes before landing.
-    const roll = -.17 * lift * Math.sin(2 * Math.PI * step);
+    const roll = rig.layered ? -.024 * lift * reach : -.17 * lift * Math.sin(2 * Math.PI * step);
     pose[toe] = from(pose[foot], 15, roll + hop * .2);
   }
   pose[18] = add(bind[18], shift, rise * .50);
