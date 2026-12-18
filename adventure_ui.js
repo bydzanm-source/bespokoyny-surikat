@@ -37,14 +37,34 @@ export const rewardSparks = (total = 10) => Array.from({ length: total }, (_, in
   `<i style="--turn:${index * 360 / total}deg;--order:${index}" aria-hidden="true">${index % 3 ? "✦" : "✧"}</i>`).join("");
 
 function levelExtras({ stars, item, crystals, vitality }) {
-  if (stars) return `<div class="level-extra"><img src="${toAsset("icons/stars.svg")}" alt=""><strong>+${stars} ★</strong></div>`;
+  if (stars) return `<span class="level-extra"><img src="${toAsset("icons/stars.svg")}" alt=""><strong>+${stars} ★</strong></span>`;
   if (item) {
     const reward = itemById(item);
-    return `<div class="level-extra level-decor"><img src="${toAsset(reward.image)}" alt=""><strong>${reward.label}</strong></div>`;
+    return `<span class="level-extra level-decor"><img src="${toAsset(reward.image)}" alt=""><strong>${reward.label}</strong></span>`;
   }
-  return `<div class="level-extra level-milestone-bonus">
+  return `<span class="level-extra level-milestone-bonus">
     <strong><img src="${toAsset("icons/crystals.svg")}" alt="">+${crystals} ◆</strong>
-    <strong><span aria-hidden="true">${uiIcon("vitality")}</span>+${vitality}% сил</strong></div>`;
+    <strong><span aria-hidden="true">${uiIcon("vitality")}</span>+${vitality}% сил</strong></span>`;
+}
+
+export function levelShopOffer(profile) {
+  const reward = [...levelRewards].reverse().find(({ level }) => levelRewardState(profile, level) === "ready")
+    ?? levelRewards.find(({ level }) => level > profile.level);
+  if (!reward) {
+    return `<button class="shop-level-offer is-complete" type="button" data-go="levels">
+      <span class="shop-level-copy"><strong>Награды за уровни</strong><small>Все сундуки получены</small></span>
+      <span class="shop-level-arrow" aria-hidden="true">›</span>
+    </button>`;
+  }
+  const { level, chest, extra } = reward;
+  const ready = levelRewardState(profile, level) === "ready";
+  return `<button class="shop-level-offer${ready ? " is-ready" : ""}" type="button" data-go="levels">
+    ${chestArt(chest)}
+    <span class="shop-level-copy"><strong>Набор ${level}-го уровня</strong><small>${chestTypes[chest].title}</small>
+      <span class="shop-level-state">${ready ? "Можно забрать" : `Откроется на ${level}-м уровне`}</span></span>
+    ${levelExtras(extra)}
+    <span class="shop-level-arrow" aria-hidden="true">›</span>
+  </button>`;
 }
 
 export function levelsView(profile) {

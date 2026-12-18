@@ -53,9 +53,9 @@ import {
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
 } from "./adventure.js?v=36";
 import {
-  uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
+  uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelShopOffer, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=46";
+} from "./adventure_ui.js?v=47";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -2537,6 +2537,7 @@ function dailyShop() {
   screen.innerHTML = `<section class="page daily-shop">
     <header class="section-header">${back("home", "В пещеру")}<button class="shop-collection" type="button" data-go="wardrobe">Мои вещи ›</button></header>
     <div class="section-header daily-shop-title"><h1>Лавка</h1></div>
+    ${levelShopOffer(profile)}
     <button class="crystal-placeholder" type="button" data-crystal-packs>${uiIcon("crystals")}<span><strong>Купить кристаллики</strong>
       <small>Для наборов и редких предметов</small></span><span class="crystal-soon">Скоро ›</span></button>
     ${Object.values(bundles).map(bundleBanner).join("")}
