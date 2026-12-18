@@ -85,3 +85,52 @@
   color: #ffedc5;
   border-top: 1px solid #d5ab6959;
 }
+
+.practice-ribbon { display:block;width:100%;padding:5px 7px 0;margin-top:auto; }
+.practice-ribbon-title { display:flex;gap:4px;justify-content:center;align-items:center;color:#fff4d4;font-size:12px;font-weight:850; }
+.practice-ribbon-title b { color:#ffe78d;text-shadow:0 0 7px #ffb643; }
+.practice-ribbon-steps { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:3px; }
+.practice-ribbon-steps i {
+  display:grid;place-items:center;min-height:17px;border-radius:4px;color:#e3ddf2;background:#262042;
+  border:1px solid #857eab;font:800 clamp(9px,2.7vw,12px)/1 Nunito,sans-serif;
+}
+.practice-ribbon-steps .is-locked { background:#211b37;color:#b8accb;border-color:#554969; }
+.practice-ribbon-steps .is-done { color:#183f2c;background:linear-gradient(#e9ffc7,#98d791);border-color:#d6f5a3; }
+
+.practice-medal-stage { position:relative;isolation:isolate;text-align:center;padding:11px 5px;color:#fff0c4; }
+.practice-medal-stage strong,.practice-medal-stage small { position:relative;display:block;margin:4px auto; }
+.practice-medal-stage strong { font:900 20px/1.1 Jost,sans-serif; text-shadow:0 2px #241037; }
+.practice-medal-stage small { color:#ffe2ae;font-size:12px; }
+.practice-medal-emblem {
+  display:grid;place-items:center;position:relative;isolation:isolate;width:78px;aspect-ratio:1;margin:0 auto 5px;
+  border:3px solid #ffdc7f;border-radius:50%;background:radial-gradient(var(--moment-rim),#3b2450 76%);
+  box-shadow:0 0 0 2px #765023,inset 0 0 0 3px #8d5a39,0 5px 8px #150b24a3;
+}
+.practice-medal-emblem::before,.practice-medal-emblem::after {
+  content:"";position:absolute;z-index:-1;top:69%;width:18%;height:43%;background:linear-gradient(#da9960,#844568);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 77%,0 100%);
+}
+.practice-medal-emblem::before { left:23%;rotate:17deg; }
+.practice-medal-emblem::after { right:23%;rotate:-17deg; }
+.practice-medal-emblem img { width:82%;height:82%;object-fit:cover;border-radius:50%; }
+.practice-medal-corona { position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse,#f6bd7266,transparent 71%); }
+.practice-medal-album { margin:12px 0;padding:12px;border:1px solid #be935e;border-radius:13px;background:#28203c;color:#ffe9bb; }
+.practice-medal-album summary { cursor:pointer;font-weight:900; }
+.practice-medal-album summary span { color:#ffdf91;margin-left:6px; }
+.practice-medal-cabinet { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:11px; }
+.practice-medal-cabinet button { min-width:0;padding:8px 4px;border-radius:7px;background:#30234a;color:#fff2cf;border:1px solid #9a7969; }
+.practice-medal-cabinet strong,.practice-medal-cabinet small { display:block;overflow-wrap:anywhere;line-height:1.13;font-size:11px; }
+.practice-medal-cabinet small { margin-top:4px; }
+.practice-medal-cabinet .practice-medal-emblem { width:min(80%,50px); }
+.practice-medal-cabinet button:disabled .practice-medal-emblem { filter:grayscale(1);opacity:.62; }
+.practice-medal-pet { width:110px;margin:0 auto; }
+@media(prefers-reduced-motion:no-preference) {
+  .medal-awarded .practice-medal-emblem { animation:practice-medal-rise 1.12s cubic-bezier(.22,.74,.28,1) both; }
+  .medal-awarded .practice-medal-corona { animation:practice-medal-light 1.55s ease-out both; }
+}
+@keyframes practice-medal-rise {
+  0% { opacity:0;transform:translateY(-46px) rotateY(115deg) scale(.3); }
+  70% { opacity:1;transform:translateY(4px) rotateY(0deg) scale(1.13); }
+  100% { opacity:1;transform:none; }
+}
+@keyframes practice-medal-light { 0% { opacity:0;scale:.35; } 55% { opacity:1;scale:1.23; } }

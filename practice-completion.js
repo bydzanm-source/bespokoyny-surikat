@@ -1,3 +1,4 @@
+import { medalMarkup, lightPracticeMedal } from "./practice-medals.js?v=1";
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { momentArt, momentLevel } from "./moments.js?v=9";
 import { meerkatArt, mountMeerkat } from "./meerkat.js?v=11";
@@ -31,13 +32,14 @@ export function nextPractice(profile,card,alternatives) {
   }
 }
 
-export function mountPracticeReward(host,profile,card,index,state,bonus) {
+export function mountPracticeReward(host,profile,card,index,state,bonus,mastered=false) {
   const practiced=card.group==="training" && !card.tasks ? practiceLevel(card,index) : null;
   const art=momentArt(card,state.level);
   const old=state.pieces-bonus;
   const percent=n=>Math.min(100,n/Math.max(1,state.need)*100);
   host.innerHTML=`<section class="practice-reward" data-rarity="${card.theme}">
     <div class="practice-reward-pet" aria-hidden="true">${meerkatArt(profile.outfit,"happy","")}</div>
+    ${mastered ? medalMarkup(card,true) : ""}
     <div class="practice-reward-check" role="status">✓ Практика пройдена</div>
     ${practiced ? `<p class="practice-reward-reply">${practiced.reaction[1]}</p>` : ""}
     <div class="practice-reward-card"><img src="${art}" alt="">
@@ -59,7 +61,8 @@ export function mountPracticeReward(host,profile,card,index,state,bonus) {
   paint(noMotion ? state.pieces : old);
   if(noMotion)return ()=>{};
   const variants=["perk","hop","warm","dance","release"];
-  const action=practiced?.reaction[0] ?? variants[(Math.abs(index)+card.rank+(card.group==="positive"?2:0))%variants.length];
+  const stopMedal=mastered ? lightPracticeMedal(host) : ()=>{};
+  const action=mastered ? "release" : practiced?.reaction[0] ?? variants[(Math.abs(index)+card.rank+(card.group==="positive"?2:0))%variants.length];
   const pet=mountMeerkat(source.querySelector(".meerkat-rig"),"happy");
   let frame, flight, token;
   const begin=performance.now();
@@ -92,5 +95,5 @@ export function mountPracticeReward(host,profile,card,index,state,bonus) {
       sparkle(meter,card.rank===3?"#ffd05b":"#ffe6a1",card.rank===3?72:39);
     };
   }
-  return ()=>{cancelAnimationFrame(frame);flight?.cancel();token?.remove();pet.destroy();};
+  return ()=>{stopMedal();cancelAnimationFrame(frame);flight?.cancel();token?.remove();pet.destroy();};
 }

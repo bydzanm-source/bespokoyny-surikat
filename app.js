@@ -1,8 +1,9 @@
+import { awardPracticeMedal, medalAlbum, medalMarkup, lightPracticeMedal } from "./practice-medals.js?v=1";
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { playPracticeLevel } from "./practice-level-play.js?v=1";
 import { mountPostcards, postcardShelf, mountPostcardArrival } from "./postcard-studio.js?v=2";
-import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=2";
-import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=3";
+import { recordPractice, nextPractice, mountPracticeReward } from "./practice-completion.js?v=3";
+import { rememberCardContent, readCardContent, mountGuideContent, welcomeToPractice } from "./new-card-content.js?v=4";
 import { exercises as courseExercises, exerciseTitles } from "./course-practices.js?v=2";
 import { stageLevelUnlock } from "./level-unlock.js?v=1";
 import { gatherUpgrade, burstUpgrade } from "./upgrade-effects.js?v=1";
@@ -10,7 +11,7 @@ import { chapters, storyChoices } from "./story-book.js?v=1";
 import { mountStory, storyAlbum } from "./story-ui.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=9";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=10";
 import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
@@ -24,7 +25,7 @@ import { dayStage } from "./day-stage.js?v=6";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=18";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=19";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
@@ -1198,11 +1199,11 @@ function openNextPractice({card,index}) {
   }else navigate("practice");
 }
 
-function practiceCompletion(host,card,index,bonus,selectNext) {
+function practiceCompletion(host,card,index,bonus,selectNext,mastered=false) {
   const others=cards.filter(other=>other!==card && other.group===card.group &&
     Boolean(other.tasks)===Boolean(card.tasks) && !status(profile,other).locked);
   const next=nextPractice(profile,card,others);
-  const stop=mountPracticeReward(host,profile,card,index,status(profile,card),bonus);
+  const stop=mountPracticeReward(host,profile,card,index,status(profile,card),bonus,mastered);
   if(next){
     const button=document.createElement("button");
     button.type="button";
@@ -1214,7 +1215,7 @@ function practiceCompletion(host,card,index,bonus,selectNext) {
   return stop;
 }
 
-function showPracticeResult(card,index,bonus,title="Практика завершена!",extra="") {
+function showPracticeResult(card,index,bonus,title="Практика завершена!",extra="",mastered=false) {
   let continued=false;
   showDialog(title,`<div class="practice-completion"></div>${extra}`,"К карте",()=>{
     if(!continued && activeCard===card && ["practice","wash","treat"].includes(route)) navigate("card");
@@ -1223,7 +1224,13 @@ function showPracticeResult(card,index,bonus,title="Практика завер�
     continued=true;
     dialog.close();
     openNextPractice(next);
-  });
+  },mastered);
+  if(mastered){
+    const heading=dialog.querySelector("h2");
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    dialog.scrollTop=0;
+  }
   dialog.addEventListener("close",stop,{once:true});
 }
 
@@ -1460,13 +1467,14 @@ function lessonPage(daily = true) {
 function finishPractice(level=momentLevel(profile,activeCard)) {
   syncProfile(profile);
   recordPractice(profile,activeCard,level);
+  const mastered=awardPracticeMedal(profile,activeCard);
   const bonus = activeCard.id==="hike" ? 0 : grantTraining(profile,activeCard,localDay());
   const reward = ["wash","treat"].includes(activeCard.id) && finishWish(profile,localDay(),activeCard.id);
   if(reward){lastWish=reward.id;if(reward.miracle)miraclePending=true;}
   const previous=profile.memoryKeys;
   saveProfile(profile);
   const memory=reward && memories.find(item=>profile.memoryKeys.includes(item.id) && !previous.includes(item.id));
-  showPracticeResult(activeCard,level,bonus,undefined,reward ? rewardMarkup(reward,memory) : "");
+  showPracticeResult(activeCard,level,bonus,mastered ? "Все семь уровней пройдены!" : undefined,reward ? rewardMarkup(reward,memory) : "",mastered);
 }
 
 function care(training = false) {
@@ -1650,6 +1658,14 @@ function albumScenes() {
   show();
 }
 
+function showPracticeMedal(card, earnedNow=false) {
+  showDialog("Медаль практики",`${earnedNow?`<div class="practice-medal-pet">${meerkatArt(profile.outfit,"happy","")}</div>`:""}${medalMarkup(card,earnedNow)}`,"Готово");
+  if(!earnedNow || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  previewActor=animateMeerkat(dialog.querySelector(".practice-medal-pet .meerkat-rig"),{mood:"happy",action:"hop"});
+  const stop=lightPracticeMedal(dialog);
+  dialog.addEventListener("close",stop,{once:true});
+}
+
 function updatePostcards(write) {
   syncProfile(profile);
   write(profile);
@@ -1663,6 +1679,7 @@ function albumPage() {
     <header class="album-head"><div><h1>Альбом пещеры</h1><p>${count} из ${memories.length} воспоминаний</p></div>${uiIcon("album")}</header>
     ${storyAlbum(profile)}
     ${postcardShelf(profile)}
+    ${medalAlbum(profile,cards)}
     <section class="scene-book">
       <h2>Открытия пещеры <small>${Object.keys(profile.discoveries).length} / ${sceneList.length}</small></h2>
       <select aria-label="Предметы и открытия"></select>
@@ -3058,6 +3075,20 @@ document.querySelector("#app").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (route==="card" && !button && !event.target.closest(".card-tools,.card-guide")) return foldCard();
   if (!button || button.disabled) return;
+  if (button.dataset.claimPracticeMedal) {
+    const card=cards.find(item=>item.id===button.dataset.claimPracticeMedal);
+    syncProfile(profile);
+    if(!awardPracticeMedal(profile,card))return render(true);
+    saveProfile(profile);
+    render(true);
+    const cabinet=screen.querySelector(".practice-medal-album");
+    if(cabinet)cabinet.open=true;
+    return showPracticeMedal(card,true);
+  }
+  if (button.dataset.practiceMedal) {
+    const card=cards.find(item=>item.id===button.dataset.practiceMedal);
+    if(card && profile.practiceMedals?.[card.id])return showPracticeMedal(card);
+  }
   if (button.dataset.storyAlbum!=null) return openStoryChapter(Number(button.dataset.storyAlbum));
   if (button.hasAttribute("data-unlocked")) return openLevelReveal?.(true);
   if (button.hasAttribute("data-guide-back")) return leaveGuide();

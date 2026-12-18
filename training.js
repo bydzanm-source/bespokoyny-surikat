@@ -1,3 +1,4 @@
+import { practiceRibbon, practiceMedalAction } from "./practice-medals.js?v=1";
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { exercises } from "./oasis-data.js?v=1";
 import { activities } from "./training-data.js?v=1";
@@ -61,6 +62,7 @@ export function trainingGrid(profile,selected,status,classic) {
         </span>
         <strong>${card.title}</strong>
         <small>${classic ? practiceLevel(card,level).title : "Пройдено "+doneFor(profile,card).length+" из 42"}</small>
+        ${classic ? practiceRibbon(profile,card,level) : ""}
       </button>`;
     }).join("")}</div>`;
   if (!classic) return heading + (water ? "" : '<div data-daily-host></div>') + grid(selected.filter(card=>card.tasks));
@@ -113,6 +115,7 @@ function taskList(profile,card,level,day) {
 export function trainingDetails(profile,card,day,{level}) {
   if(card.tasks) return taskList(profile,card,level,day);
   return `<button class="primary wide" data-start-card="${level}">Начать · Ур. ${level}</button>
+    ${practiceMedalAction(profile,card)}
     <h2>Практика по уровням</h2>
     ${levelCards(card,level,(n,locked)=>{
       const task=practiceLevel(card,n);
