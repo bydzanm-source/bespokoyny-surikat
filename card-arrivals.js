@@ -1,5 +1,5 @@
 import { burstUpgrade } from "./upgrade-effects.js?v=1";
-import { cards, status, collectionGroup } from "./cards.js?v=21";
+import { cards, status, collectionGroup } from "./cards.js?v=22";
 import { saveProfile, quantityOf } from "./game.js?v=24";
 import { sparkle } from "./effects.js?v=2";
 

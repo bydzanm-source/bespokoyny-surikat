@@ -52,7 +52,7 @@ export function trainingGrid(profile,selected,status,classic) {
   const count=water ? oasisCount(profile) : sunlight.reduce((n,card)=>n+doneFor(profile,card).length,0);
   const heading=water ? `<div class="training-heading oasis-title"><h2>Позитивная психология</h2><span>${count} / 168</span></div>
     <div class="oasis-view"><canvas data-landscape width="840" height="224" role="img" aria-label="Оазис у норки"></canvas>
-      <span>${landscapeTitle(count)}</span></div>` : `<div class="training-heading"><h2>${classic?"Практики":"Момент дня"}</h2><span>${classic?"9 практик":count+" / 168"}</span></div>`;
+      <span>${landscapeTitle(count)}</span></div>` : `<div class="training-heading"><h2>${classic?"Тренажёры":"Момент дня"}</h2><span>${classic?"9 тренажёров":count+" / 168"}</span></div>`;
   const grid = entries => `<div class="moment-grid training-grid${water ? " oasis-grid":""}">${entries.map(card=>{
       const {level,need,ready,pieces}=status(profile,card);
       return `<button class="moment-card training-tile ${ready?"is-ready":""}" data-card="${card.id}" data-rarity="${card.theme}">
@@ -116,7 +116,7 @@ export function trainingDetails(profile,card,day,{level}) {
   if(card.tasks) return taskList(profile,card,level,day);
   return `<button class="primary wide" data-start-card="${level}">Начать · Ур. ${level}</button>
     ${practiceMedalAction(profile,card)}
-    <h2>Практика по уровням</h2>
+    <h2>Задания по уровням</h2>
     ${levelCards(card,level,(n,locked)=>{
       const task=practiceLevel(card,n);
       return `<h4>${task.title}</h4><p>${task.intro}</p>

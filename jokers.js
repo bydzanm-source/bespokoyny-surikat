@@ -3,7 +3,7 @@ import { copiesLeft } from "./quiet.js?v=5";
 
 export const masks = [
   ["courses","Солнечный лев","Курсы","legendary"],
-  ["training","Огненный лис","Момент дня и практики","flame"],
+  ["training","Огненный лис","Момент дня и тренажёры","flame"],
   ["positive","Изумрудный павлин","Позитивная психология","jade"],
   ["quiet","Лунная сова","Тишина","epic"]
 ].map(([id,title,section,theme])=>({id,title,section,theme,group:"joker"}));
