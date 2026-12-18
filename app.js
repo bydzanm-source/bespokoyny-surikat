@@ -1,3 +1,4 @@
+import { mountDeal } from "./pushkarik-show.js?v=1";
 import { mountMissionRewardFlight } from "./mission-reward-flight.js?v=1";
 import { trophyId, unlockPracticeTrophy, trophyProgress, trophyCeremony, animateTrophyCeremony } from "./practice-trophy.js?v=101";
 import { awardPracticeMedal, earnedPracticeMedals, medalAlbum, medalMarkup, lightPracticeMedal, medalPose, flyPracticeMedal, mountMedalInbox } from "./practice-medals.js?v=101";
@@ -2527,14 +2528,16 @@ function giftCard() {
 }
 
 function bundleBanner(bundle) {
-  const [outfit, gear, cushion, display] = bundle.items;
+  const [outfit, gear, cushion] = bundle.items;
+  const art = bundle.id === "pushkarik"
+    ? '<canvas class="deal-stage" width="660" height="600" aria-hidden="true"></canvas>'
+    : `${bundle.id === "heisenberg" ? meerkatArt(outfit.id, "calm", "") : `<img class="legendary-actor" src="${sprite(outfit.id)}" alt="">`}
+      <img class="legendary-bed" src="${toAsset(gear.image)}" alt="">
+      <img class="legendary-cushion" src="${toAsset(cushion.image)}" alt="">`;
   return `<button class="legendary-promo promo-${bundle.id}" type="button" data-bundle-details="${bundle.id}">
     <span class="legendary-copy"><small>Легендарный набор</small><strong>${bundle.title}</strong><small>${bundle.details}</small>
       <span class="legendary-price">${profile[bundle.flag] ? "✓ В инвентаре" : `<del>${bundle.items.reduce((sum, item) => sum + item.price, 0)}</del> ${uiIcon("crystals")} ${bundle.price}`}</span></span>
-    ${bundle.id !== "coach" ? meerkatArt(outfit.id, "calm", "") : `<img class="legendary-actor" src="${sprite(outfit.id)}" alt="">`}
-    ${display ? `<img class="legendary-display" src="${toAsset(display.image)}" alt="">` : ""}
-    <img class="legendary-bed" src="${toAsset(gear.image)}" alt="">
-    <img class="legendary-cushion" src="${toAsset(cushion.image)}" alt=""></button>`;
+    ${art}</button>`;
 }
 
 function dailyShop() {
@@ -2560,8 +2563,8 @@ function dailyShop() {
   </section>`;
   const actor = screen.querySelector(".promo-heisenberg .meerkat-rig");
   const chemist = animateMeerkat(actor, { rest: () => "crystal" });
-  const partner = animateMeerkat(screen.querySelector(".promo-pushkarik .meerkat-rig"), { action: "perk" });
-  clean = () => { chemist.stop(); partner.stop(); };
+  const stopDeal = mountDeal(screen.querySelector(".deal-stage"));
+  clean = () => { chemist.stop(); stopDeal(); };
 }
 
 function showBundle(key) {
