@@ -46,6 +46,7 @@ export const WelcomePage: React.FC = () => {
         <GameButton onClick={handleEnter} className="w-full">
           Зайти в пещеру
         </GameButton>
+        <p className="mt-4"><a className="underline" href="./classic.html">Классическая версия</a> (отдельный прогресс)</p>
       </div>
     </div>
   );

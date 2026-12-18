@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useGameStore, selectWallet } from '@game/state';
+import { dailyShop, type Action } from '@game/legacyAdventure';
 import { CurrencyCounter } from '@shared/ui/CurrencyCounter';
 import { BottomNavigation } from '@shared/ui/BottomNavigation';
 import { shopCatalog, shopOffer } from '@content/items/shopCatalog';
@@ -21,6 +22,17 @@ export const ShopPage: React.FC = () => {
     catch (error) { setNotice(error instanceof Error ? error.message : 'Не удалось сохранить покупку'); }
     finally { setBusy(false); }
   }
+  const profile = useGameStore(state => state.profile);
+  const adventure = useGameStore(state => state.adventure);
+  const market = dailyShop();
+  const boughtToday = profile.activityDays[market.day]?.marketPurchases ?? [];
+  async function marketAct(action: Action) {
+    if (busy) return;
+    setBusy(true);
+    try { setNotice(await adventure(action)); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'Не удалось сохранить действие'); }
+    finally { setBusy(false); }
+  }
   const [showChests, setShowChests] = useState(false);
   const inventory = useGameStore(state => state.profile.inventory);
   const items = Array.from(shopCatalog.values(), item => shopOffer(item, inventory[item.id] ?? 0));
@@ -38,6 +50,19 @@ export const ShopPage: React.FC = () => {
             Открыть сундуки
           </GameButtonShop>
 
+          <section className="mt-4 p-3 border rounded bg-white space-y-2">
+            <h3 className="font-semibold">Предметы дня</h3>
+            <p>Подарок: {market.gift.label}</p>
+            <button type="button" disabled={busy || profile.giftDays[market.day]}
+              onClick={() => void marketAct({kind:'gift'})}>Забрать подарок</button>
+            {market.offers.map(offer => <div key={offer.id} className="flex justify-between gap-2">
+              <span>{offer.label}</span>
+              <button type="button" disabled={busy || boughtToday.includes(offer.id) || wallet[offer.currency] < offer.price || level < (offer.level ?? 1)}
+                onClick={() => void marketAct({kind:'market', id:offer.id, period:market.period})}>
+                {boughtToday.includes(offer.id) ? 'Куплено' : `Купить · ${offer.price} ${offer.currency === 'stars' ? '★' : '◆'}`}
+              </button>
+            </div>)}
+          </section>
           <p role="status">{notice}</p>
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {items.map((item) => {

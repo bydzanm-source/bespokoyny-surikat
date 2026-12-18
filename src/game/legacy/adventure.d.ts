@@ -1,5 +1,5 @@
 import type { ExpeditionState, PlayerProfile, Wallet } from '@shared/types';
-export type LegacyProfile = PlayerProfile & Wallet & { equipment: string; expedition: ExpeditionState | null };
+export type LegacyProfile = PlayerProfile & Wallet & { equipment: string; owned: string[]; expedition: ExpeditionState | null };
 export type ChestKey = 'common' | 'rare' | 'epic';
 export type Prize = { stars: number; item?: {id: string; label: string} | null; fragment?: {course: {title: string}} | null };
 export const chestTypes: Record<ChestKey,{title:string;stars:number;price:number}>;
