@@ -142,7 +142,7 @@ export class MeerkatSceneAdapter implements SceneAdapter {
     // Встраиваем HTML разметку для meerkatArt
     this.element.innerHTML = `
       <span class="meerkat-rig" data-outfit="plain">
-        <img src="${import.meta.env.BASE_URL}assets/cave_plain_calm.webp" alt="Сурикат" style="display:none">
+        <img src="${import.meta.env.BASE_URL}assets/cave_plain_calm.webp" alt="Сурикат">
         <canvas width="256" height="256" aria-hidden="true"></canvas>
       </span>
     `;

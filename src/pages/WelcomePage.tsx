@@ -25,8 +25,8 @@ export const WelcomePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-purple-50 to-purple-100 p-6">
-      <div className="text-center max-w-md">
+    <div className="game-welcome">
+      <div className="game-welcome__content text-center">
         <h1 className="text-4xl font-serif font-bold text-purple-800 mb-2">Беспокойный Сурикат</h1>
         <p className="text-purple-600 mb-8">Ваш сурикат ждёт в пещере.</p>
 

@@ -1,0 +1,113 @@
+/* The room is the browser view, not a phone-sized card. Keep the actor
+   proportional independently of the visible width of the background. */
+.cave-world,
+.game-welcome {
+  position: relative;
+  isolation: isolate;
+  inline-size: 100%;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  background: #2b2020;
+}
+.cave-world {
+  --cave-nav-height: calc(4rem + env(safe-area-inset-bottom, 0px));
+  block-size: 100vh;
+  block-size: 100dvh;
+  overflow: clip;
+}
+.cave-world__backdrop,
+.game-welcome::before {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, #17132080, transparent 26%, transparent 57%, #171320b3),
+    url('/assets/cave_panorama.webp') center 62% / cover no-repeat;
+  pointer-events: none;
+  z-index: -1;
+}
+.cave-world__hud {
+  position: absolute;
+  z-index: 1;
+  inset: calc(env(safe-area-inset-top, 0px) + 1rem) clamp(1rem, 3vw, 3rem) auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  color: #fff7eb;
+}
+.cave-world__name {
+  font: 700 clamp(1rem, 2vw, 1.65rem)/1.2 Georgia, serif;
+  text-shadow: 0 2px 6px #160f10, 0 0 16px #21101d;
+  overflow-wrap: anywhere;
+}
+.cave-world__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding-block-end: calc(var(--cave-nav-height) + clamp(4.5rem, 15dvh, 8rem));
+}
+.cave-world__actor {
+  inline-size: min(68vw, 49dvh, 26rem);
+  aspect-ratio: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 13px 15px #1f120d87);
+}
+.cave-world__actions {
+  position: absolute;
+  z-index: 1;
+  inset: auto clamp(1rem, 3vw, 3rem) calc(var(--cave-nav-height) + 1rem) auto;
+  display: flex;
+  gap: .6rem;
+}
+.cave-world__actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-block-size: 44px;
+  padding: .5rem .85rem;
+  border: 1px solid #fff4d878;
+  border-radius: .75rem;
+  background: #281d2de6;
+  color: #fff2df;
+  text-decoration: none;
+}
+.cave-world__actions a:hover { background: #45344c; }
+.cave-world > nav {
+  height: var(--cave-nav-height);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+.game-welcome {
+  display: grid;
+  place-items: center;
+  padding: max(1.2rem, env(safe-area-inset-top)) 1rem max(1.2rem, env(safe-area-inset-bottom));
+}
+.game-welcome::before { content: ''; filter: brightness(.58); }
+.game-welcome__content {
+  width: min(100%, 30rem);
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border-radius: 1.1rem;
+  background: #faf2faee;
+}
+@media (max-width: 640px) {
+  .cave-world__actions { inset-inline: 1rem; }
+  .cave-world__actions a { flex: 1; }
+  .cave-world__backdrop { background-position: center, center 58%; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  .cave-world__stage { padding-block-end: calc(var(--cave-nav-height) + .25rem); }
+  .cave-world__actor { inline-size: min(45vw, 47dvh); }
+}
+.cave-world > nav {
+  background: #261b2beF;
+  border-color: #fae3c04f;
+}
+.cave-world > nav > div {
+  max-width: 62rem;
+  margin-inline: auto;
+}
+.cave-world > nav button[aria-pressed='false'] { color: #eadcea; }
+.cave-world > nav button:hover { background: #503b52; }
+.cave-world > nav button[aria-pressed='true'] { background: #f0deca; color: #392945; }

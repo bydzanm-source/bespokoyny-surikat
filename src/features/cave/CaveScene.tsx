@@ -1,6 +1,7 @@
 // CaveScene — сцена пещеры с адаптером рендеринга (§17.1, §15.6)
 // Сурикат замечает установленный предмет, взаимодействие с предметами
 
+import './cave-world.css';
 import { Link } from 'react-router-dom';
 import React, { useEffect, useRef } from 'react';
 import { MeerkatSceneAdapter } from '@rendering/bridge';
@@ -31,32 +32,24 @@ export const CaveScene: React.FC = () => {
   }, [outfit]);
 
   return (
-    <div className="flex flex-col h-screen relative">
-      <div className="flex-1 overflow-y-auto pb-20">
-        <div className="flex justify-between items-start px-4 py-4">
-          <CurrencyCounter />
-          <div className="text-sm font-medium text-purple-700">{petName || 'Сурикат'}</div>
-        </div>
-
-        <div className="relative h-[600px] mx-4 rounded-2xl overflow-hidden bg-gradient-to-b from-purple-200 to-purple-400 border-2 border-purple-300">
-          <div ref={containerRef} className="w-full h-full" />
-        </div>
-
-        <div className="p-4 space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <Link to="/missions" className="bg-white border border-purple-200 rounded-xl p-4 text-left">
-              <h3 className="font-semibold text-purple-800">Хотелки дня</h3>
-              <p className="text-sm text-purple-600">Выполните ежедневные задания</p>
-            </Link>
-            <Link to="/expeditions" className="bg-white border border-purple-200 rounded-xl p-4 text-left">
-              <h3 className="font-semibold text-purple-800">Раскопки</h3>
-              <p className="text-sm text-purple-600">Поиск сокровищ</p>
-            </Link>
-          </div>
-        </div>
+    <main className="cave-world" aria-label="Пещера суриката">
+      <div className="cave-world__backdrop" aria-hidden="true" />
+      <header className="cave-world__hud">
+        <p className="cave-world__name">{petName || 'Сурикат'}</p>
+        <CurrencyCounter />
+      </header>
+      <div className="cave-world__stage" data-testid="game-stage">
+        <div ref={containerRef} className="cave-world__actor" />
       </div>
-
+      <aside className="cave-world__actions" aria-label="Действия в пещере">
+        <Link to="/missions">
+          <span aria-hidden="true">✦</span><strong>Хотелки дня</strong>
+        </Link>
+        <Link to="/expeditions">
+          <span aria-hidden="true">◇</span><strong>Раскопки</strong>
+        </Link>
+      </aside>
       <BottomNavigation activeId="cave" />
-    </div>
+    </main>
   );
 };
