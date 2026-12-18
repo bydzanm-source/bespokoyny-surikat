@@ -55,7 +55,7 @@ import {
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelShopOffer, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=47";
+} from "./adventure_ui.js?v=48";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -1960,7 +1960,8 @@ function refreshAdventure(hit, focus = false) {
   const scroll = screen.scrollTop;
   if (route === "dig") {
     clean();
-    screen.innerHTML = digView(profile, day, hit);
+    screen.innerHTML = digView(profile, day, hit, itemArt);
+    drawItemArt(screen);
     const pet = screen.querySelector(".dig-cover-pet .meerkat-rig");
     clean = pet ? animateMeerkat(pet, { direction: () => -1 }).stop : () => {};
     if (focus && hit != null) {
@@ -1980,10 +1981,10 @@ function refreshAdventure(hit, focus = false) {
     updateTrailMap(screen, profile, day, { init: true });
     updateMotionNote();
   }
-  screen.scrollTop = route === "dig" && hit == null ? 0 : scroll;
   if (route === "dig") {
-    screen.querySelector(".dig-verdict")?.scrollIntoView({ block: "nearest" });
-  }
+    screen.scrollTop = hit == null || profile.expedition?.find ? 0 : scroll;
+    screen.querySelector(".dig-verdict:not(.dig-found)")?.scrollIntoView({ block: "nearest" });
+  } else screen.scrollTop = scroll;
   if (route === "missions") animateTaskCrowns();
   if (hit != null) {
     const cell = screen.querySelector(".just-dug");

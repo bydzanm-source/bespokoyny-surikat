@@ -116,14 +116,13 @@ export function updateWalkRing(button, steps) {
   button.querySelector("strong").textContent = `${Math.floor(fraction)}%`;
 }
 
-const looseTreasure = (find) => {
-  if (find?.item) {
-    const item = itemById(find.item);
-    const art = item.slot === "outfit" ? sprite(item.id) : item.image ? toAsset(item.image) : "";
-    return `<span class="treasure-find">${art ? `<img src="${art}" alt="">` : "<i>✦</i>"}<b>${item.label}</b></span>`;
-  }
-  return `<span class="treasure-find"><i>${uiIcon(find?.fragment ? "fragment" : "stars")}</i><b>${find?.fragment ? "Обрывок курса" : `+${find?.stars} звёзд`}</b></span>`;
-};
+function looseTreasure(find, itemArt) {
+  const item = itemById(find.item);
+  const title = item?.label ?? (find.fragment ? "Обрывок курса" : find.stars ? `+${find.stars} звёзд` : "Звёзды за раскопки");
+  const art = item ? itemArt(item.slot, item) : uiIcon(find.fragment ? "fragment" : "stars");
+  return `<div class="treasure-find" role="status"><span class="treasure-art" aria-hidden="true">${art}</span>
+    <div><small>Тайник найден</small><h2>${title}</h2></div></div>`;
+}
 
 function digRepairOptions(profile) {
   if (profile.expedition.repaired) return "<p>Ремонт уже использован в этой вылазке.</p>";
@@ -139,7 +138,7 @@ function digRepairOptions(profile) {
     <p class="dig-repair-balance">На счету ${prettyCount(profile.stars)} ★ · ${prettyCount(profile.crystals)} ◆</p>`;
 }
 
-export function digView(profile, day, hit) {
+export function digView(profile, day, hit, itemArt) {
   const run = profile.expedition;
   const layer = run?.depth ?? 0;
   const capacity = run ? digLimit(run) : digCapacity(profile);
@@ -164,7 +163,7 @@ export function digView(profile, day, hit) {
         ${found ? '<span aria-hidden="true">◆</span>' : ""}
         ${index === hit ? `<span class="dig-dust" aria-hidden="true">${rewardSparks(6)}</span>` : ""}</button>`;
     }).join("");
-    const verdict = run.find ? `<div class="dig-verdict"><h2>Тайник найден!</h2>${looseTreasure(run.find)}
+    const verdict = run.find ? `<div class="dig-verdict dig-found">${looseTreasure(run.find, itemArt)}
       ${layer < digLayers.length - 1 && run.swings ? '<p>Ниже выше шанс на редкую находку. Если спустишься, этот тайник останется здесь.</p>' : ""}
       ${layer < digLayers.length - 1 && !run.swings ? `<p>Лопата сломалась.${run.repaired ? "" : " Почини её, чтобы спуститься ниже."}</p>${digRepairOptions(profile)}` : ""}
       <button class="adventure-gold wide" type="button" data-dig-finish>Забрать и выйти</button>
@@ -174,9 +173,10 @@ export function digView(profile, day, hit) {
     content = `<div class="dig-status"><span>Глубина ${layer + 1} из ${digLayers.length}<strong>${digLayers[layer]}</strong></span>
       <span class="dig-swings"><b>${run.swings} / ${capacity} ударов</b><span aria-hidden="true">${Array.from({ length: capacity }, (_, n) =>
         `<i class="${n < run.swings ? "has-swing" : ""}"></i>`).join("")}</span></span></div>
+      ${run.find ? verdict : ""}
       <div class="dig-chamber ${hit == null ? "dig-enter" : ""}">
         <div class="dig-board" role="group" aria-label="Поле раскопок">${board}</div>
-      </div>${verdict}`;
+      </div>${run.find ? "" : verdict}`;
   }
   return `<section class="page dig-page depth-${layer}"><h1>Под пещерой</h1>${content}</section>`;
 }

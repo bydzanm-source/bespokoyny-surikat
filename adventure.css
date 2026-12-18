@@ -113,9 +113,17 @@
 .dig-repair-options small { font-size: 10px; font-weight: 650; }
 .dig-repair-options .crystal-repair { color: #faeafa; border: 1px solid #d2acf2; background: linear-gradient(#9166b0, #684989); box-shadow: 0 3px 0 #442b5c; }
 .dig-verdict .dig-repair-balance { margin-top: 8px; }
-.treasure-find { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 5px auto; color: #ffebae; }
-.treasure-find img { width: 47px; height: 43px; object-fit: contain; }
-.treasure-find i { font-style: normal; font-size: 22px; }
+.dig-found { margin-bottom:12px; }
+.treasure-find {
+  display:flex; align-items:center; gap:12px; margin:0 0 8px; padding:7px 10px;
+  border:1px solid #e8ba747d; border-radius:14px; color:#fff1c9; text-align:left;
+  background:radial-gradient(ellipse at 2% 55%,#a76a446b,transparent 58%),linear-gradient(115deg,#4c355b,#2d264d);
+}
+.treasure-art { flex:0 0 62px; display:grid; place-items:center; min-height:54px; }
+.treasure-art :is(img,canvas) { width:100%; height:54px; object-fit:contain; filter:drop-shadow(0 3px 4px #1c102c); }
+.treasure-art .ui-icon { width:39px; height:39px; }
+.treasure-find small { color:#f2d196; font-size:11px; }
+.treasure-find h2 { margin:2px 0 0; font-size:clamp(16px,5vw,21px); line-height:1.15; }
 
 .trail-heading { margin-bottom: 12px; }
 .trail-heading p { color: #526355; font-size: 13px; margin-top: 3px; }
