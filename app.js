@@ -2012,8 +2012,8 @@ function showLoot(title, reward, deliver=false) {
   }
 }
 
-function jumpToLevel(smooth = false) {
-  const current = screen.querySelector(".level-row[aria-current]");
+function jumpToLevel(smooth = false, preferReward = false) {
+  const current = (preferReward ? screen.querySelector(".level-ready") : null) ?? screen.querySelector(".level-row[aria-current]");
   if (!current) return;
   const view = screen.getBoundingClientRect();
   const row = current.getBoundingClientRect();
@@ -2026,7 +2026,6 @@ function renderLevels(retainScroll = false) {
   const scroll = screen.scrollTop;
   screen.innerHTML = levelsView(profile);
   if (retainScroll) screen.scrollTop = scroll;
-  else jumpToLevel();
 }
 
 function previewLevel(level) {
@@ -2312,18 +2311,6 @@ function revealChest(key, level, quantity = 1) {
     saveProfile(profile);
     markArrivals(profile);
   }
-  if (level && route !== "levels") {
-    if (areas.some(([id]) => id === route) || route === "card" || route === "wardrobe") {
-      const scroll = screen.scrollTop;
-      render();
-      screen.scrollTop = scroll;
-    } else if (!reward) updatePlayerBar();
-    if (reward) {
-      playChest(key, reward, route === "home" ? ".level-meter" : null);
-      dialog.querySelector(".chest-prop").click();
-    }
-    return;
-  }
   if (level) renderLevels(true);
   else if (route === "dailyshop") refreshShop();
   else refreshAdventure();
@@ -2434,9 +2421,8 @@ function nextLevelPrize() {
 }
 
 function levelAction(prize) {
-  return prize
-    ? `data-level-reward="${prize.level}" aria-label="Уровень ${profile.level}, получить награду за ${prize.level}-й уровень"`
-    : `data-go="levels" aria-label="Уровень ${profile.level}, открыть награды"`;
+  const hint = prize ? ", есть награда за " + prize.level + "-й уровень" : "";
+  return `data-go="levels" aria-label="Уровень ${profile.level}, открыть шкалу наград${hint}"`;
 }
 
 function updatePlayerBar() {
@@ -2445,9 +2431,11 @@ function updatePlayerBar() {
   if (bar.hidden) return;
   const interactive = route !== "welcome" && route !== "tutorial";
   const prize = nextLevelPrize();
-  const level = interactive && route !== "levels"
-    ? `<button type="button" ${levelAction(prize)}>Ур. ${profile.level}${prize ? "<small>Получить</small>" : ""}</button>`
-    : `<span aria-label="Уровень ${profile.level}">Ур. ${profile.level}</span>`;
+  const level = !interactive
+    ? `<span aria-label="Уровень ${profile.level}">Ур. ${profile.level}</span>`
+    : route === "levels"
+      ? `<button type="button" data-level-jump aria-label="К моему уровню ${profile.level}">Ур. ${profile.level}</button>`
+      : `<button type="button" class="${prize ? "level-prize-ready" : ""}" ${levelAction(prize)}>Ур. ${profile.level}${prize ? "<small>Получить</small>" : ""}</button>`;
   const balances = Object.entries(currencies).map(([id, { label }]) => {
     const action = route === "shop" ? (id === "stars" ? 'data-stat="stars"' : "data-crystal-info")
       : interactive ? `data-go="shop" data-filter="${id}"` : "";
@@ -2999,6 +2987,7 @@ function render(preserveScroll = false) {
     clean = () => { stopArrivals(); stopArt(); stopPage(); };
   }
   screen.scrollTop = scroll;
+  if (route === "levels" && !preserveScroll) jumpToLevel(false, true);
   if (route==="card" && !preserveScroll && !screen.querySelector(".card-guide")) {
     if (group==="moments") screen.querySelector(".moment-card[aria-expanded]")?.scrollIntoView({block:"nearest"});
     fitTools();
@@ -3262,11 +3251,6 @@ document.querySelector("#app").addEventListener("click", (event) => {
   }
   if (button.hasAttribute("data-hide-speech")) button.closest(".companion-speech").remove();
   if (button.hasAttribute("data-level-jump")) { jumpToLevel(true); return; }
-  if (button.dataset.levelReward) {
-    const level = Number(button.dataset.levelReward);
-    revealChest(levelRewards[level - 1].chest, level);
-    return;
-  }
   if (button.dataset.claimLevel) { previewLevel(Number(button.dataset.claimLevel)); return; }
   if (button.hasAttribute("data-equipment-inventory")) {
     navigate("wardrobe");

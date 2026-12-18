@@ -1,4 +1,4 @@
-#app [data-level-reward] small {
+#app .level-prize-ready small {
   display: block;
   padding: 3px 6px;
   color: #fffce5;
@@ -8,15 +8,15 @@
   background: linear-gradient(#99e646 0%, #65c839 45%, #37a439 49%, #28792a);
   box-shadow: inset 0 0 0 1px #ffeb87, inset 0 3px #fff3, 0 2px #112139;
 }
-#player-bar [data-level-reward] {
+#player-bar .level-prize-ready {
   flex-direction: column;
   line-height: 1;
   gap: 2px;
   padding: 2px 4px 4px;
 }
-#player-bar [data-level-reward] small { padding-block: 1px; }
+#player-bar .level-prize-ready small { padding-block: 1px; }
 @media (prefers-reduced-motion: no-preference) {
-  #app [data-level-reward] small { animation: level-glow 3.6s ease infinite; }
+  #app .level-prize-ready small { animation: level-glow 3.6s ease infinite; }
   @keyframes level-glow {
     0%, 62%, 100% { filter: none; }
     76% { filter: brightness(1.22) drop-shadow(0 0 4px #ffdb64b3); }
