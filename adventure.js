@@ -221,13 +221,13 @@ export const digRepairOffers = {
 };
 export const digSize = 5;
 export const digLayers = ["Тёплый грунт", "Лиловый грот", "Хрустальная жила"];
-const nextLayer = (clue) => ({ clue, target: Math.floor(Math.random() * digSize ** 2), marks: {}, find: null });
+const nextLayer = () => ({ target: Math.floor(Math.random() * digSize ** 2), marks: {}, find: null });
 
-export function startDig(profile, day, clue = "fireflies") {
+export function startDig(profile, day) {
   if (profile.expedition || digTaskProgress(profile, day) < digTaskGoal || profile.vitality < digCost) return false;
   profile.vitality -= digCost;
   const maxSwings = digCapacity(profile);
-  profile.expedition = { depth: 0, swings: maxSwings, maxSwings, ...nextLayer(clue) };
+  profile.expedition = { depth: 0, swings: maxSwings, maxSwings, ...nextLayer() };
   return true;
 }
 
@@ -245,19 +245,16 @@ export function digCell(profile, index) {
   if (!run || run.find || !run.swings || !Number.isInteger(index) || index < 0 || index >= digSize ** 2
     || Object.hasOwn(run.marks, index)) return null;
   run.swings--;
-  const x = (cell) => cell % digSize;
-  const y = (cell) => Math.floor(cell / digSize);
-  const distance = Math.abs(x(run.target) - x(index)) + Math.abs(y(run.target) - y(index));
-  const mark = distance === 0 ? "found" : distance === 1 ? "hot" : distance <= 3 ? "warm" : "cold";
+  const mark = index === run.target ? "found" : "empty";
   run.marks[index] = mark;
   if (mark === "found") run.find = drawTreasure(run.depth, profile);
   return mark;
 }
 
-export function descendDig(profile, clue = "fireflies") {
+export function descendDig(profile) {
   const run = profile.expedition;
   if (!run?.find || !run.swings || run.depth >= digLayers.length - 1) return false;
-  profile.expedition = { ...run, depth: run.depth + 1, ...nextLayer(clue) };
+  profile.expedition = { ...run, depth: run.depth + 1, ...nextLayer() };
   return true;
 }
 

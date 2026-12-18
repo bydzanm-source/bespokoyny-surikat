@@ -61,7 +61,7 @@ export function trainingGrid(profile,selected,status,classic) {
           <span class="moment-copies">${need ? (ready?"↑ ":"")+pieces+" / "+need:"Макс."}</span>
         </span>
         <strong>${card.title}</strong>
-        <small>${classic ? practiceLevel(card,level).title : "Пройдено "+doneFor(profile,card).length+" из 42"}</small>
+        ${classic || water ? `<small>${classic ? practiceLevel(card,level).title : "Пройдено "+doneFor(profile,card).length+" из 42"}</small>` : ""}
         ${classic ? practiceRibbon(profile,card,level) : ""}
       </button>`;
     }).join("")}</div>`;

@@ -47,13 +47,15 @@ export function grantMomentCopy(profile, card, day) {
 }
 
 export function momentGrid(profile, cards, status) {
-  return `<div class="moment-grid">${cards.map(card => {
+  return `<div class="moment-grid training-grid">${cards.map(card => {
     const { level, need, pieces, ready } = status(profile, card);
-    return `<button class="moment-card ${ready ? "is-ready" : ""}" type="button" data-card="${card.id}"
+    return `<button class="moment-card training-tile ${ready ? "is-ready" : ""}" type="button" data-card="${card.id}"
       data-rarity="${card.theme}" aria-label="${card.title}, ${rarity[card.rank]}, уровень ${level}${need ? `, копии ${pieces} из ${need}` : ""}">
-      <span class="moment-art">${momentImage(card, level)}</span>
-      <span class="moment-level">Ур. ${level}</span>
-      <span class="moment-copies">${need ? `${pieces} / ${need}` : "Макс."}</span>
+      <span class="moment-art">${momentImage(card, level)}
+        <span class="moment-level">Ур. ${level}</span>
+        <span class="moment-copies">${need ? `${pieces} / ${need}` : "Макс."}</span>
+      </span>
+      <strong>${card.title}</strong>
     </button>`;
   }).join("")}</div>`;
 }

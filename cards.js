@@ -1,11 +1,11 @@
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { jokerGrid, maskDetails, masks, mastery, addFragment, acceptsJoker } from "./jokers.js?v=6";
-import { duration, waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=12";
+import { duration, waterCards, sunlight, trainingDetails, trainingGrid } from "./training.js?v=13";
 import { courseGrid, courseDetails } from "./course-ui.js?v=6";
 import { quietCards } from "./quiet-catalog.js?v=1";
 import { quietDetails, quietGrid, copiesLeft } from "./quiet.js?v=5";
 import { courses, courseAvailable, fragmentsNeeded, fragmentsOf, toAsset } from "./game.js?v=24";
-import { momentArt, momentImage, rarity, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=9";
+import { momentArt, momentImage, rarity, momentCards, momentLevel, momentCopies, momentMax, momentCost, momentGrid, momentDetails } from "./moments.js?v=10";
 
 export const categories = [
   ["courses", "Курсы", "courses"], ["moments", "Моменты", "wishes"],

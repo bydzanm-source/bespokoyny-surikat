@@ -13,7 +13,7 @@ import { chapters, storyChoices } from "./story-book.js?v=1";
 import { mountStory, storyAlbum } from "./story-ui.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=13";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=14";
 import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
@@ -22,12 +22,12 @@ import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
 import { mountDaily, mountDiary } from "./moment-diary.js?v=5";
 import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=3";
-import { grantTraining, oasisCount } from "./training.js?v=12";
+import { grantTraining, oasisCount } from "./training.js?v=13";
 import { dayStage } from "./day-stage.js?v=7";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=22";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=23";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
@@ -51,11 +51,11 @@ import {
   buyChest, chestCount, chestLimit, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
   levelRewards, levelRewardState, openChest,
   recordCraft, recordSteps, repairDig, startDig, stepsOn, wishCrowns
-} from "./adventure.js?v=35";
+} from "./adventure.js?v=36";
 import {
   uiIcon, chestArt, crownArt, crownBadge, digView, hasMissionPrize, levelsView, lootSummary, missionActivities, missionsView, prettyCount, rewardSparks,
   trailView, updateMissionSteps, updateMissionTimers, updateTrailMap, updateWalkRing, walkRing
-} from "./adventure_ui.js?v=45";
+} from "./adventure_ui.js?v=46";
 
 const screen = document.querySelector("#screen");
 const tabs = document.querySelector("#tabs");
@@ -3024,7 +3024,7 @@ function adventureClick(button, keyboard) {
     refreshAdventure();
     if (reward) showLoot(period.startsWith("week:") ? "Награды недели" : "Награды дня", reward, true);
   } else if (button.hasAttribute("data-dig-start")) {
-    if (startDig(profile, day, screen.querySelector("[name=clue]:checked").value)) saveProfile(profile);
+    if (startDig(profile, day)) saveProfile(profile);
     refreshAdventure();
     if (keyboard) screen.querySelector("[data-dig-cell]")?.focus({ preventScroll: true });
   } else if (cell != null) {
@@ -3037,7 +3037,7 @@ function adventureClick(button, keyboard) {
     refreshAdventure();
     if (repaired && keyboard) screen.querySelector("[data-dig-down], [data-dig-cell]:not(:disabled)")?.focus({ preventScroll: true });
   } else if (button.hasAttribute("data-dig-down")) {
-    if (descendDig(profile, screen.querySelector("[name=clue]:checked").value)) saveProfile(profile);
+    if (descendDig(profile)) saveProfile(profile);
     refreshAdventure();
     if (keyboard) screen.querySelector("[data-dig-cell]")?.focus({ preventScroll: true });
   } else if (button.hasAttribute("data-dig-finish")) {
