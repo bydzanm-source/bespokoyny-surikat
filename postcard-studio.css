@@ -70,13 +70,6 @@
 .postcard-album-entry b { margin-left:auto; }
 .postcard-album-entry img,.postcard-home-entry img { width:26px;height:26px;object-fit:contain; }
 .postcard-home-entry { margin:9px auto 12px;display:flex;align-items:center;justify-content:center;gap:7px;width:min(78%,330px); }
-.cave-footer-actions {
-  display:grid;grid-template-columns:1.04fr 1fr;gap:8px;width:min(100%,520px);
-  margin:0 auto 6px;align-items:center;
-}
-.cave-footer-actions .wishes-button { width:100%;margin:0;min-height:50px;font-size:clamp(17px,5vw,25px); }
-.cave-footer-actions .red-bell { right:5px; }
-.cave-footer-actions .postcard-home-entry { width:100%;margin:0;min-height:50px;padding:4px 5px;font-size:clamp(13px,3.8vw,18px); }
 .studio-success { position:relative; }
 .studio-fresh-seal {
   position:absolute;display:grid;place-items:center;top:51px;left:calc(50% + 28px);
@@ -151,3 +144,25 @@
 @keyframes postal-reveal { from{opacity:0;transform:translateY(38px) scale(.59) rotate(-7deg)} 72%{opacity:1;transform:translateY(-4px) scale(1.02)} to{transform:none} }
 @keyframes postal-retire { to{opacity:0;translate:-50% -2%;scale:.69} }
 .postal-ship .postal-paper { transform:translateY(17px); }
+
+
+.room-right-hud { display:grid;justify-items:end;gap:7px;min-width:0; }
+.home .postcard-home-entry {
+  pointer-events:auto;position:relative;overflow:hidden;isolation:isolate;
+  width:auto;min-width:80px;min-height:44px;margin:0;padding:4px 10px 4px 6px;gap:5px;
+  color:#fff1cf;background:linear-gradient(145deg,#603d56,#2c2347 80%);
+  border:1px solid #e8bb78;border-radius:12px;
+  box-shadow:inset 0 1px #fff3,0 3px #21152b,0 4px 8px #170f2477;
+  font:850 14px/1 Jost,sans-serif;
+}
+.home .postcard-home-entry::after {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(110deg,transparent 30%,#ffdfa03c 48%,transparent 66%);
+  transform:translateX(-110%);
+}
+.home .postcard-home-entry img { width:22px;height:22px;filter:drop-shadow(0 1px 3px #e6b36985); }
+@media(prefers-reduced-motion:no-preference) {
+  .home .postcard-home-entry::after { animation:cave-mail-glint 8s 1.4s ease-in-out infinite; }
+}
+@keyframes cave-mail-glint { 0%,72%{transform:translateX(-110%)} 89%,100%{transform:translateX(110%)} }
+.home .room-dialogue { top:113px; }

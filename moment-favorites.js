@@ -1,4 +1,4 @@
-import { sprite, syncProfile } from "./game.js?v=24";
+import { sprite, syncProfile } from "./game.js?v=25";
 import { momentCards } from "./moments.js?v=9";
 import { momentPhrases } from "./moment-phrases.js?v=1";
 

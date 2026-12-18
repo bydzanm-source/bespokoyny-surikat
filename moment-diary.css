@@ -38,3 +38,4 @@
   .diary-leaf,.diary-leaf::after,.diary-keepsake,.diary-keepsake i { animation:none!important }
   .diary-leaf.ink-arrival::after { display:none }
 }
+.diary-question { margin:13px 0 16px; }

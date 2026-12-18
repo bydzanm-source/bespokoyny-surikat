@@ -1,4 +1,5 @@
-import { awardPracticeMedal, medalAlbum, medalMarkup, lightPracticeMedal, medalPose, flyPracticeMedal, mountMedalInbox } from "./practice-medals.js?v=2";
+import { trophyId, unlockPracticeTrophy, trophyProgress, trophyCeremony, animateTrophyCeremony } from "./practice-trophy.js?v=1";
+import { awardPracticeMedal, earnedPracticeMedals, medalAlbum, medalMarkup, lightPracticeMedal, medalPose, flyPracticeMedal, mountMedalInbox } from "./practice-medals.js?v=3";
 import { practiceLevel } from "./practice-levels.js?v=1";
 import { playPracticeLevel } from "./practice-level-play.js?v=1";
 import { mountPostcards, postcardShelf, mountPostcardArrival } from "./postcard-studio.js?v=2";
@@ -11,28 +12,28 @@ import { chapters, storyChoices } from "./story-book.js?v=1";
 import { mountStory, storyAlbum } from "./story-ui.js?v=1";
 import { fuse, deliverCraft, installCraft } from "./craft.js?v=4";
 import { mountFrames, extendFrame } from "./card-frames.js?v=2";
-import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=11";
+import { rememberArrival, latestArrival, markArrivals, watchArrivals, rememberItems, watchItems, focusItem } from "./card-arrivals.js?v=12";
 import { collectLoot } from "./chest-collect.js?v=4";
 import { openWave } from "./chest-wave.js?v=1";
 import { launchDrop } from "./chest-drop.js?v=1";
 import { masks, mastery, maskLevel, upgradeMask, acceptsJoker, jokerPrompt } from "./jokers.js?v=5";
 import { revealMask, castJoker, shardArt } from "./joker-fx.js?v=2";
 import { animateOasis } from "./oasis-land.js?v=1";
-import { mountDaily, mountDiary } from "./moment-diary.js?v=3";
-import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=1";
-import { grantTraining, oasisCount } from "./training.js?v=7";
-import { dayStage } from "./day-stage.js?v=6";
+import { mountDaily, mountDiary } from "./moment-diary.js?v=5";
+import { mountFavorites, mountPhraseFavorite, mountGuideFavorites } from "./moment-favorites.js?v=2";
+import { grantTraining, oasisCount } from "./training.js?v=11";
+import { dayStage } from "./day-stage.js?v=7";
 import { paintTraining, celebrateTraining } from "./training-art.js?v=3";
 import { paintCourse, celebrateCourse } from "./course-art.js?v=2";
 import { coursePortrait, completeExercise, lessonCopies, revealCourse } from "./course-ui.js?v=6";
-import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=20";
+import { cards, cardGrid, cardGuide, cardDetails, status, upgradeCard, collectionHeader, collectionGroup } from "./cards.js?v=21";
 import { practice } from "./practice.js?v=13";
 import { animateGrowth, animateCardArt, previewArt } from "./moment-growth.js?v=10";
 import { animateQuietUpgrade, paintQuiet } from "./quiet-art.js?v=2";
 import { quietPlayer } from "./quiet-player.js?v=2";
 import { saveQuietPosition } from "./quiet.js?v=5";
 import { momentArt, momentImage, momentProgram, dailyMoment, momentLevel, momentPhrase, momentMax, grantMomentCopy } from "./moments.js?v=9";
-import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
+import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=2";
 import { sparkle, revealCards } from "./effects.js?v=3";
 import {
   allWishes, availableOptions, bundles, buyBundle, buyMarketItem, buyItem, catalog, chapterOn, chatMemory,
@@ -42,8 +43,8 @@ import {
   courseAvailable, coursePrice, fragmentsNeeded, fragmentsOf, lessonAvailable, marketItemBought, marketOffers, marketSeconds, marketWindow, nextEquipment, planDailyLesson,
   loadProfile, localDay, maskOn, memories, moodOf, profileStorageKey, quantityOf, regularOffer, saveProfile as persistProfile, sprite, syncProfile, toAsset,
   unlockCourse, upgradeEquipment, visitDay, walkGoal, wardrobeSlots, wishCount, wishHappiness, wishes, wishesOn
-} from "./game.js?v=24";
-import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=34";
+} from "./game.js?v=25";
+import { mountBurrow, paintBurrow, paintDiscoveries, paintItemPreview } from "./scene.js?v=35";
 import { animateMeerkat, meerkatArt } from "./meerkat.js?v=11";
 import {
   buyChest, chestCount, chestLimit, chestTypes, claimLevelReward, claimMissionRewards, dailyCrownGoal, descendDig, digCell, earnedCrowns, finishDig,
@@ -558,9 +559,11 @@ function home() {
         <span class="level-track" aria-hidden="true"><span style="--level-fill:${milestoneProgress}%"></span></span>
       </button>
       ${walkRing()}</div>
-      <div class="room-wallet">
+      <div class="room-right-hud"><div class="room-wallet">
         <button class="bubble" type="button" data-go="shop" aria-label="Звёзды ${profile.stars}, открыть магазин">${uiIcon("stars")}<b data-balance="stars">${profile.stars}</b></button>
         <button class="bubble crystal-bubble" type="button" data-go="shop" data-filter="crystals" aria-label="Кристаллы ${profile.crystals}, открыть магазин">${uiIcon("crystals")}<b data-balance="crystals">${profile.crystals}</b></button>
+      </div>
+      <button class="postcard-home-entry" type="button" data-go="postcard-studio" aria-label="Почта пещеры">${uiIcon("postcard")}<span>Почта</span></button>
       </div>
     </div><div class="room-dialogue" aria-live="polite">${celebrate
     ? companionMarkup({ line: "Как здорово, что мы всё выполнили! Ты большой молодец!" })
@@ -571,12 +574,9 @@ function home() {
       <div class="stat-row">${statControl("vitality", profile.vitality)}${statControl("happiness", profile.happiness)}</div>
       <div class="stat-row">${statControl("craft")}${statControl("faith")}</div>
     </div>
-    <div class="cave-footer-actions">
     <button type="button" class="wishes-button" data-go="missions" aria-label="${missionsLabel}">ХОТЕЛКИ
       ${mask !== allWishes || prize ? '<span class="red-bell" aria-hidden="true"></span>' : ""}
     </button>
-    <button class="secondary postcard-home-entry" type="button" data-go="postcard-studio">${uiIcon("postcard")} Почта пещеры ›</button>
-    </div>
   </div>`;
   const room = screen.querySelector(".room");
   updateWalkRing(room.querySelector(".walk-ring"), stepsOn(profile, day));
@@ -677,13 +677,12 @@ function missionPage() {
     ${hasDoubleStars(profile, day) ? '<p class="note">✦ Сегодня звёзды ×2</p>' : ""}
     <div class="mission-tasks">${daily.map((wish) => {
       const done = (mask & wish.bit) !== 0;
-      const water = wish.bit === 2 && (!done || profile.exerciseDays[day] === "positive");
+      const water = wish.bit === 2;
       const hint = water ? (done ? "Позитивная психология" : "Выполни упражнение из «Позитивной психологии»") : wish.id === "lesson" ? lessonOn(profile, day).title : wish.hint;
       return `<article class="mission-task mission-wish ${done ? "is-done" : ""}" data-wish="${wish.id}" data-crown-task="wish-${wish.bit}">
         <span class="mission-wish-art task-icon-art">${water ? '<img src="./assets/cave_oasis.svg" alt="">' : uiIcon(({affirmation:"faith",gratitude:"happiness",lesson:"courses"})[wish.id] ?? wish.id)}</span>
         <div><h3>${wish.title}</h3><small>${hint}</small> ${crownBadge(wishCrowns[wish.bit])}</div>
-        ${done ? '<span class="mission-claimed" aria-label="Выполнено">✓</span>' : water ? '<button data-group="positive">К упражнению</button>' : `<button type="button" data-go="${wish.id}" aria-label="Выполнить · ${wish.title}">Выполнить</button>`}
-        ${water && !done ? `<button class="oasis-alternative" data-go="${wish.id}">Или ${wish.hint.toLowerCase()}</button>` : ""}
+        ${done ? '<span class="mission-claimed" aria-label="Выполнено">✓</span>' : water ? '<button data-group="positive">К упражнениям</button>' : `<button type="button" data-go="${wish.id}" aria-label="Выполнить · ${wish.title}">Выполнить</button>`}
       </article>`;
     }).join("")}${missionActivities(profile, day)}</div>
     <div class="wish-mascot" aria-live="polite">
@@ -875,9 +874,8 @@ function courses() {
   const oasis = screen.querySelector("[data-landscape]");
   if (!oasis) return;
   const stopLandscape = animateOasis(oasis,oasisCount(profile));
-  const stopDaily = mountDaily(screen.querySelector("[data-daily-host]"),profile,openDayQuestion,()=>navigate("moment-diary"));
   const stopFavorites = mountFavorites(screen.querySelector("[data-favorites-host]"),profile,saveProfile);
-  clean = () => { stopDaily?.(); stopFavorites?.(); stopLandscape(); };
+  clean = () => { stopFavorites?.(); stopLandscape(); };
 }
 
 function openDayQuestion(id,index) {
@@ -1215,10 +1213,13 @@ function practiceCompletion(host,card,index,bonus,selectNext,mastered=false) {
   return stop;
 }
 
-function showPracticeResult(card,index,bonus,title="Практика завершена!",extra="",mastered=false) {
+function showPracticeResult(card,index,bonus,title="Практика завершена!",extra="",mastered=false,trophy=false) {
   let continued=false;
   showDialog(title,`<div class="practice-completion"></div>${extra}`,"К карте",()=>{
-    if(!continued && activeCard===card && ["practice","wash","treat"].includes(route)) navigate("card");
+    if(!continued && activeCard===card && ["practice","wash","treat"].includes(route)) {
+      navigate("card");
+      if(trophy && !dialog.hasAttribute("data-open-trophy"))showPracticeTrophy();
+    }
   });
   const stop=practiceCompletion(dialog.querySelector(".practice-completion"),card,index,bonus,next=>{
     continued=true;
@@ -1231,6 +1232,8 @@ function showPracticeResult(card,index,bonus,title="Практика завер�
     heading.focus({preventScroll:true});
     dialog.scrollTop=0;
     deliverPracticeMedal(activeCard,()=>{continued=true;});
+    if(trophy) dialog.querySelector("[data-medal-destination]").insertAdjacentHTML("afterend",
+      '<button class="primary wide" type="button" data-practice-trophy>Вручается кубок ›</button>');
   }
   dialog.addEventListener("close",stop,{once:true});
 }
@@ -1469,13 +1472,10 @@ function finishPractice(level=momentLevel(profile,activeCard)) {
   syncProfile(profile);
   recordPractice(profile,activeCard,level);
   const mastered=awardPracticeMedal(profile,activeCard);
+  const trophy=mastered && unlockPracticeTrophy(profile,earnedPracticeMedals(profile,cards).length);
   const bonus = activeCard.id==="hike" ? 0 : grantTraining(profile,activeCard,localDay());
-  const reward = ["wash","treat"].includes(activeCard.id) && finishWish(profile,localDay(),activeCard.id);
-  if(reward){lastWish=reward.id;if(reward.miracle)miraclePending=true;}
-  const previous=profile.memoryKeys;
   saveProfile(profile);
-  const memory=reward && memories.find(item=>profile.memoryKeys.includes(item.id) && !previous.includes(item.id));
-  showPracticeResult(activeCard,level,bonus,mastered ? "Все семь уровней пройдены!" : undefined,reward ? rewardMarkup(reward,memory) : "",mastered);
+  showPracticeResult(activeCard,level,bonus,mastered ? "Все семь уровней пройдены!" : undefined,"",mastered,trophy);
 }
 
 function care(training = false) {
@@ -1674,6 +1674,25 @@ function deliverPracticeMedal(card,beforeOpen) {
   dialog.addEventListener("close",cancel,{once:true});
 }
 
+function showPracticeTrophy() {
+  syncProfile(profile);
+  const medals=earnedPracticeMedals(profile,cards);
+  if(!quantityOf(profile,trophyId))return;
+  const celebrate=!profile.practiceTrophyPresented;
+  if(celebrate){
+    profile.practiceTrophyPresented=true;
+    saveProfile(profile);
+    const entry=screen.querySelector(".practice-trophy-progress [data-practice-trophy]");
+    if(entry)entry.textContent="Открыть кубок ›";
+  }
+  showDialog("Кубок мастера практик",trophyCeremony(profile,medals,celebrate),"Закрыть");
+  const heading=dialog.querySelector("h2");
+  heading.tabIndex=-1;
+  heading.focus({preventScroll:true});
+  dialog.scrollTop=0;
+  if(celebrate)dialog.addEventListener("close",animateTrophyCeremony(dialog,chestChime),{once:true});
+}
+
 function showPracticeMedal(card, earnedNow=false) {
   showDialog("Медаль практики",`${earnedNow?`<div class="practice-medal-pet">${meerkatArt(profile.outfit,"happy","")}</div>`:""}${medalMarkup(card,earnedNow)}`,"Готово");
   if(!earnedNow)return;
@@ -1693,11 +1712,14 @@ function updateAlbumProfile(write) {
 
 function albumPage() {
   const count = profile.memoryKeys.length;
+  const medals=earnedPracticeMedals(profile,cards).length;
+  if(unlockPracticeTrophy(profile,medals))saveProfile(profile);
   screen.innerHTML = `<section class="page album">
     ${back("profile", "В профиль")}
     <header class="album-head"><div><h1>Альбом пещеры</h1><p>${count} из ${memories.length} воспоминаний</p></div>${uiIcon("album")}</header>
     ${storyAlbum(profile)}
     ${postcardShelf(profile)}
+    ${trophyProgress(profile,medals)}
     ${medalAlbum(profile,cards)}
     <section class="scene-book">
       <h2>Открытия пещеры <small>${Object.keys(profile.discoveries).length} / ${sceneList.length}</small></h2>
@@ -2949,6 +2971,7 @@ function render(preserveScroll = false) {
     case "course": coursePage(); break;
     case "moment-diary":
       clean = mountDiary(screen,()=>navigate("courses"),profile,saveProfile,diaryArrival);
+      mountDaily(screen.querySelector("[data-daily-host]"),profile,openDayQuestion);
       diaryArrival = undefined;
       break;
     case "album": albumPage(); break;
@@ -3096,15 +3119,20 @@ document.querySelector("#app").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (route==="card" && !button && !event.target.closest(".card-tools,.card-guide")) return foldCard();
   if (!button || button.disabled) return;
+  if (button.hasAttribute("data-practice-trophy")) return showPracticeTrophy();
   if (button.dataset.claimPracticeMedal) {
     const card=cards.find(item=>item.id===button.dataset.claimPracticeMedal);
     syncProfile(profile);
     if(!awardPracticeMedal(profile,card))return render(true);
+    const trophy=unlockPracticeTrophy(profile,earnedPracticeMedals(profile,cards).length);
     saveProfile(profile);
     render(true);
     const cabinet=screen.querySelector(".practice-medal-album");
     if(cabinet)cabinet.open=true;
-    return showPracticeMedal(card,true);
+    showPracticeMedal(card,true);
+    if(trophy)dialog.querySelector("[data-medal-destination]").insertAdjacentHTML("afterend",
+      '<button type="button" class="primary wide" data-practice-trophy>Вручается кубок ›</button>');
+    return;
   }
   if (button.dataset.practiceMedal) {
     const card=cards.find(item=>item.id===button.dataset.practiceMedal);
@@ -3304,6 +3332,24 @@ document.querySelector("#app").addEventListener("click", (event) => {
 dialog.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
+  if (button.hasAttribute("data-practice-trophy")) {
+    dialog.dataset.openTrophy="";
+    dialog.addEventListener("close",()=>{
+      delete dialog.dataset.openTrophy;
+      showPracticeTrophy();
+    },{once:true});
+    dialog.close();
+    return;
+  }
+  if (button.hasAttribute("data-place-practice-trophy")) {
+    syncProfile(profile);
+    if(!equipItem(profile,"shelf",trophyId))return;
+    focusRoomSlot="shelf";
+    roomComment={line:"Вот наше почётное место. В кубке блестят все девять медалей!"};
+    saveProfile(profile);
+    dialog.close();
+    return navigate("home");
+  }
   if (button.dataset.rewardCard) {
     dialog.close();
     if (button.dataset.rewardCard==="wild") {

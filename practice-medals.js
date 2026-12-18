@@ -58,6 +58,8 @@ export function medalMarkup(card,celebrate=false) {
     <strong>${names[card.id]}</strong><small>7 из 7 уровней · медаль в альбоме</small></div>`;
 }
 
+export const earnedPracticeMedals = (profile,cards)=>cards.filter(card=>practice(card) && medal(profile,card));
+
 export function medalAlbum(profile,cards) {
   const entries=cards.filter(practice);
   const count=entries.filter(card=>medal(profile,card)).length;

@@ -1,7 +1,7 @@
 import { sparkle } from "./effects.js?v=3";
-import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=1";
+import { discoveries, groups, inRoom, sceneRoom } from "./discoveries.js?v=2";
 import { caveLight, drawDiscovery } from "./cave-light.js?v=7";
-import { itemById, toAsset } from "./game.js?v=23";
+import { itemById, toAsset } from "./game.js?v=25";
 import { meerkatArt, mountMeerkat, stepLength } from "./meerkat.js?v=11";
 
 const imageCache = new Map();
@@ -372,6 +372,7 @@ export async function paintBurrow(canvas, profile, pieces) {
     if (!art) return;
     const image = art.cloneNode();
     image.alt = "";
+    if(slot==="shelf" && profile.shelf==="practice-trophy")image.className="cave-practice-trophy";
     const anchor = bottom ? "bottom" : "center";
     image.style.cssText = `position:absolute;pointer-events:none;left:${x / 8.5}%;top:${y / 5}%;
       width:${w / 8.5}%;height:${h / 5}%;object-fit:contain;object-position:center ${anchor};

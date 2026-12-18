@@ -65,7 +65,7 @@ export function trainingGrid(profile,selected,status,classic) {
         ${classic ? practiceRibbon(profile,card,level) : ""}
       </button>`;
     }).join("")}</div>`;
-  if (!classic) return heading + (water ? "" : '<div data-daily-host></div>') + grid(selected.filter(card=>card.tasks));
+  if (!classic) return heading + (water ? "" :  '<button type="button" class="secondary wide daily-journal" data-go="moment-diary">Мои моменты ›</button>' ) + grid(selected.filter(card=>card.tasks));
   const groups = [
     ["Хочу сделать паузу", ["pause","breath","erase","kind"]],
     ["Хочу подвигаться", ["hike","eyes","pulse"]],

@@ -1,5 +1,5 @@
 import { journeys } from "./course-catalog.js?v=2";
-import { discoveries } from "./discoveries.js?v=1";
+import { discoveries } from "./discoveries.js?v=2";
 export const outfits = [
   { id: "plain", label: "В белой майке", rarity: "Обычный" },
   { id: "meerkat", label: "Зомбик", rarity: "Редкий" },
@@ -169,8 +169,10 @@ const equipmentPrices = [120, 300, 650];
 const marketItems = [...denItems, ...newItems, ...setItems, ...coachItems, ...equipmentItems];
 const excavationLamp = { id: "excavationlamp", slot: "desk", label: "Светильник из глубин", tier: 3,
   image: "adventure_lamp.png", craftBonus: 3, exclusive: true, description: "Живые кристаллы отбрасывают лиловые и бирюзовые блики. Редкая находка на третьей глубине." };
+const practiceTrophy = { id: "practice-trophy", slot: "shelf", label: "Кубок мастера практик", tier: 3,
+  image: "practice_trophy.png", exclusive: true, description: "Легендарный кубок за девять медалей практик. Золотые блики оживают на полке." };
 export const collectibleItems = [...starterItems.filter((item) => !catalog.some(({ id }) => id === item.id)),
-  ...standardItems, ...contractItems, ...marketItems, excavationLamp];
+  ...standardItems, ...contractItems, ...marketItems, excavationLamp, practiceTrophy];
 export const itemById = (id) => collectibleItems.find((item) => item.id === id);
 export const quantityOf = (profile, id) => profile.inventory[id] ?? 0;
 

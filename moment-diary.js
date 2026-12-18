@@ -1,4 +1,4 @@
-import { syncProfile } from "./game.js?v=24";
+import { syncProfile } from "./game.js?v=25";
 import { sunlight } from "./training.js?v=7";
 import { momentLevel, momentArt } from "./moments.js?v=9";
 import { meerkatArt, mountMeerkat } from "./meerkat.js?v=11";
@@ -8,7 +8,7 @@ export function localDate(now = new Date()) {
   return [now.getFullYear(), String(now.getMonth()+1).padStart(2,"0"), String(now.getDate()).padStart(2,"0")].join("-");
 }
 
-export function mountDaily(host, profile, open, journal) {
+export function mountDaily(host, profile, open) {
   const today = localDate();
   const key = "meerkat-sun-question";
   let preference="";
@@ -21,8 +21,7 @@ export function mountDaily(host, profile, open, journal) {
     const {card,task,index} = pool[(day+Math.max(0,offset))%pool.length];
     host.innerHTML = `<article class="daily-sun" style="--art:url('${momentArt(card,momentLevel(profile,card))}')"><small>Сегодня · ${new Date().toLocaleDateString("ru",{day:"numeric",month:"long"})}</small>
       ${offset<0 ? '<h3>Вопрос на сегодня отложен</h3>' : `<h3>${task[0]}</h3><p>${task[2]}</p>`}
-      <div>${offset<0 ? '<button data-next>Вернуть вопрос</button>' : '<button class="primary" data-answer>Ответить</button><button data-next>Другой вопрос</button><button data-skip>Пропустить</button>'}</div></article>
-      <button class="secondary wide daily-journal" data-journal>Мои моменты</button>`;
+      <div>${offset<0 ? '<button data-next>Вернуть вопрос</button>' : '<button class="primary" data-answer>Ответить</button><button data-next>Другой вопрос</button><button data-skip>Пропустить</button>'}</div></article>`;
     function change(next) {
       offset=next;
       try { localStorage.setItem(key,today+"|"+next); } catch { /* Keep the in-memory choice. */ }
@@ -33,14 +32,13 @@ export function mountDaily(host, profile, open, journal) {
       host.querySelector("[data-answer]").onclick=()=>open(card.id,index);
       host.querySelector("[data-skip]").onclick=()=>change(-1);
     }
-    host.querySelector("[data-journal]").onclick=journal;
   }
   paint();
 }
 
 export function mountDiary(screen, back, profile, saveProfile, arrival) {
   let disposed=false, closeEditor;
-  screen.innerHTML='<section class="page courses deck moment-detail"><button class="deck-back">‹ Моменты</button><header class="moment-heading diary-cover"><h1>Мои моменты</h1><button class="secondary" data-cover></button><div data-cover-confirm hidden><p>Открыть обложку «Полярная ночь» за 2 кристалла?</p><button class="primary" data-buy>Купить за 2 ◆</button> <button class="secondary" data-cancel>Отмена</button></div><small role="status"></small></header><div class="diary-list" aria-live="polite">Открываем дневник…</div></section>';
+  screen.innerHTML='<section class="page courses deck moment-detail"><button class="deck-back">‹ Моменты</button><header class="moment-heading diary-cover"><h1>Мои моменты</h1><button class="secondary" data-cover></button><div data-cover-confirm hidden><p>Открыть обложку «Полярная ночь» за 2 кристалла?</p><button class="primary" data-buy>Купить за 2 ◆</button> <button class="secondary" data-cancel>Отмена</button></div><small role="status"></small></header><section class="diary-question" data-daily-host aria-label="Вопрос дня"></section><div class="diary-list" aria-live="polite">Открываем дневник…</div></section>';
   screen.querySelector(".deck-back").onclick=back;
   const list=screen.querySelector(".diary-list");
   const cover=screen.querySelector(".diary-cover");
