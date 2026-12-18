@@ -1,0 +1,168 @@
+/* Панорама остаётся за заголовком, орнамент продолжается до конца списка. */
+#screen > :is(.missions-page,.inventory,.courses,.shop,.daily-shop,.profile,.album,.story-page,.trail-page) {
+  --horizon: clamp(120px, 39.58vw, 202px);
+  position: relative;
+  isolation: isolate;
+  background: url(./assets/lands/crest.svg), radial-gradient(ellipse 96% 470px at 50% 230px,var(--light),transparent),
+    linear-gradient(115deg,#070e2938,transparent 30% 74%,#0e102e40),var(--deep);
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: var(--horizon);
+    mask-image: linear-gradient(#000 76%, transparent);
+    background: linear-gradient(transparent 62%,var(--deep) 100%),var(--scene) center / cover;
+    pointer-events: none;
+  }
+}
+#screen > .missions-page { --scene: url(./assets/lands/watch.svg); --light: #099d81; --deep: #064453; }
+#screen > .inventory { --scene: url(./assets/lands/vault.svg); --light: #116aa1; --deep: #0b2951; }
+#screen > .courses { --scene: url(./assets/lands/academy.svg); --light: #6841a8; --deep: #211b54; }
+#screen > :is(.shop,.daily-shop) { --scene: url(./assets/lands/bazaar.svg); --light: #ab4935; --deep: #522337; }
+#screen > .profile { --scene: url(./assets/market_peakview.jpg); --light: #343f94; --deep: #151c47; }
+#screen > .album { --scene: url(./assets/market_bridgeart.jpg); --light: #7d4387; --deep: #311d50; }
+#screen > .trail-page { --scene: url(./assets/market_autumnview.jpg); --light: #548641; --deep: #173d3c; }
+#screen > .story-page { --scene: url(./assets/night_glade.jpg); --light: #62467a; --deep: #1b193b; }
+#screen :is(.missions-page,.inventory,.courses,.shop,.daily-shop,.profile,.album,.story-page,.trail-page) h1,
+#screen :is(.mission-panel-head h2,.mission-wishes > h2,.mission-stash h2,.catalog-section h2,
+  .daily-section h2,.story-page > h2,.course-lessons-title) {
+  color: #fff7db;
+  -webkit-text-stroke: .13em #160f32;
+  paint-order: stroke fill;
+  text-shadow: 0 .11em #150e30, 0 4px 7px #080718aa;
+}
+#screen :is(.mission-heading,.inventory > .section-header,.courses:has(.course-list):not(:has(.back)) > h1,
+ .profile > h1,.story-page > h1) {
+  min-height: calc(var(--horizon) - 25px);
+  display: flex;
+  align-items: flex-end;
+}
+#screen :is(.shop > h1,.daily-shop-title,.album-head) {
+  min-height: calc(var(--horizon) - 78px);
+  display: flex;
+  align-items: flex-end;
+}
+#screen .trail-page .trail-heading { padding-top: calc(var(--horizon) - 87px); }
+#screen :is(.mission-panel-head small,.album-head p,.daily-section > p,.courses > p,.trail-heading p,.trail-note,.trail-stats,.trail-test,.reset-wishes) {
+  color: #fff4d8;
+  text-shadow: 0 1px 3px #160e2b;
+}
+#screen .courses:has(.back) h1 { margin-top: 40px; }
+#screen .mission-panel-head { margin: 0 2px 6px; align-items: center; }
+#screen .mission-panel-head small { background: #05142c8c; padding: 3px 7px; border-radius: 6px; }
+#screen .mission-panel { margin-bottom: 18px; }
+#screen .inventory-groups, #screen .course-list { gap: 14px; }
+#screen .inventory-group { background: linear-gradient(#0b203dda,#104067aa); }
+#screen .contract-launch { background: linear-gradient(94deg,#361c3f 6%,#532457de 56%,#2d164144),url(./assets/adventure_excavation.jpg) right 60% / cover; }
+#screen .course-tile {
+  background: linear-gradient(95deg,#0b1842f5,#202159bf 63%,#120c2b33),var(--lesson-art) center 46% / cover;
+}
+.course-tile:nth-child(3n+1) { --lesson-art: url(./assets/market_bridgeart.jpg); }
+.course-tile:nth-child(3n+2) { --lesson-art: url(./assets/market_peakview.jpg); }
+.course-tile:nth-child(3n) { --lesson-art: url(./assets/market_galaxyart.jpg); }
+#screen .shop-feature { background: linear-gradient(100deg,#331633,#761f45b3,transparent),url(./assets/market_autumnview.jpg) center/cover; }
+#screen .profile :is(.profile-hero,.wallet-card,.profile-chat,.profile-album,.profile-progress,.profile-collection) {
+  --rim-light: #ffdb79;
+  --rim-base: #a45b25;
+  background: linear-gradient(120deg,#0e2252f5,#16205655),url(./assets/market_galaxyart.jpg) center/cover;
+  color: #fff4e6;
+  text-shadow: 0 1px 3px #201442;
+}
+#screen .profile :is(.profile-album small,.profile-metrics small,.profile-collection .muted,.recent-items small) { color: #f9f0ff; }
+#screen .profile-metrics strong { color: #ffeaad; }
+#screen .task-page, #screen .lesson-screen {
+  background: linear-gradient(#fff0ccf5,#f0e2d9ed),url(./assets/night_glade.jpg) center/cover;
+  box-shadow: inset 0 0 40px #ac582633;
+}
+#screen .lesson-screen { background: linear-gradient(#f5eeffef,#d4e4fff7),url(./assets/market_galaxyart.jpg) center/cover; }
+#screen .chat { background: linear-gradient(#12153569,#130e2bad),url(./assets/market_bridgeart.jpg) center/cover; }
+#screen :is(.chat-status,.chat-status button) { color: #fff6d8; }
+#screen .level-cover { background: linear-gradient(transparent,#1a1638cd),var(--scene,url(./assets/lands/watch.svg)) center 40%/cover; }
+#screen .level-page { background: url(./assets/lands/crest.svg),linear-gradient(#143f62,#332256 60%,#1d1440); }
+#screen .dig-page { background-image: linear-gradient(#100d28b8,#190e27dc),url(./assets/adventure_excavation.jpg); background-size: cover; background-position: center; }
+#screen .home { background: url(./assets/lands/crest.svg),radial-gradient(ellipse at 50% 87%,#374292,transparent 48%),#11122d; }
+#screen .intro { background: url(./assets/lands/crest.svg),linear-gradient(#171737,#401c45); }
+@media (prefers-reduced-motion:no-preference) {
+  #screen :is(.story-scene,.dig-cover,.trail-map,.welcome,.intro-hero,.profile-hero,.shop-feature,.course-tile,.contract-launch,.level-cover,.chat .messages) {
+    position: relative;
+    isolation: isolate;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: radial-gradient(circle at 75% 24%,#fffda5 1px,#ffac2466 2px,transparent 6px),
+        radial-gradient(circle at 15% 50%,#fffaca 1px,transparent 3px),radial-gradient(circle at 42% 72%,#ffffff 1px,transparent 3px);
+      background-size: 154px 114px,107px 146px,178px 122px;
+      animation: lantern-dust 7s ease-in-out infinite alternate;
+    }
+  }
+  #screen :is(.course-tile:nth-child(even),.shop-feature)::before { animation-delay: -3s; }
+  #screen :is(.profile-hero,.shop-feature,.contract-launch,.course-tile,.mission-panel-body,.wallet-card,.level-ready .level-chest,.legendary-promo,.inventory-cell.equipped)::after { animation-duration: 10.4s; }
+  .chest-shut .loot-chest::after { animation-duration: 7.2s; }
+  .chest-feature .chest-card-art::after,.chest-card-grid .chest-card-art::after { animation-duration: 1.06s; }
+  .level-ready .level-chest > .loot-chest { animation-duration: 4.8s; }
+}
+@keyframes lantern-dust {
+  from { background-position: 0 20px,0 6px,0 0; opacity: .16; }
+  to { background-position: 12px -23px,-10px -12px,8px -29px; opacity: .8; }
+}
+
+@media (max-width: 359px) {
+  #screen .mission-panel-head h2 { font-size: 14px; white-space: nowrap; }
+  #screen .mission-panel-head small { padding-inline: 4px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #screen > :is(.missions-page,.level-page) { --scene: url(./assets/lands/watch-still.svg); }
+  #screen > .inventory { --scene: url(./assets/lands/vault-still.svg); }
+  #screen > .courses { --scene: url(./assets/lands/academy-still.svg); }
+  #screen > :is(.shop,.daily-shop) { --scene: url(./assets/lands/bazaar-still.svg); }
+}
+
+/* The cave keeps its own controls. Other pages scroll below the balance. */
+#player-bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 7px;
+  padding: 5px 12px 7px;
+  background: linear-gradient(#36214c,#161531);
+  border-bottom: 2px solid #df9946;
+  color: #fff6dd;
+  font: 900 clamp(14px,4vw,17px)/1.1 Jost,var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+#player-bar > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 3px 9px;
+  border: 2px solid #130f26;
+  border-radius: 11px;
+  background: linear-gradient(#383462,#191839);
+  box-shadow: inset 0 0 0 1px #ffdc84,inset 0 4px #fff2,0 2px #0e0a1e;
+  text-shadow: 0 2px #160c29;
+  white-space: nowrap;
+  color: inherit;
+  font: inherit;
+}
+#player-bar > :first-child { margin-right: auto; background: linear-gradient(#34588c,#17254a); }
+#player-bar > :last-child { background: linear-gradient(#58376b,#281b48); box-shadow: inset 0 0 0 1px #dc9bfc,inset 0 4px #fff2,0 2px #0e0a1e; }
+#player-bar .ui-icon { width: 23px; height: 23px; }
+#player-bar b { font-weight: inherit; }
+#player-bar button:active { translate: 0 2px; }
+@media (max-width: 360px) {
+  #player-bar { padding-inline: 6px; gap: 4px; font-size: 13px; }
+  #player-bar > * { padding-inline: 5px; gap: 3px; }
+}
+#player-bar, .home .room-wallet { flex-wrap: wrap; }
+.home .room-wallet { justify-content: flex-end; }
+@media (max-width: 380px) {
+  .home .room-wallet .bubble { padding-inline: 5px; gap: 2px; font-size: 12px; }
+  .home .level-meter .level-line { flex-wrap: wrap; gap: 1px 5px; }
+  .home .level-meter .level-line b { white-space: nowrap; }
+}

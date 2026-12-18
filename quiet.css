@@ -1,0 +1,56 @@
+.quiet-heading { display:flex; align-items:center; justify-content:space-between; margin: 12px 0; }
+.quiet-heading h2 { font-size:19px; margin:0; color:#fff1cf; }
+.quiet-heading span { font-size:13px; color:#ebddff; }
+.quiet-grid .moment-card { aspect-ratio: 1.24; padding: 0; }
+.quiet-grid .moment-art :is(img,canvas),.quiet-detail .moment-hero :is(img,canvas) {
+  padding: 0;
+  object-fit: cover;
+}
+.quiet-grid .moment-art::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 38%;
+  background: linear-gradient(transparent,#0b0b23d9 62%,#111027);
+}
+.quiet-grid .moment-card strong {
+  position:absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  font: 800 clamp(12px,3.45vw,16px)/1.2 var(--serif);
+  color: #fff3d4;
+  text-shadow: 0 2px 2px #140b28;
+}
+.quiet-grid .moment-card .moment-copies { top:7px; bottom:auto; }
+.quiet-detail .moment-hero { width: min(100%,358px); aspect-ratio: 1.55; }
+.quiet-detail .moment-panel { padding: 13px; }
+.moment-growth.quiet-reveal canvas { margin: 14px 0; aspect-ratio: 3/2; border-radius: 16px; }
+.quiet-player .moment-hero { width: min(100%, 341px); }
+.quiet-player .quiet-title { font-size: clamp(19px,5.4vw,25px); text-align:center; margin:5px 0 10px; }
+.quiet-player .moment-panel { text-align:center; }
+.quiet-player .quiet-text { font-size:17px; line-height:1.55; margin:10px 0; }
+.quiet-player .quiet-clock { display:flex; align-items:center; gap:9px; font-size:13px; font-variant-numeric:tabular-nums; }
+.quiet-clock input { flex:1; width:0; height:34px; margin:0; accent-color:var(--moment-rim); }
+.quiet-controls,.quiet-options { display:flex; gap:9px; align-items:center; justify-content:center; margin:9px 0; }
+.quiet-controls button:not(.primary),.quiet-options button {
+  min-height:44px;
+  min-width:44px;
+  border-radius:14px;
+  background:#27204a;
+  border:1px solid #9a8acb;
+  color:#efeaff;
+  font-weight:800;
+}
+.quiet-controls button:not(.primary) { font-size:26px; }
+.quiet-controls .primary { flex:1; font-size:17px; min-height:46px; padding-inline:4px; }
+.quiet-options button { flex:1; font-size:14px; }
+.quiet-options [aria-pressed=true] { border-color:var(--moment-rim); color:var(--moment-rim); background:#100e26; }
+.quiet-player details { text-align:left; font-size:15px; line-height:1.55; margin-top:15px; }
+.quiet-player summary { cursor:pointer; color:#ffdd9f; }
+.quiet-player .quiet-rhythm { color:var(--moment-rim); font-size:21px; font-weight:800; }
+.quiet-rhythm span { display:inline-block; width:15px; height:15px; border-radius:50%; margin-right:12px; background:currentColor; box-shadow:0 0 13px currentColor; }
+@media (max-height:680px) {
+  .quiet-player .moment-hero { width: min(100%, 36dvh); }
+  .quiet-player .quiet-text { font-size:15px; }
+}
