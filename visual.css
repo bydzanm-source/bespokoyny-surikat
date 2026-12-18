@@ -210,9 +210,18 @@ body { font-family: var(--serif); font-weight: 600; background: radial-gradient(
 .walk-ring-inner img { width: 23px; height: 22px; object-fit: contain; }
 .walk-ring-inner strong { margin-top: 0; font-size: 12px; }
 .home .room-dialogue { z-index: 4; }
-.home .room-dialogue .speech { --quote-left: 69px; --quote-width: calc(100% - var(--quote-left) - 9px); }
 .speech { border: 1px solid #edd4ac; background: var(--parchment); box-shadow: 0 4px 12px #2f181e3c; }
-.speech::after { background: #f6e8d4 !important; }
+.speech:not(.companion-speech)::after { background: #f6e8d4; }
+#app .home .companion-speech {
+  border:1px solid #e9c99088;
+  background:#251a35d6;
+  backdrop-filter:blur(8px);
+  box-shadow:inset 0 1px #fff2,0 3px 9px #160c2559;
+  color:#fff6e8;
+}
+.home .companion-speech::after { width:12px; height:8px; bottom:-7px; background:#251a35d6; }
+.home .companion-speech strong { color:#f2cb8e; }
+.home .companion-close { color:#f4dfbb; }
 .companion-action { color: #633e28; background: #ffe5b8; }
 .home .daily-shop-door {
   z-index: 3; left: 13px; bottom: 11px; width: 56px; height: 56px;

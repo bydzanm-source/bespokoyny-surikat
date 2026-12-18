@@ -237,9 +237,6 @@ h2 { font-size: 24px; }
 }
 .speech.stage-reply p { font-size: clamp(17px, 4.7vw, 21px); }
 @keyframes bubble-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-.room-dialogue .speech { top: 69px; border-radius: 17px; padding: 11px 14px; }
-.room-dialogue .speech strong { padding-right: 28px; overflow-wrap: anywhere; }
-.room-dialogue .speech p { font-size: clamp(16px, 4.6vw, 19px); margin: 2px 0; }
 .companion-close { position: absolute; top: 0; right: 1px; width: 42px; height: 38px; color: var(--muted); font-size: 23px; line-height: 1; }
 .companion-action { min-height: 38px; margin-top: 4px; padding-inline: 10px; border-radius: 11px; color: #583573; background: #ede0f3; font-size: 13px; font-weight: 750; }
 .bowl { position: absolute; width: 36%; left: 69%; top: 72%; transform: translateX(-50%); overflow: hidden; }
@@ -781,23 +778,33 @@ button:where(:not(.room-pet, .bowl, .foam-bubble, .welcome-button, .wishes-butto
 .home .room-dialogue {
   position: absolute;
   z-index: 2;
-  inset: 57px 0 calc(var(--room-pet-floor) + var(--room-pet-size) + 9px);
+  inset: 113px 0 min(calc(var(--room-pet-floor) + var(--room-pet-size) + 9px), calc(100% - 247px));
   pointer-events: none;
 }
-.home .room-dialogue .speech {
-  top: auto; bottom: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 6px;
-  max-height: 100%; padding: 7px 10px;
-  pointer-events: auto;
+.home .room-dialogue .companion-speech {
+  --quote-width: min(calc(100% - 74px), 262px);
+  --quote-left: calc(100% - var(--quote-width) - 9px);
+  top:auto; bottom:0;
+  display:flow-root;
+  min-height:44px; padding:4px 9px;
+  pointer-events:auto;
 }
-.home .room-dialogue .speech strong {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.home .companion-speech strong {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:750 11px/1.1 Jost,sans-serif;
 }
-.home .room-dialogue .speech p { min-height: 0; overflow: auto; font-size: clamp(15px, 4vw, 17px); }
-.home .room-dialogue .companion-action { margin: 0; max-width: 110px; line-height: 1.15; }
+.home .companion-speech p {
+  overflow-wrap:anywhere;
+  margin:2px 0 0; font:650 clamp(13px,3.8vw,15px)/1.25 Nunito,sans-serif;
+}
+.home .companion-speech .companion-close {
+  position:relative; float:right; right:auto; margin:-4px -9px 0 3px;
+  width:38px; min-height:44px; font-size:19px;
+}
+#app .home .companion-speech .companion-action {
+  max-width:100%; margin:2px 0 1px; padding-block:4px;
+  font-size:12px; line-height:1.15;
+}
 
 .profile-album { width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid #dec9e8; border-radius: 16px; background: linear-gradient(115deg, #f1e3f7, #f9e4d8); text-align: left; }
 .profile-album > .ui-icon { width: 36px; height: 36px; }

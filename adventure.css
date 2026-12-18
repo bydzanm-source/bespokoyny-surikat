@@ -20,7 +20,6 @@
   border-radius: inherit; background: #f2f7e8; line-height: 1; }
 .walk-ring-inner span { font-size: 15px; }
 .walk-ring-inner strong { margin-top: 3px; font-size: 10px; }
-.home .room-dialogue .speech { --quote-left: 72px; --quote-width: calc(100% - var(--quote-left) - 10px); }
 .dig-door {
   position: absolute; z-index: 2; right: 9px; bottom: 10px; display: flex; gap: 7px; align-items: center;
   min-height: 43px; padding: 5px 10px; border: 1px solid #e8af66; border-radius: 14px; color: #fff2ca;
@@ -404,7 +403,6 @@
 @keyframes music-notes { 50% { opacity: 1; transform: translateY(-12px); } }
 @media (max-width: 340px) {
   .home { padding-inline: 9px; }
-  .home .room-dialogue .speech { --quote-left: 68px; }
   .dig-board { gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
