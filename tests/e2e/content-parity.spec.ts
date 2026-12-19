@@ -121,6 +121,10 @@ test("a moment answer is saved and can be reopened in the diary", async ({
   await expect(
     page.getByRole("heading", { name: "Мои моменты" }),
   ).toBeVisible();
+  const background = await page
+    .locator(".daily-sun")
+    .evaluate((node) => getComputedStyle(node, "::before").backgroundImage);
+  expect(background).toContain(new URL("assets/training/", page.url()).href);
   await expect(page.locator(".diary-list")).toContainText(
     "Сегодня нашёл время для спокойной прогулки.",
   );

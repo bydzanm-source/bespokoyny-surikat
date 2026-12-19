@@ -23,6 +23,12 @@ test("all main sections load without broken scripts or assets", async ({
   page.on("pageerror", (error) => errors.push(error.message));
   const game = page;
   await expect(page.locator("iframe")).toHaveCount(0);
+  if (process.env.PLAY_TEST_BUILD || process.env.PLAY_TEST_URL) {
+    const missing = await page.request.get(
+      "./assets/__missing_release_check__.webp",
+    );
+    expect(missing.status()).toBe(404);
+  }
   for (const id of ["dailyshop", "courses", "story", "profile", "home"]) {
     await game.locator(`#tabs [data-go="${id}"]`).tap();
     await expect(game.locator(`#tabs [data-go="${id}"]`)).toHaveAttribute(

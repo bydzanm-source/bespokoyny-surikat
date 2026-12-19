@@ -24,7 +24,7 @@ export default defineConfig({
     ? undefined
     : {
         command: built
-          ? "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort"
+          ? "python3 scripts/serve-release.py"
           : "npm run dev -- --host 127.0.0.1 --strictPort",
         url: localURL,
         reuseExistingServer: !process.env.CI,

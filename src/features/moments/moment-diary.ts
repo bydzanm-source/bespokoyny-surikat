@@ -43,9 +43,14 @@ export function mountDaily(
   function paint() {
     const { card, task, index } =
       pool[(day + Math.max(0, offset)) % pool.length];
+    // Custom-property URLs otherwise resolve relative to the bundled stylesheet.
+    const art = new URL(
+      momentArt(card, momentLevel(profile, card)),
+      document.baseURI,
+    ).href;
     renderMarkup(
       host,
-      `<article class="daily-sun" style="--art:url('${momentArt(card, momentLevel(profile, card))}')"><small>Сегодня · ${new Date().toLocaleDateString("ru", { day: "numeric", month: "long" })}</small>
+      `<article class="daily-sun" style="--art:url('${art}')"><small>Сегодня · ${new Date().toLocaleDateString("ru", { day: "numeric", month: "long" })}</small>
       ${offset < 0 ? "<h3>Вопрос на сегодня отложен</h3>" : `<h3>${task[0]}</h3><p>${task[2]}</p>`}
       <div>${offset < 0 ? "<button data-next>Вернуть вопрос</button>" : '<button class="primary" data-answer>Ответить</button><button data-next>Другой вопрос</button><button data-skip>Пропустить</button>'}</div></article>`,
     );
