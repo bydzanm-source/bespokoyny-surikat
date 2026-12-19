@@ -1,3 +1,3 @@
-import { GameRuntime } from '@features/runtime/GameRuntime';
+import { GameApplication } from "./GameApplication";
 
-export const App = GameRuntime;
+export const App = GameApplication;

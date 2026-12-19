@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
@@ -24,9 +24,7 @@
       "@content/*": ["src/content/*"],
       "@features/*": ["src/features/*"],
       "@rendering/*": ["src/rendering/*"],
-      "@infrastructure/*": ["src/infrastructure/*"],
       "@shared/*": ["src/shared/*"],
-      "@pages/*": ["src/pages/*"],
       "@app/*": ["src/app/*"]
     }
   },

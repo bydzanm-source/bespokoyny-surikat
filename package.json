@@ -13,20 +13,17 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts,.tsx",
-    "check:boundaries": "tsc --noEmit",
-    "validate:content": "node scripts/validate-content.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "validate:content": "node scripts/validate-content.mjs && vitest run tests/integration/content-integrity.test.ts",
     "test:unit": "vitest run",
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test",
     "test:visual": "playwright test tests/e2e/visual-sections.spec.ts",
-    "check": "npm run typecheck && npm run lint && npm run test:unit"
+    "check": "npm run typecheck && npm run lint && npm run check:boundaries && npm run validate:content && npm run test:unit"
   },
   "dependencies": {
-    "idb": "^8.0.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.23.0",
-    "zustand": "^4.5.2"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -45,7 +42,6 @@
     "prettier": "^3.3.2",
     "typescript": "^5.5.3",
     "vite": "^5.3.1",
-    "vite-plugin-checker": "^0.6.4",
     "vitest": "^1.6.0"
   }
 }

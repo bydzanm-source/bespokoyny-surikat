@@ -1,65 +1,47 @@
-// Валидация контента (§14)
-// Проверка повторяющихся идентификаторов, несуществующих ссылок, отсутствующих ресурсов
+import { readdirSync, readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+import ts from "typescript";
 
-import fs from 'fs';
-import path from 'path';
-
-const CONTENT_DIR = path.resolve('src/content');
-const ASSETS_DIR = path.resolve('assets');
-const errors = [];
-const warnings = [];
-
-function checkFileExists(relativePath) {
-  const fullPath = path.resolve(ASSETS_DIR, relativePath);
-  if (!fs.existsSync(fullPath)) {
-    errors.push(`Отсутствует ресурс: ${relativePath}`);
-  }
+function files(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? files(path.join(directory, entry.name))
+      : [path.join(directory, entry.name)],
+  );
 }
-
-// Проверка каталогов контента
-const contentDirs = fs.readdirSync(CONTENT_DIR, { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => d.name);
-
-for (const dir of contentDirs) {
-  const catalogPath = path.resolve(CONTENT_DIR, dir, 'catalog.ts');
-  if (fs.existsSync(catalogPath)) {
-    const content = fs.readFileSync(catalogPath, 'utf-8');
-    // Проверка дубликатов id (упрощённо через регулярные выражения)
-    const idMatches = content.match(/id:\s*['"]([^'"]+)['"]/g) || [];
-    const ids = idMatches.map((m) => m.match(/['"]([^'"]+)['"]/)[1]);
-    const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
-    if (duplicates.length > 0) {
-      errors.push(`Дубликаты ID в ${dir}: ${duplicates.join(', ')}`);
+let checked = 0;
+for (const file of files("src").filter((name) => /\.tsx?$/.test(name))) {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  function visit(node) {
+    if (
+      ts.isStringLiteral(node) &&
+      /\.(?:png|webp|jpg|svg|wav|mp3|ogg|woff2)$/.test(node.text)
+    ) {
+      const parent = node.parent;
+      const download =
+        ts.isBinaryExpression(parent) &&
+        ts.isPropertyAccessExpression(parent.left) &&
+        parent.left.name.text === "download";
+      const suffix =
+        ts.isBinaryExpression(parent) &&
+        parent.operatorToken.kind === ts.SyntaxKind.PlusToken;
+      if (!download && !suffix && !/^(?:data:|https?:)/.test(node.text)) {
+        const relative = node.text.replace(/^\.?\/?assets\//, "");
+        assert(
+          existsSync(path.join("assets", relative)),
+          `${file} refers to missing asset ${node.text}`,
+        );
+        checked += 1;
+      }
     }
+    ts.forEachChild(node, visit);
   }
+  visit(source);
 }
-
-// Проверка ссылок на ресурсы в каталогах
-const assetRefs = [];
-for (const dir of contentDirs) {
-  const dirPath = path.resolve(CONTENT_DIR, dir);
-  for (const file of fs.readdirSync(dirPath)) {
-    if (file.endsWith('.ts') || file.endsWith('.tsx')) {
-      const content = fs.readFileSync(path.resolve(dirPath, file), 'utf-8');
-      const refs = content.match(/['"]([^'"]*\.(?:webp|png|jpg|svg|wav))['"]/g) || [];
-      assetRefs.push(...refs.map((r) => r.replace(/['"]/g, '')));
-    }
-  }
-}
-
-for (const ref of assetRefs) {
-  checkFileExists(ref);
-}
-
-if (errors.length > 0) {
-  console.error('❌ Ошибки валидации контента:');
-  errors.forEach((e) => console.error(`  - ${e}`));
-  process.exit(1);
-} else {
-  console.log('✅ Валидация контента пройдена');
-  if (warnings.length > 0) {
-    console.log('⚠️ Предупреждения:');
-    warnings.forEach((w) => console.log(`  - ${w}`));
-  }
-}
+console.log(`Validated ${checked} static asset references`);

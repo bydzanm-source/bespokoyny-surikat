@@ -1,27 +1,33 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices } from "@playwright/test";
 
 const externalURL = process.env.PLAY_TEST_URL;
+const built = process.env.PLAY_TEST_BUILD === "1";
+const localURL = built ? "http://127.0.0.1:4173/" : "http://127.0.0.1:5173/";
 
 export default defineConfig({
-  testDir: './tests/e2e',
+  testDir: "./tests/e2e",
   timeout: 60000,
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: 'list',
+  reporter: "list",
   use: {
-    baseURL: externalURL || 'http://127.0.0.1:5173/',
-    trace: 'retain-on-failure',
+    baseURL: externalURL || localURL,
+    trace: "retain-on-failure",
     headless: true,
   },
   projects: [
-    { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
-    { name: 'mobile-safari', use: { ...devices['iPhone 13'] } },
+    { name: "mobile-chrome", use: { ...devices["Pixel 5"] } },
+    { name: "mobile-safari", use: { ...devices["iPhone 13"] } },
   ],
-  webServer: externalURL ? undefined : {
-    command: 'npm run dev -- --host 127.0.0.1 --strictPort',
-    url: 'http://127.0.0.1:5173/',
-    reuseExistingServer: !process.env.CI,
-    timeout: 30000,
-  },
+  webServer: externalURL
+    ? undefined
+    : {
+        command: built
+          ? "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort"
+          : "npm run dev -- --host 127.0.0.1 --strictPort",
+        url: localURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 30000,
+      },
 });

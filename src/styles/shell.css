@@ -1,0 +1,15 @@
+html, body, #root { height: 100%; margin: 0; }
+#root { isolation: isolate; }
+.storage-failure {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  align-content: center;
+  gap: 20px;
+  padding: max(24px, env(safe-area-inset-top)) 24px;
+  background: #281b2f;
+  color: #fff3da;
+}
+.storage-failure h1, .storage-failure p { max-width: 520px; margin: 0 auto; }
+.storage-failure button { max-width: 480px; width: 100%; justify-self: center; }
