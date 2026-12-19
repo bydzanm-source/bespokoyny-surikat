@@ -24,6 +24,33 @@ h1 { font-size: clamp(27px, 7.6vw, 36px); }
 h2 { font-size: 24px; }
 [hidden] { display: none !important; }
 
+#app.fullscreen-mode {
+  width: 100vw !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+#app.fullscreen-mode #screen { overflow: hidden; }
+
+.fullscreen-btn {
+  position: absolute;
+  top: max(var(--safe-top, 0px), 10px);
+  right: 10px;
+  z-index: 50;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #fff0bf;
+  background: #fff8fb;
+  color: var(--purple);
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px #4b345223;
+}
+.fullscreen-btn:active { translate: 0 2px; filter: brightness(.95); }
+
 #app {
   position: relative;
   isolation: isolate;

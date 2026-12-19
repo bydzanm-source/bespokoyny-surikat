@@ -52,6 +52,28 @@ const stars = [
 export function GameApplication() {
   const sessionRef = useRef<GameSession | null>(null);
   const [failure, setFailure] = useState("");
+  const [fullscreen, setFullscreen] = useState(false);
+
+  function toggleFullscreen() {
+    const el = document.getElementById("app");
+    if (!el) return;
+    if (!document.fullscreenElement) {
+      void el.requestFullscreen?.().catch(() => {});
+    } else {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+  }
+
+  useEffect(() => {
+    function onChange() {
+      const isFullscreen = !!document.fullscreenElement;
+      setFullscreen(isFullscreen);
+      const app = document.getElementById("app");
+      if (app) app.classList.toggle("fullscreen-mode", isFullscreen);
+    }
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
 
   useEffect(() => {
     let disposed = false;
@@ -145,7 +167,17 @@ export function GameApplication() {
             />
           ))}
         </div>
-        <header id="player-bar" aria-label="Уровень и баланс" hidden />
+        <header id="player-bar" aria-label="Уровень и баланс">
+          <button
+            type="button"
+            className="fullscreen-btn"
+            aria-label={fullscreen ? "Выйти из полноэкранного режима" : "Войти в полноэкранный режим"}
+            onClick={toggleFullscreen}
+            aria-pressed={fullscreen}
+          >
+            {fullscreen ? "⛶" : "⛶"}
+          </button>
+        </header>
         <main
           id="screen"
           tabIndex={0}
