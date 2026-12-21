@@ -3,12 +3,6 @@
 .td-world header,.td-fight header,.td-stats,.td-between,.td-actions,.td-bonus,.td-skill,.td-feature { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .td-world header { position:relative; z-index:2; padding:10px 12px; pointer-events:none }
 .td-world header button { pointer-events:auto }
-.td-world .td-spacer { width:40px }
-@media (max-height:479px) {
-  .td-map { min-height:440px }
-  .td-map .td-world header { padding-block:4px }
-  .td-map .td-regions { top:46px }
-}
 .td-world h1 { font-size:clamp(24px,7vw,32px); color:#fff4d3; text-shadow:0 2px 3px #321c2d,0 0 12px #331729 }
 .td-icon { width:24px; height:24px; object-fit:contain }
 .td-money,.td-help,.td-fight header button { display:inline-flex; justify-content:center; align-items:center; gap:4px; background:var(--parchment); color:#372234; min-height:39px; padding:5px 10px; border-radius:23px; font-weight:850; box-shadow:0 3px #825633,0 4px 10px #27132355 }
