@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="122" viewBox="0 0 100 122" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<radialGradient id="sky" cx=".48" cy=".49" r=".61"><stop stop-color="#f9ffff"/><stop stop-color="#72eaff" offset=".26"/><stop stop-color="#2bafff" offset=".52"/><stop stop-color="#1559d7" offset=".77"/><stop stop-color="#112773" offset="1"/></radialGradient>
+<linearGradient id="rim" x2="0" y2="1"><stop stop-color="#f9ffff"/><stop stop-color="#72eaff" offset=".12"/><stop stop-color="#2bafff" offset=".28"/><stop stop-color="#1559d7" offset=".48"/><stop stop-color="#0173da" offset=".6"/><stop stop-color="#72eaff" offset=".83"/><stop stop-color="#294580" offset="1"/></linearGradient>
+<linearGradient id="metal" x1=".13" x2=".72" y2="1"><stop stop-color="#f9ffff"/><stop stop-color="#c6faff" offset=".19"/><stop stop-color="#76d6ff" offset=".48"/><stop stop-color="#4784cc" offset=".49"/><stop stop-color="#76d6ff" offset=".81"/><stop stop-color="#c6faff" offset="1"/></linearGradient>
+<linearGradient id="side" x2="0" y2="1"><stop stop-color="#2bafff"/><stop stop-color="#1559d7" offset=".53"/><stop stop-color="#112773" offset=".58"/><stop stop-color="#2bafff" offset=".91"/><stop stop-color="#294580" offset="1"/></linearGradient>
+<linearGradient id="face" x1=".45" y1="0" x2=".65" y2="1"><stop stop-color="#fff"/><stop stop-color="#f9ffff" offset=".25"/><stop stop-color="#c6faff" offset=".5"/><stop stop-color="#76d6ff" offset=".51"/><stop stop-color="#c6faff" offset=".89"/><stop stop-color="#f9ffff" offset="1"/></linearGradient>
+<linearGradient id="stone" x2="0" y2="1"><stop stop-color="#fff"/><stop stop-color="#62feff" offset="0.33"/><stop stop-color="#06a6ff" offset="0.67"/><stop stop-color="#003fc1" offset="1"/></linearGradient>
+<radialGradient id="flare" cx=".5" cy=".5" r=".5"><stop stop-color="#f9ffff" stop-opacity=".98"/><stop stop-color="#f9ffff" offset=".25" stop-opacity=".45"/><stop stop-color="#72eaff" offset="1" stop-opacity="0"/></radialGradient>
+<linearGradient id="ring" x1=".25" y1="0" x2=".75" y2="1"><stop stop-color="#72eaff"/><stop stop-color="#f9ffff" offset="0.25"/><stop stop-color="#2bafff" offset="0.5"/><stop stop-color="#f9ffff" offset="0.75"/><stop stop-color="#76d6ff" offset="1"/></linearGradient>
+<clipPath id="window"><rect x="6" y="6" width="88" height="109" rx="10"/></clipPath>
+<g id="spark"><path d="M0 -6Q.6 -.4 4.8 0Q.6 .5 0 6Q-.5 .5 -4.8 0Q-.6 -.4 0 -6" fill="#fff"/><circle cx="0" cy="0" r="1.5" fill="#fff" opacity=".5"/></g>
+<g id="jewel"><path d="M0 -10L8 -1 0 10 -8 -1Z" fill="url(#metal)" stroke="#111538" stroke-width="1.6"/><path d="M0 -7L5.6 -1 0 7 -5.6 -1Z" fill="url(#stone)" stroke="#111538" stroke-width="0.85"/><path d="M-5.3 -1L0 -6.6 -1 0 0 6.4Z" fill="#fff" opacity=".48"/><path d="M-1 0L5.3 -1 0 6.6Z" fill="#3196ff"/><path d="M-3.8 -1L-.6 -5 -1.8 -1Z" fill="#fff"/></g>
+<path d="M50 62L43 -15H57Z" fill="#c6faff" id="ray"/>
+<g id="corner"><path d="M2 31V16Q2 2 16 2H32L23 7H16Q8 8 8 15L7 22Z" fill="url(#metal)" stroke="#111538" stroke-width="1.35"/><path d="M3.7 21L3.7 15Q4 4 16 3.8H25" fill="none" stroke="#f9ffff" stroke-width="1.45"/><path d="M2.7 27L7 16 7 22Z" fill="#4784cc"/><path d="M3 8L10 3 14 4 10 10 4 13Z" fill="url(#metal)" stroke="#111538" stroke-width="1"/><path d="M4 8L10 4 13 4 7 8Z" fill="#fff"/></g>
+<g id="crest"><path d="M50 114L37 117 30 112 16 102 33 106 41 110 50 108" fill="url(#metal)" stroke="#111538" stroke-width="1.25"/><path d="M21 104L32 107 39 111 34 111Z" fill="#f9ffff"/></g>
+<g id="arrow">
+<path d="M50 21L84 58 63 55 64 83 50 96 36 83 37 55 16 58Z" fill="url(#side)" stroke="#111538" stroke-width="3.5" transform="translate(0 4)"/>
+<path d="M17 57L35 51 34 59 17 62ZM65 55L82 56 83 62 65 60ZM50 95L64 82V87L50 100Z" fill="#294580"/>
+<path d="M36 80L50 94V99L36 86Z" fill="#0173da"/>
+<path d="M50 21L84 58 63 55 64 83 50 96 36 83 37 55 16 58Z" fill="url(#metal)" stroke="#111538" stroke-width="3"/>
+<path d="M50 23L79 55 58 49 50 33Z" fill="url(#side)"/>
+<path d="M50 23L21 55 42 49 50 33Z" fill="#f9ffff"/>
+<path d="M20 55L40 50 38 55ZM60 50L80 56 62 54Z" fill="#294580"/>
+<path d="M50 91L61.7 82 61 52 57 47 56 80Z" fill="url(#side)"/>
+<path d="M50 91L38.3 82 39 51 43 47 44 80Z" fill="#c6faff"/>
+<path d="M50 31L72 51 57 48 57.5 80 50 87 42.5 80 43 48 28 51Z" fill="url(#face)" stroke="#294580" stroke-width="1.25"/>
+<path d="M50 31L72 51 57 48 57.5 80 50 87Z" fill="#2bafff" opacity=".38"/>
+<path d="M29 50L50 31 43 46Z" fill="#fff"/>
+<path d="M50 32L69.5 50.5 57 46Z" fill="#f9ffff" opacity=".55"/>
+<path d="M45 51L44.5 75 46 79Z" fill="#fff"/>
+<path d="M23 52L49 24" fill="none" stroke="#f9ffff" stroke-width="1.6"/>
+<path d="M49 26L52 31 60 39 53 29Z" fill="#f9ffff"/>
+<path d="M60 57L61 78V52Z" fill="#72eaff"/>
+<path d="M43.8 55L56.6 46 56.9 51 43.8 61Z" fill="#fff" opacity=".52"/>
+<path d="M43.8 63L56.5 54 56.5 55.5 43.8 64.5Z" fill="#fff" opacity=".43"/>
+</g>
+</defs>
+<rect x="1.25" y="2" width="97.5" height="119" rx="15" fill="#294580" stroke="#111538" stroke-width="2"/>
+<rect x="1.75" y="1.35" width="96.5" height="116.2" rx="14.2" fill="url(#rim)" stroke="#111538" stroke-width="2"/>
+<rect x="3.4" y="3" width="93.2" height="112.8" rx="12.5" fill="none" stroke="#c6faff" stroke-width=".8"/>
+<rect x="6" y="6" width="88" height="109" rx="10" fill="url(#sky)" stroke="#111538" stroke-width="2.5"/>
+<g clip-path="url(#window)">
+<g opacity=".16"><use xlink:href="#ray" transform="rotate(0 50 62)"/><use xlink:href="#ray" transform="rotate(22.5 50 62)"/><use xlink:href="#ray" transform="rotate(45 50 62)"/><use xlink:href="#ray" transform="rotate(67.5 50 62)"/><use xlink:href="#ray" transform="rotate(90 50 62)"/><use xlink:href="#ray" transform="rotate(112.5 50 62)"/><use xlink:href="#ray" transform="rotate(135 50 62)"/><use xlink:href="#ray" transform="rotate(157.5 50 62)"/><use xlink:href="#ray" transform="rotate(180 50 62)"/><use xlink:href="#ray" transform="rotate(202.5 50 62)"/><use xlink:href="#ray" transform="rotate(225 50 62)"/><use xlink:href="#ray" transform="rotate(247.5 50 62)"/><use xlink:href="#ray" transform="rotate(270 50 62)"/><use xlink:href="#ray" transform="rotate(292.5 50 62)"/><use xlink:href="#ray" transform="rotate(315 50 62)"/><use xlink:href="#ray" transform="rotate(337.5 50 62)"/></g>
+<g opacity=".52" stroke="url(#ring)" fill="none"><circle cx="50" cy="61" r="37" stroke-width=".8"/><circle cx="50" cy="61" r="34" stroke-width="1" stroke-dasharray="1 5"/></g>
+<path d="M6 11Q35 13 94 6V18Q69 9 57 17Q29 35 6 33Z" fill="#fff" opacity=".11"/>
+<path d="M6 49Q20 93 50 99Q83 94 94 49V116H6Z" fill="#112773" opacity=".25"/>
+<path d="M8 82L16 96 24 95 32 106 50 113 67 106 76 95 84 96 92 82 89 112H8Z" fill="#72eaff" opacity=".22"/>
+</g>
+<rect x="7.6" y="7.6" width="84.8" height="105.8" rx="9" fill="none" stroke="#72eaff" opacity=".58"/>
+<use xlink:href="#corner"/>
+<use xlink:href="#corner" transform="translate(100 0) scale(-1 1)"/>
+<use xlink:href="#corner" transform="translate(0 119) scale(1 -1)"/>
+<use xlink:href="#corner" transform="translate(100 119) scale(-1 -1)"/>
+<use xlink:href="#crest"/>
+<use xlink:href="#crest" transform="translate(100 0) scale(-1 1)"/>
+<use xlink:href="#jewel" transform="translate(50 111) scale(.84 .78)"/>
+<path d="M31 2H69L61 7H56L50 13 44 7H39Z" fill="url(#metal)" stroke="#111538" stroke-width="1.4"/>
+<use xlink:href="#jewel" transform="translate(50 8) scale(.68)"/>
+<use xlink:href="#spark" transform="translate(21 23) scale(0.86)"/>
+<use xlink:href="#spark" transform="translate(77 95) scale(0.75)"/>
+<use xlink:href="#spark" transform="translate(84 35) scale(0.53)"/>
+<use xlink:href="#spark" transform="translate(18 80) scale(0.6)"/>
+<use xlink:href="#spark" transform="translate(67 18) scale(0.36)"/>
+<use xlink:href="#spark" transform="translate(29 98) scale(0.37)"/>
+<circle cx="20" cy="35" r="19" fill="url(#flare)" opacity=".34"/>
+<circle cx="80" cy="86" r="19" fill="url(#flare)" opacity=".45"/>
+<g transform="translate(0 2) scale(1 .95)">
+<use xlink:href="#arrow"/>
+</g>
+<use xlink:href="#jewel" transform="translate(50 65) scale(.83 .86)"/>
+<use xlink:href="#spark" transform="translate(34 39) scale(0.9)"/>
+<use xlink:href="#spark" transform="translate(10 7) scale(0.73)"/>
+<use xlink:href="#spark" transform="translate(90 109) scale(0.94)"/>
+<circle cx="33" cy="36" r="7" fill="url(#flare)" opacity=".94"/>
+<use xlink:href="#spark" transform="translate(33 36) scale(1.04)"/>
+<circle cx="77" cy="94" r="7" fill="url(#flare)" opacity=".74"/>
+</svg>
