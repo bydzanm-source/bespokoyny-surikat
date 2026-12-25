@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs>
+  <linearGradient id="frame" x2="0" y2="1"><stop stop-color="#fff5b0"/><stop offset=".48" stop-color="#f8c763"/><stop offset="1" stop-color="#a35143"/></linearGradient>
+  <radialGradient id="night"><stop stop-color="#503974"/><stop offset="1" stop-color="#221d43"/></radialGradient>
+  <path id="petal" d="M32 9C24 14 25 21 32 25C39 21 40 14 32 9Z" />
+ </defs>
+ <path d="M32 2 47 7 57 17 62 32 57 47 47 57 32 62 17 57 7 47 2 32 7 17 17 7Z" fill="#231433" stroke="#1b1028" stroke-width="2"/>
+ <circle cx="32" cy="31" r="26.5" fill="url(#night)" stroke="url(#frame)" stroke-width="3"/>
+ <g stroke="#fff0bd" stroke-width="1" stroke-linejoin="round">
+ <use href="#petal" fill="#69ded0"/><use href="#petal" fill="#85b5f1" transform="rotate(45 32 32)"/><use href="#petal" fill="#aa90e8" transform="rotate(90 32 32)"/><use href="#petal" fill="#f3a5cf" transform="rotate(135 32 32)"/><use href="#petal" fill="#ffb38b" transform="rotate(180 32 32)"/><use href="#petal" fill="#f8cf77" transform="rotate(225 32 32)"/><use href="#petal" fill="#a5da90" transform="rotate(270 32 32)"/><use href="#petal" fill="#7addca" transform="rotate(315 32 32)"/>
+ </g>
+ <path d="M32 40c-4-3-9-6-9-10 0-5 6-7 9-2 3-5 9-3 9 2 0 4-5 7-9 10Z" fill="#ffe195" stroke="#77476d" stroke-width="1.5"/>
+ <path d="M26 30c0-2 2-3 3-2" stroke="#fff9d8" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+</svg>
