@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 390 844" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="stone" x2=".22" y2="1">
+      <stop stop-color="#484081"/><stop offset=".48" stop-color="#241d51"/><stop offset="1" stop-color="#100e29"/>
+    </linearGradient>
+    <linearGradient id="facet" x1="0" y1="0" x2=".63" y2="1">
+      <stop stop-color="#e0fcff"/><stop offset=".19" stop-color="#72e0ff"/><stop offset=".51" stop-color="#6270db"/><stop offset="1" stop-color="#38195c"/>
+    </linearGradient>
+    <radialGradient id="bloom">
+      <stop stop-color="#c1fbff"/><stop offset=".17" stop-color="#64cbff" stop-opacity=".7"/><stop offset="1" stop-color="#616ffc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shaft" x2=".08" y2="1">
+      <stop stop-color="#5ab1e4" stop-opacity=".48"/><stop offset="1" stop-color="#6e97fc" stop-opacity="0"/>
+    </linearGradient>
+    <path id="star" fill="#ffffe1" d="M0-10Q1-1 7 0 1 1 0 10Q-1 1-7 0-1-1 0-10"/>
+    <g id="crystal" stroke-linejoin="round">
+      <path d="M0 0-14-51-9-82 7-60 11-9Z" fill="url(#facet)" stroke="#211344" stroke-width="1.7"/>
+      <path d="M-9-81-4-55-14-51Z" fill="#c6faff"/>
+      <path d="M-4-55 7-60 11-9 0 0Z" fill="#232483" opacity=".65"/>
+      <path d="M-9-81 7-60-4-55-14-51M-4-55 0-6" fill="none" stroke="#92ebff" stroke-width="1.4"/>
+      <path d="M-4-54-12-47-10-37Z" fill="#ecffff" opacity=".72"/>
+    </g>
+    <g id="cluster">
+      <circle cy="-56" r="63" fill="url(#bloom)" opacity=".55"/>
+      <use xlink:href="#crystal" transform="translate(-8 -4) rotate(-17) scale(.74)"/>
+      <use xlink:href="#crystal" transform="rotate(13)"/>
+      <use xlink:href="#crystal" transform="translate(6 1) rotate(34) scale(.68)"/>
+      <use xlink:href="#crystal" transform="translate(-1 4) rotate(-6) scale(.43)"/>
+      <use xlink:href="#star" transform="translate(8 -82) scale(.7)"/>
+    </g>
+    <g id="arch">
+      <path fill="#191b49" d="M-3-1H179L146 36 105 53 73 125 61 88 47 176 9 228 15 330-3 355Z"/>
+      <path fill="#32316a" d="M-3-1H163L126 28 102 29 78 82 75 55 37 97 25 176-3 214Z"/>
+      <path fill="#4a5996" d="M126 28 102 29 78 82 90 23 122 22 161 0ZM59 79 46 99 25 176 37 97Z"/>
+      <path fill="#100e29" d="M-3-1H129L74 16 53 26 45 63 17 86 14 112-3 126Z"/>
+      <path fill="#252051" d="M-3-1H80L52 9 31 16 17 62 8 40-3 48Z"/>
+      <path fill="#5f6aac" d="M104 49 73 125 92 64ZM43 132 32 183 10 227 24 177Z" opacity=".54"/>
+      <path d="M41 170 36 183 19 202M92 65 76 111" fill="none" stroke="#7ab4ed" opacity=".52"/>
+    </g>
+    <g id="ledge" stroke-linejoin="round">
+      <path fill="url(#stone)" stroke="#120d2b" stroke-width="3" d="M-8 682 18 670 49 689 69 717 58 740 30 736 6 756-8 748Z"/>
+      <path fill="#5865a0" d="M-5 683 18 671 48 689 65 714 41 699Z"/>
+      <path fill="#838ddd" d="M18 671 48 689 65 714 45 692Z"/>
+      <path fill="#151130" d="M-6 699 22 690 42 699 23 728 13 730-6 740Z"/>
+      <path fill="url(#stone)" stroke="#100c2b" stroke-width="3" d="M-6 736 34 714 78 739 88 781 71 807-5 824Z"/>
+      <path fill="#4a4b8a" d="M-4 736 34 716 77 739 45 735 22 731Z"/>
+      <path fill="#150e32" d="M45 735 38 796-6 815-5 747 22 731Z"/>
+      <path fill="#6a6baf" d="M33 716 76 739 46 735 59 732Z"/>
+      <path fill="#231943" d="M55 770 85 767 108 810 86 841 28 818Z"/>
+      <path fill="#3e3771" d="M55 770 85 767 93 785 69 781 48 783Z"/>
+    </g>
+  </defs>
+
+  <path fill="url(#shaft)" d="M116 0H224L7 387 0 178ZM248 0H286L119 290Z"/>
+  <path fill="url(#shaft)" opacity=".4" d="M215 0H293L390 267 315 214ZM152 0H263L135 396 81 338Z"/>
+  <use xlink:href="#arch"/>
+  <use xlink:href="#arch" transform="translate(390) scale(-.87 1.21)"/>
+  <use xlink:href="#cluster" transform="translate(46 22) rotate(176) scale(.8)"/>
+  <use xlink:href="#cluster" transform="translate(374 47) rotate(192) scale(1.09)"/>
+  <path d="M-4-4H292L254 5 205 14 188 27 142 30 105 17 61 30 27 18-3 26ZM393-2H278L315 21 339 33 352 67 393 81Z" fill="#12112f"/>
+  <path d="M16 20 57 16 105 17 61 30ZM108 17 153 22 188 27 142 30ZM315 21 339 33 352 67 331 36Z" fill="#383561"/>
+  <g opacity=".86">
+    <use xlink:href="#star" transform="translate(86 122) scale(.54)"/>
+    <use xlink:href="#star" transform="translate(242 67) scale(.58)"/>
+    <use xlink:href="#star" transform="translate(304 146) scale(.78)"/>
+    <use xlink:href="#star" transform="translate(259 128) scale(.31)"/>
+    <use xlink:href="#star" transform="translate(144 75) scale(.28)"/>
+  </g>
+
+  <path d="M-4 698 99 732 202 745 271 732 393 673V850H-3Z" fill="#100b26" opacity=".38"/>
+  <path d="M16 725 244 774 346 762 212 789 16 768ZM370 808 219 816 306 793Z" fill="#5d5696" opacity=".18"/>
+  <use xlink:href="#cluster" transform="translate(18 687) rotate(12) scale(1.16)"/>
+  <use xlink:href="#ledge"/>
+  <use xlink:href="#cluster" transform="translate(376 677) rotate(-12) scale(-.86 .86)"/>
+  <use xlink:href="#ledge" transform="translate(390 -14) scale(-.83 1)"/>
+  <use xlink:href="#cluster" transform="translate(13 804) rotate(15) scale(.68)"/>
+  <use xlink:href="#cluster" transform="translate(357 810) rotate(-18) scale(-.98 1.02)"/>
+  <path fill="#0c0a23" d="M-3 792 36 776 65 797 84 822 129 834 150 846H-4ZM393 769 372 786 345 793 301 821 263 830 249 845H393Z"/>
+  <path fill="#2e2354" d="M0 790 36 776 65 797 19 790ZM390 770 372 786 345 793 302 821 347 809 379 802Z"/>
+</svg>

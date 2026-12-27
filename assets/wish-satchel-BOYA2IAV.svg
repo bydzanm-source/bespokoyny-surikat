@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 202 118" fill="none" stroke="#321539" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <linearGradient id="bag" x2="0.18" y2="1"><stop stop-color="#f6a14a"/><stop offset=".46" stop-color="#b44b25"/><stop offset=".82" stop-color="#903328"/><stop offset="1" stop-color="#501c2b"/></linearGradient>
+  <linearGradient id="lid" x2=".14" y2="1"><stop stop-color="#ffe48e"/><stop offset=".24" stop-color="#ffad39"/><stop offset=".53" stop-color="#e57023"/><stop offset=".88" stop-color="#c54a15"/><stop offset="1" stop-color="#873028"/></linearGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffdd5"/><stop offset=".28" stop-color="#ffe878"/><stop offset=".68" stop-color="#ffab18"/><stop offset="1" stop-color="#bf4107"/></linearGradient>
+  <linearGradient id="ink" x1="0" y1="0" x2=".17" y2="1"><stop stop-color="#b9fff0"/><stop offset=".38" stop-color="#1ee9dd"/><stop offset=".72" stop-color="#0c8fc1"/><stop offset="1" stop-color="#222787"/></linearGradient>
+  <linearGradient id="vellum" x2=".15" y2="1"><stop stop-color="#fffbd7"/><stop offset=".23" stop-color="#ffe69d"/><stop offset=".69" stop-color="#e8a353"/><stop offset="1" stop-color="#b34521"/></linearGradient>
+  <radialGradient id="sun"><stop stop-color="#fff8b6"/><stop offset=".37" stop-color="#ffd849" stop-opacity=".77"/><stop offset="1" stop-color="#ffa420" stop-opacity="0"/></radialGradient>
+  <path id="spark" fill="#ffffcd" stroke="#ffca48" stroke-width=".8" d="M0-9Q1-1 7 0 1 1 0 9-1 1-7 0-1-1 0-9Z"/>
+  <path id="star" d="M0-16 5-6 16-4 8 4 10 15 0 10-10 15-8 4-16-4-5-6Z"/>
+ </defs>
+ <style>
+  @media(prefers-reduced-motion:no-preference) {
+    .quill {transform-origin:134px 64px; animation:wind 4.5s ease-in-out infinite}
+    .letter {animation:letter 6.8s ease-in-out infinite}
+    .flash {animation:flash 4.8s ease-out infinite}
+    .late {animation-delay:-1.9s}
+    .dust {animation:dust 4.8s ease-out infinite}
+    .lit {animation:light 3.9s ease-in-out infinite}
+  }
+  @keyframes wind {0%,100%{transform:rotate(0)}40%{transform:rotate(-5deg)}67%{transform:rotate(3deg)}}
+  @keyframes letter {0%,62%,100%{transform:translate(0,0)}75%{transform:translate(-3px,-6px)}85%{transform:translate(-1px,-3px)}}
+  @keyframes flash {0%,26%,100%{opacity:0;transform:scale(.3)}13%{opacity:1;transform:scale(1.05) rotate(25deg)}}
+  @keyframes dust {0%,100%{opacity:0;transform:translate(0,6px)}38%{opacity:1}95%{transform:translate(-8px,-15px)}}
+  @keyframes light {0%,55%,100%{opacity:.12}68%{opacity:.42}}
+ </style>
+ <ellipse cx="104" cy="107" rx="74" ry="6" fill="#201035" opacity=".39" stroke="none"/>
+ <ellipse class="lit" cx="105" cy="61" rx="97" ry="64" fill="url(#sun)" stroke="none"/>
+ <g stroke-width="3">
+  <path fill="url(#bag)" d="M56 51Q65 15 92 14L110 14Q131 14 140 41L130 47Q121 24 105 24L94 24Q74 24 69 57Z"/>
+  <path d="M76 22Q95 9 119 20" stroke="#ffb747" stroke-width="2"/>
+  <path fill="#411730" d="M45 48Q94 29 148 42L153 60 39 76Z"/>
+  <g class="letter">
+   <path fill="url(#vellum)" d="M70 74 40 33Q39 29 45 26L86 13Q90 11 92 16L115 54Z"/>
+   <path d="M44 31 79 42 89 16M52 53 68 39" stroke="#bd672e" stroke-width="2.5"/>
+   <path d="M48 30 85 17" stroke="#fffae0" stroke-width="3"/>
+   <circle cx="78" cy="40" r="8" fill="#9e2443" stroke="#893230" stroke-width="2"/>
+   <circle cx="77" cy="38" r="5" fill="#ff6652" stroke="#e63932"/>
+   <path d="m75 38 2 2 3-5" stroke="#ffed95" stroke-width="1.7"/>
+  </g>
+  <g class="quill">
+   <path fill="url(#ink)" d="M133 61Q135 24 155 17L153 29Q157 11 186 5 186 25 176 33L166 35 175 37Q160 55 133 61Z"/>
+   <path fill="#115698" stroke="none" d="M135 59 181 12Q172 33 154 44L162 44Z"/>
+   <path d="M124 73Q145 43 178 14" stroke="#ffefa6" stroke-width="2.6"/>
+   <path d="M139 46Q141 32 150 25M165 17 179 10" stroke="#dafffa" stroke-width="2"/>
+  </g>
+  <g transform="rotate(-7 105 70)">
+   <path fill="url(#bag)" d="M53 45 149 45Q160 44 164 57L170 91Q170 102 159 103L57 106Q37 106 40 93L43 59Q43 48 53 45Z"/>
+   <path fill="#803023" d="M145 51Q151 53 151 66L155 96 149 102Q164 103 167 97L164 67 158 51Z"/>
+   <path fill="url(#bag)" d="M60 56 143 57 142 94Q139 101 132 101H67Q57 101 57 92Z"/>
+   <path d="M61 79 61 91Q62 97 70 97H131Q139 96 139 91V76" stroke="#f59a51" stroke-dasharray="3 4" stroke-width="1.5"/>
+   <path fill="#4a1b29" d="M41 54 150 53Q151 74 142 78L115 84 78 84 49 76Q43 75 41 54Z"/>
+   <path fill="url(#lid)" d="M46 41Q91 32 142 39 155 40 154 47L150 64Q149 73 138 74L108 80Q101 82 92 80L54 74Q44 73 42 64L39 49Q38 44 46 41Z"/>
+   <path d="M46 47Q83 36 144 44" stroke="#ffe488" stroke-width="3.3"/>
+   <path d="M43 51 48 64Q48 68 57 69L141 69 147 64 150 50" stroke="#ffba58" stroke-dasharray="3 4" stroke-width="1.4"/>
+   <path fill="url(#bag)" d="M88 39 112 39 114 87Q113 95 99 97L87 90Z"/>
+   <path d="M92 43 92 58M107 43 108 57" stroke="#ffb15c" stroke-width="2"/>
+   <circle cx="100" cy="70" r="21" fill="url(#gold)" stroke-width="3.3"/>
+   <circle cx="100" cy="70" r="16.7" fill="#8d4316" stroke="#ca701a" stroke-width="1.8"/>
+   <use href="#star" transform="translate(100 69)" fill="url(#gold)" stroke-width="2"/>
+   <path d="m89 65 8-1 3-8M83 64Q88 52 100 52" stroke="#fffeda" stroke-width="2.3"/>
+   <g transform="translate(114 57)"><use href="#spark" class="flash"/></g>
+  </g>
+ </g>
+ <g transform="translate(33 27)"><use href="#spark" class="flash late"/></g>
+ <g transform="translate(183 64)"><use href="#spark" class="flash"/></g>
+ <g class="dust" fill="#fffbc6" stroke="none"><circle cx="42" cy="78" r="2"/><circle cx="120" cy="15" r="1.3"/><circle cx="35" cy="90" r="1"/><circle cx="170" cy="54" r="1.4"/></g>
+</svg>
